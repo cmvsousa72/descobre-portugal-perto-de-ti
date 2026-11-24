@@ -17,7 +17,7 @@ export function SiteHeader({ currentPath = "/" }: { currentPath?: "/" | "/empres
             <Compass className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           </span>
           <span className="truncate font-display text-base font-bold tracking-tight sm:text-xl">
-            Descobre<span className="text-primary">PT</span>
+            Portugal<span className="text-primary">365</span>
           </span>
         </Link>
 
