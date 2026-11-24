@@ -1,23 +1,173 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { LayoutGrid, Map as MapIcon, SearchX } from "lucide-react";
+import { Suspense, lazy, useMemo, useState } from "react";
+import heroPortugal from "@/assets/hero-portugal.jpg";
+import { FilterBar } from "@/components/FilterBar";
+import { PlaceCard } from "@/components/PlaceCard";
+import { PlaceDetailModal } from "@/components/PlaceDetailModal";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { PLACES, type Place } from "@/data/places";
+import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
+
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "DescobrePT — O Melhor de Portugal Grátis & Experiências Locais" },
+      {
+        name: "description",
+        content:
+          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e passeios com operadores locais no Porto, Lisboa e Algarve.",
+      },
+      { property: "og:title", content: "DescobrePT — O Melhor de Portugal Grátis & Experiências Locais" },
+      {
+        property: "og:description",
+        content:
+          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e passeios com operadores locais no Porto, Lisboa e Algarve.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: HomePage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function HomePage() {
+  const { t } = useLanguage();
+  const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
+
+  const visiblePlaces = useMemo(() => filterPlaces(PLACES, filters), [filters]);
+
+  const resultsLabel =
+    visiblePlaces.length === 1
+      ? `1 ${t(UI_COPY.resultsSingular)}`
+      : `${visiblePlaces.length} ${t(UI_COPY.resultsPlural)}`;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SiteHeader currentPath="/" />
+
+      {/* Expressive full-bleed hero */}
+      <section className="relative flex min-h-[340px] items-end overflow-hidden sm:min-h-[420px]">
+        <img
+          src={heroPortugal}
+          alt="Costa atlântica portuguesa ao nascer do sol"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="hero-scrim absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+          <p className="text-xs font-semibold tracking-[0.2em] text-hero-foreground/90 uppercase">
+            {t(UI_COPY.heroEyebrow)}
+          </p>
+          <h1 className="mt-3 max-w-3xl font-display text-4xl leading-[1.08] font-bold tracking-tight text-hero-foreground sm:text-6xl">
+            {t(UI_COPY.heroTitle)}
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-hero-foreground/90 sm:text-lg">
+            {t(UI_COPY.heroSubtitle)}
+          </p>
+        </div>
+      </section>
+
+      <FilterBar filters={filters} onChange={setFilters} />
+
+      {/* Listing & Interactive Map */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-display text-xl font-semibold text-foreground sm:text-2xl">
+            {resultsLabel}
+          </h2>
+
+          <div
+            role="group"
+            aria-label="Modo de visualização"
+            className="grid h-11 w-full grid-cols-2 rounded-xl border border-border bg-sand p-1 sm:w-auto sm:min-w-[290px]"
+          >
+            <button
+              type="button"
+              aria-pressed={viewMode === "list"}
+              onClick={() => setViewMode("list")}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                viewMode === "list"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+              {t(UI_COPY.listView)}
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "map"}
+              onClick={() => setViewMode("map")}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                viewMode === "map"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <MapIcon className="h-4 w-4" aria-hidden="true" />
+              {t(UI_COPY.mapView)}
+            </button>
+          </div>
+        </div>
+
+        {visiblePlaces.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">
+              {t(UI_COPY.emptyTitle)}
+            </h3>
+            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+              {t(UI_COPY.emptySubtitle)}
+            </p>
+            <Button
+              type="button"
+              variant="default"
+              onClick={() => setFilters(DEFAULT_FILTERS)}
+              className="mt-5 h-10 rounded-full px-6"
+            >
+              {t(UI_COPY.clearFilters)}
+            </Button>
+          </div>
+        ) : viewMode === "list" ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {visiblePlaces.map((place) => (
+              <PlaceCard key={place.id} place={place} onSelect={setSelectedPlace} />
+            ))}
+          </div>
+        ) : (
+          <ClientOnly
+            fallback={
+              <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+                {t(UI_COPY.mapLoading)}
+              </div>
+            }
+          >
+            <Suspense
+              fallback={
+                <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+                  {t(UI_COPY.mapLoading)}
+                </div>
+              }
+            >
+              <InteractiveMap places={visiblePlaces} onSelectPlace={setSelectedPlace} />
+            </Suspense>
+          </ClientOnly>
+        )}
+      </main>
+
+      <footer className="border-t border-border bg-sand/70 py-6">
+        <div className="mx-auto max-w-6xl px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
+          {t(UI_COPY.footerTagline)}
+        </div>
+      </footer>
+
+      <PlaceDetailModal place={selectedPlace} onClose={() => setSelectedPlace(null)} />
     </div>
   );
 }

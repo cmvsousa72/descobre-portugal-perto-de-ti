@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project Architecture
+
+- Keep `src/data/places.ts` and `src/lib/places-filter.ts` free of browser-only imports so SSR routes, client UI, and Vitest share one source of truth.
+- Load `src/components/InteractiveMap.tsx` (Leaflet) only via `React.lazy` inside `<ClientOnly>` so SSR never imports Leaflet.
+- Store PT/EN language state in `src/lib/i18n.tsx` (`LanguageProvider` mounted in `__root.tsx`) and read `localStorage` inside `useEffect` to prevent hydration mismatches.

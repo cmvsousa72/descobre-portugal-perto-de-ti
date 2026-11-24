@@ -8,6 +8,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "leaflet/dist/leaflet.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,6 +31,8 @@
  */
 
 @theme inline {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -70,42 +73,76 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-sand: var(--sand);
+  --color-sand-foreground: var(--sand-foreground);
+  --color-free: var(--free);
+  --color-free-soft: var(--free-soft);
+  --color-free-foreground: var(--free-foreground);
+  --color-paid: var(--paid);
+  --color-paid-soft: var(--paid-soft);
+  --color-paid-foreground: var(--paid-foreground);
+  --color-featured: var(--featured);
+  --color-featured-foreground: var(--featured-foreground);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --radius: 0.75rem;
+  --background: oklch(0.99 0.004 88);
+  --foreground: oklch(0.21 0.032 248);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --card-foreground: oklch(0.21 0.032 248);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --popover-foreground: oklch(0.21 0.032 248);
+  --primary: oklch(0.45 0.145 245);
+  --primary-foreground: oklch(0.99 0.003 245);
+  --secondary: oklch(0.955 0.014 84);
+  --secondary-foreground: oklch(0.24 0.036 248);
+  --muted: oklch(0.955 0.01 86);
+  --muted-foreground: oklch(0.47 0.025 245);
+  --accent: oklch(0.935 0.028 242);
+  --accent-foreground: oklch(0.32 0.105 245);
+  --destructive: oklch(0.56 0.22 27);
+  --destructive-foreground: oklch(0.99 0.003 245);
+  --border: oklch(0.89 0.015 84);
+  --input: oklch(0.87 0.016 84);
+  --ring: oklch(0.45 0.145 245);
+  --sand: oklch(0.96 0.015 84);
+  --sand-foreground: oklch(0.26 0.032 248);
+  --free: oklch(0.47 0.135 152);
+  --free-soft: oklch(0.94 0.04 152);
+  --free-foreground: oklch(0.99 0.004 152);
+  --paid: oklch(0.68 0.15 74);
+  --paid-soft: oklch(0.96 0.045 84);
+  --paid-foreground: oklch(0.21 0.045 64);
+  --featured: oklch(0.23 0.055 248);
+  --featured-foreground: oklch(0.95 0.065 84);
+  --hero-foreground: oklch(0.99 0.005 88);
+  --whatsapp: oklch(0.52 0.155 152);
+  --whatsapp-foreground: oklch(0.99 0.004 152);
+  --chart-1: oklch(0.45 0.145 245);
+  --chart-2: oklch(0.47 0.135 152);
+  --chart-3: oklch(0.68 0.15 74);
+  --chart-4: oklch(0.62 0.13 210);
+  --chart-5: oklch(0.76 0.11 85);
+  --sidebar: oklch(0.975 0.008 86);
+  --sidebar-foreground: oklch(0.21 0.032 248);
+  --sidebar-primary: oklch(0.45 0.145 245);
+  --sidebar-primary-foreground: oklch(0.99 0.003 245);
+  --sidebar-accent: oklch(0.935 0.028 242);
+  --sidebar-accent-foreground: oklch(0.32 0.105 245);
+  --sidebar-border: oklch(0.89 0.015 84);
+  --sidebar-ring: oklch(0.45 0.145 245);
+  --hero-scrim: linear-gradient(
+    180deg,
+    oklch(0.18 0.045 248 / 0.42) 0%,
+    oklch(0.17 0.045 248 / 0.52) 48%,
+    oklch(0.16 0.05 248 / 0.84) 100%
+  );
+  --shadow-card: 0 2px 10px -2px oklch(0.24 0.04 248 / 0.07), 0 1px 3px oklch(0.24 0.04 248 / 0.04);
+  --shadow-card-hover: 0 14px 28px -10px oklch(0.24 0.05 248 / 0.16);
 }
 
 .dark {
@@ -151,5 +188,86 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
   }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
+
+@utility hero-scrim {
+  background-image: var(--hero-scrim);
+}
+
+@utility discovery-card {
+  box-shadow: var(--shadow-card);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Leaflet custom pin and popup polish */
+.descobre-pin {
+  background: transparent;
+  border: 0;
+}
+
+.descobre-pin-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 3px solid var(--card);
+  box-shadow: 0 6px 14px oklch(0.18 0.04 248 / 0.32);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  transition: transform 150ms ease;
+}
+
+.descobre-pin-dot:hover {
+  transform: scale(1.12);
+}
+
+.descobre-pin-free {
+  background: var(--free);
+  color: var(--free-foreground);
+}
+
+.descobre-pin-paid {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.descobre-pin-featured {
+  background: var(--featured);
+  color: var(--featured-foreground);
+  border-color: var(--paid);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 0.75rem;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 12px 28px oklch(0.18 0.04 248 / 0.2);
+}
+
+.leaflet-popup-content {
+  margin: 0;
+  min-width: 230px;
 }
