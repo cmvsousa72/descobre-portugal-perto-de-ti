@@ -13,7 +13,7 @@ interface LanguageContextValue {
   t: (text: BilingualText) => string;
 }
 
-const STORAGE_KEY = "descobrept-lang";
+const STORAGE_KEY = "portugal365-lang";
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
@@ -58,22 +58,25 @@ export function useLanguage(): LanguageContextValue {
 export const UI_COPY = {
   forBusinesses: { pt: "Para Empresas", en: "For Businesses" },
   backToGuide: { pt: "Voltar ao Guia", en: "Back to Guide" },
-  heroEyebrow: { pt: "Porto • Lisboa • Algarve", en: "Porto • Lisbon • Algarve" },
+  heroEyebrow: {
+    pt: "Porto • Lisboa • Algarve • Alentejo",
+    en: "Porto • Lisbon • Algarve • Alentejo",
+  },
   heroTitle: {
     pt: "Descobre o melhor de Portugal, de joias grátis a experiências locais.",
     en: "Discover the best of Portugal, from free local gems to curated tours.",
   },
   heroSubtitle: {
-    pt: "Jardins, miradouros, feiras semanais e festas populares sem pagar nada — lado a lado com operadores locais de confiança.",
-    en: "Gardens, viewpoints, weekly markets and street festivals for free — alongside trusted local tour operators.",
+    pt: "Jardins, miradouros, feiras semanais e festas populares sem pagar nada — lado a lado com operadores locais diretos e sem comissões.",
+    en: "Gardens, viewpoints, weekly markets and street festivals for free — alongside direct local tour operators with zero commissions.",
   },
-  districtLabel: { pt: "Distrito", en: "District" },
+  districtLabel: { pt: "Região", en: "Region" },
   municipalityLabel: { pt: "Concelho", en: "Municipality" },
   typeLabel: { pt: "Tipo", en: "Type" },
   all: { pt: "Todos", en: "All" },
   allMunicipalities: { pt: "Todos os concelhos", en: "All municipalities" },
   typeFree: { pt: "Grátis", en: "Free" },
-  typePaid: { pt: "Experiências Pagas", en: "Paid Experiences" },
+  typePaid: { pt: "Operadores", en: "Operators" },
   happeningSoon: {
     pt: "Acontece Hoje / Este Fim de Semana",
     en: "Happening Today / This Weekend",
@@ -92,8 +95,8 @@ export const UI_COPY = {
     en: "Try changing the municipality, category, or turning off the weekend filter.",
   },
   badgeFree: { pt: "GRÁTIS", en: "FREE" },
-  badgePaidPrefix: { pt: "EXPERIÊNCIA PAGA • desde", en: "PAID EXPERIENCE • from" },
-  badgeFeatured: { pt: "DESTAQUE", en: "SPONSORED" },
+  badgePaidPrefix: { pt: "OPERADOR • desde", en: "OPERATOR • from" },
+  badgeFeatured: { pt: "DESTAQUE", en: "FEATURED" },
   modalTipsTitle: { pt: "Dicas úteis", en: "Useful tips" },
   modalLocationTitle: { pt: "Localização", en: "Location" },
   modalScheduleTitle: { pt: "Horário / Data", en: "Schedule / Dates" },
@@ -109,26 +112,29 @@ export const UI_COPY = {
   modalPerPerson: { pt: "por pessoa", en: "per person" },
   mapOpenDetail: { pt: "Ver detalhes", en: "View details" },
   mapLegendFree: { pt: "Grátis", en: "Free" },
-  mapLegendPaid: { pt: "Experiência Paga", en: "Paid Experience" },
-  mapLegendFeatured: { pt: "Destaque", en: "Sponsored" },
+  mapLegendPaid: { pt: "Operador Local", en: "Local Operator" },
+  mapLegendFeatured: { pt: "Destaque", en: "Featured" },
   mapLoading: { pt: "A carregar mapa interativo...", en: "Loading interactive map..." },
   footerTagline: {
-    pt: "DescobrePT — Guia hiperlocal de experiências gratuitas e operadores portugueses.",
-    en: "DescobrePT — Hyperlocal guide to free gems and Portuguese local operators.",
+    pt: "Portugal365 — Guia hiperlocal de eventos gratuitos e operadores turísticos sem comissões.",
+    en: "Portugal365 — Hyperlocal guide to free events and zero-commission local operators.",
   },
-  bizEyebrow: { pt: "Para Operadores & Negócios Locais", en: "For Operators & Local Businesses" },
+  bizEyebrow: {
+    pt: "Para Operadores & Negócios Locais • 0% Comissões",
+    en: "For Operators & Local Businesses • 0% Commissions",
+  },
   bizTitle: {
     pt: "Coloca a tua experiência no radar de quem já está no concelho.",
     en: "Put your experience in front of travelers already in your municipality.",
   },
   bizSubtitle: {
-    pt: "Submete a tua atividade paga no DescobrePT ou pede o selo de Destaque para apareceres no topo da lista e do mapa.",
-    en: "Submit your paid activity to DescobrePT or request Featured placement to appear at the top of list and map results.",
+    pt: "No Portugal365 cobramos 0% de comissões por reserva: os clientes falam diretamente contigo por WhatsApp, telefone ou site. Regista a tua atividade ou pede o selo de Destaque no topo do concelho.",
+    en: "On Portugal365 we charge 0% booking commissions: travelers contact you directly via WhatsApp, phone, or website. List your experience or request Featured placement in your municipality.",
   },
   bizRequestType: { pt: "Tipo de pedido", en: "Request type" },
   bizOptionListing: {
-    pt: "Submeter atividade paga",
-    en: "Submit a paid activity",
+    pt: "Registar operador / experiência",
+    en: "List operator / experience",
   },
   bizOptionFeatured: {
     pt: "Pedir destaque no concelho",
@@ -143,7 +149,7 @@ export const UI_COPY = {
   bizPriceLabel: { pt: "Preço inicial (€)", en: "Starting price (€)" },
   bizWhatsappLabel: { pt: "WhatsApp / Telefone", en: "WhatsApp / Phone" },
   bizEmailLabel: { pt: "Email de contacto", en: "Contact email" },
-  bizWebsiteLabel: { pt: "Website (opcional)", en: "Website (optional)" },
+  bizWebsiteLabel: { pt: "Website ou Instagram (opcional)", en: "Website or Instagram (optional)" },
   bizDescLabel: { pt: "Descrição breve e horários", en: "Short description & schedule" },
   bizDescPlaceholder: {
     pt: "Conta-nos o que inclui a experiência, ponto de encontro e horários habituais...",
@@ -152,8 +158,8 @@ export const UI_COPY = {
   bizSubmit: { pt: "Enviar pedido", en: "Submit request" },
   bizSuccessTitle: { pt: "Pedido recebido com sucesso!", en: "Request received!" },
   bizSuccessBody: {
-    pt: "A equipa DescobrePT vai rever os dados da tua atividade para o concelho selecionado e entrar em contacto em breve.",
-    en: "The DescobrePT team will review your activity details for the selected municipality and get in touch shortly.",
+    pt: "A equipa Portugal365 vai rever os dados da tua atividade para o concelho selecionado e entrar em contacto em breve.",
+    en: "The Portugal365 team will review your activity details for the selected municipality and get in touch shortly.",
   },
   bizSubmitAnother: { pt: "Submeter outra atividade", en: "Submit another activity" },
 } as const;
