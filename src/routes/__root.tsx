@@ -83,18 +83,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DescobrePT — Guia Hiperlocal de Portugal" },
+      { title: "Portugal365 — Guia Hiperlocal de Portugal" },
       {
         name: "description",
         content:
-          "Descobre jardins, miradouros, feiras gratuitas e experiências locais no Porto, Lisboa e Algarve.",
+          "Descobre jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
       },
-      { name: "author", content: "DescobrePT" },
-      { property: "og:title", content: "DescobrePT — Guia Hiperlocal de Portugal" },
+      { name: "author", content: "Portugal365" },
+      { property: "og:title", content: "Portugal365 — Guia Hiperlocal de Portugal" },
       {
         property: "og:description",
         content:
-          "Descobre jardins, miradouros, feiras gratuitas e experiências locais no Porto, Lisboa e Algarve.",
+          "Descobre jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

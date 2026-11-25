@@ -16,17 +16,20 @@ const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DescobrePT — O Melhor de Portugal Grátis & Experiências Locais" },
+      { title: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais" },
       {
         name: "description",
         content:
-          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e passeios com operadores locais no Porto, Lisboa e Algarve.",
+          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
       },
-      { property: "og:title", content: "DescobrePT — O Melhor de Portugal Grátis & Experiências Locais" },
+      {
+        property: "og:title",
+        content: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais",
+      },
       {
         property: "og:description",
         content:
-          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e passeios com operadores locais no Porto, Lisboa e Algarve.",
+          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

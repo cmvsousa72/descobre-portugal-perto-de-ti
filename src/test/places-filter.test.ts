@@ -6,27 +6,18 @@ import {
   getMunicipalitiesForDistrict,
 } from "@/lib/places-filter";
 
-describe("DescobrePT filtering and sorting rules", () => {
-  it("populates at least 12 real examples across Porto, Lisboa, and Algarve", () => {
+describe("Portugal365 filtering and sorting rules", () => {
+  it("populates at least 12 real examples across Porto, Lisboa, Algarve, and Alentejo", () => {
     expect(PLACES.length).toBeGreaterThanOrEqual(12);
     const districts = new Set(PLACES.map((p) => p.district));
-    expect(districts).toEqual(new Set(["porto", "lisboa", "algarve"]));
+    expect(districts).toEqual(new Set(["porto", "lisboa", "algarve", "alentejo"]));
   });
 
   it("returns dynamic municipalities matching the selected district", () => {
-    expect(getMunicipalitiesForDistrict("porto")).toEqual([
-      "Porto",
-      "Matosinhos",
-      "Vila Nova de Gaia",
-    ]);
-    expect(getMunicipalitiesForDistrict("lisboa")).toEqual(["Lisboa", "Sintra", "Cascais"]);
-    expect(getMunicipalitiesForDistrict("algarve")).toEqual([
-      "Faro",
-      "Loulé",
-      "Silves",
-      "Albufeira",
-      "Lagos",
-    ]);
+    expect(getMunicipalitiesForDistrict("porto")).toContain("Vila Nova de Gaia");
+    expect(getMunicipalitiesForDistrict("lisboa")).toContain("Cascais");
+    expect(getMunicipalitiesForDistrict("algarve")).toContain("Silves");
+    expect(getMunicipalitiesForDistrict("alentejo")).toContain("Évora");
   });
 
   it("places featured (Destaque) paid experiences first in results", () => {

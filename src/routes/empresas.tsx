@@ -152,7 +152,7 @@ function ForBusinessesPage() {
     setSubmitted(true);
   };
 
-  const whatsappShareUrl = `https://wa.me{ADMIN_WHATSAPP}?text=${encodeURIComponent(
+  const whatsappShareUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
     buildSummaryMessage(),
   )}`;
   const mailtoShareUrl = `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
@@ -265,3 +265,195 @@ function ForBusinessesPage() {
           <form
             onSubmit={handleSubmit}
             noValidate
+            className="mt-8 space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8"
+          >
+            <div className="space-y-2">
+              <Label>{t(UI_COPY.bizRequestType)}</Label>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {(
+                  [
+                    { id: "listing", label: UI_COPY.bizOptionListing },
+                    { id: "featured", label: UI_COPY.bizOptionFeatured },
+                  ] as const
+                ).map((option) => {
+                  const active = form.requestType === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setForm((prev) => ({ ...prev, requestType: option.id }))}
+                      className={`flex h-12 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? "border-primary bg-accent text-accent-foreground"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {option.id === "featured" ? (
+                        <Sparkles className="h-4 w-4 text-paid" aria-hidden="true" />
+                      ) : null}
+                      {t(option.label)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="biz-name">{t(UI_COPY.bizNameLabel)} *</Label>
+              <Input
+                id="biz-name"
+                value={form.name}
+                onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+                placeholder={t(UI_COPY.bizNamePlaceholder)}
+                className="h-11 rounded-xl"
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="biz-district">{t(UI_COPY.districtLabel)} *</Label>
+                <Select
+                  value={form.district}
+                  onValueChange={(value) => handleDistrictChange(value as DistrictId)}
+                >
+                  <SelectTrigger id="biz-district" className="h-11 rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DISTRICTS.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {t(d.label)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="biz-municipality">{t(UI_COPY.municipalityLabel)} *</Label>
+                <Select
+                  value={form.municipality}
+                  onValueChange={(municipality) => setForm((prev) => ({ ...prev, municipality }))}
+                >
+                  <SelectTrigger id="biz-municipality" className="h-11 rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {municipalities.map((m) => (
+                      <SelectItem key={m} value={m}>
+                        {m}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="biz-category">{t(UI_COPY.bizCategoryLabel)} *</Label>
+                <Select
+                  value={form.category}
+                  onValueChange={(value) =>
+                    setForm((prev) => ({ ...prev, category: value as CategoryId }))
+                  }
+                >
+                  <SelectTrigger id="biz-category" className="h-11 rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {t(c.label)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="biz-price">{t(UI_COPY.bizPriceLabel)} *</Label>
+                <Input
+                  id="biz-price"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.priceFrom}
+                  onChange={(e) => setForm((prev) => ({ ...prev, priceFrom: e.target.value }))}
+                  placeholder="25"
+                  className="h-11 rounded-xl"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="biz-whatsapp">{t(UI_COPY.bizWhatsappLabel)} *</Label>
+                <Input
+                  id="biz-whatsapp"
+                  type="tel"
+                  value={form.whatsapp}
+                  onChange={(e) => setForm((prev) => ({ ...prev, whatsapp: e.target.value }))}
+                  placeholder="+351 912 345 678"
+                  className="h-11 rounded-xl"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="biz-email">{t(UI_COPY.bizEmailLabel)} *</Label>
+                <Input
+                  id="biz-email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+                  placeholder="reservas@operador.pt"
+                  className="h-11 rounded-xl"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="biz-website">{t(UI_COPY.bizWebsiteLabel)}</Label>
+              <Input
+                id="biz-website"
+                type="url"
+                value={form.website}
+                onChange={(e) => setForm((prev) => ({ ...prev, website: e.target.value }))}
+                placeholder="https://www.teunegocio.pt"
+                className="h-11 rounded-xl"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="biz-desc">{t(UI_COPY.bizDescLabel)} *</Label>
+              <Textarea
+                id="biz-desc"
+                rows={4}
+                value={form.description}
+                onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+                placeholder={t(UI_COPY.bizDescPlaceholder)}
+                className="rounded-xl"
+                required
+              />
+            </div>
+
+            {error ? (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {error}
+              </p>
+            ) : null}
+
+            <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-base font-semibold">
+              {t(UI_COPY.bizSubmit)}
+            </Button>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}

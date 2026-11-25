@@ -42,8 +42,8 @@ export function PlaceDetailModal({ place, onClose }: PlaceDetailModalProps) {
 
   const whatsappMessage =
     lang === "pt"
-      ? `Olá! Encontrei "${place.name.pt}" no DescobrePT e gostaria de saber disponibilidade para reserva.`
-      : `Hi! I found "${place.name.en}" on DescobrePT and would like to ask about booking availability.`;
+      ? `Olá! Encontrei "${place.name.pt}" no Portugal365 e gostaria de saber disponibilidade para reserva.`
+      : `Hi! I found "${place.name.en}" on Portugal365 and would like to ask about booking availability.`;
 
   const whatsappUrl = place.whatsapp
     ? `https://wa.me/${place.whatsapp}?text=${encodeURIComponent(whatsappMessage)}`
