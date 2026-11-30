@@ -1,5 +1,5 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { LayoutGrid, Map as MapIcon, SearchX } from "lucide-react";
+import { LayoutGrid, Map as MapIcon, SearchX, Tag, Trees } from "lucide-react";
 import { Suspense, lazy, useMemo, useState } from "react";
 import heroPortugal from "@/assets/hero-portugal.jpg";
 import { FilterBar } from "@/components/FilterBar";
@@ -7,7 +7,7 @@ import { PlaceCard } from "@/components/PlaceCard";
 import { PlaceDetailModal } from "@/components/PlaceDetailModal";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
-import { PLACES, type Place } from "@/data/places";
+import { DISTRICTS, PLACES, type DistrictId, type Place } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
 
@@ -80,6 +80,91 @@ function HomePage() {
 
       {/* Listing & Interactive Map */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        {/* Quick filters at top of listing: Free, Outdoors, and Region */}
+        <div
+          role="region"
+          aria-label={t(UI_COPY.quickFiltersAria)}
+          className="mb-6 flex flex-col gap-3 rounded-2xl border border-border bg-sand/65 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={filters.type === "free"}
+              onClick={() =>
+                setFilters((prev) => ({
+                  ...prev,
+                  type: prev.type === "free" ? "all" : "free",
+                }))
+              }
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                filters.type === "free"
+                  ? "border-free bg-free text-free-foreground shadow-xs"
+                  : "border-free/40 bg-free-soft text-free hover:bg-free/15"
+              }`}
+            >
+              <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(UI_COPY.quickFilterFree)}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={filters.outdoorsOnly}
+              onClick={() =>
+                setFilters((prev) => ({ ...prev, outdoorsOnly: !prev.outdoorsOnly }))
+              }
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                filters.outdoorsOnly
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-outdoors text-outdoors-foreground hover:border-primary/50"
+              }`}
+            >
+              <Trees className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(UI_COPY.quickFilterOutdoors)}
+            </button>
+          </div>
+
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <button
+              type="button"
+              aria-pressed={filters.district === "all"}
+              onClick={() =>
+                setFilters((prev) => ({ ...prev, district: "all", municipality: "all" }))
+              }
+              className={`h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                filters.district === "all"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              }`}
+            >
+              {t(UI_COPY.quickFilterAllRegions)}
+            </button>
+            {DISTRICTS.map((region) => {
+              const active = filters.district === region.id;
+              return (
+                <button
+                  key={region.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      district: region.id as DistrictId,
+                      municipality: "all",
+                    }))
+                  }
+                  className={`h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  {t(region.label)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-display text-xl font-semibold text-foreground sm:text-2xl">
             {resultsLabel}

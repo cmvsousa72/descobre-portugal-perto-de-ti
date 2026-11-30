@@ -78,6 +78,8 @@
   --color-free: var(--free);
   --color-free-soft: var(--free-soft);
   --color-free-foreground: var(--free-foreground);
+  --color-outdoors: var(--outdoors);
+  --color-outdoors-foreground: var(--outdoors-foreground);
   --color-paid: var(--paid);
   --color-paid-soft: var(--paid-soft);
   --color-paid-foreground: var(--paid-foreground);
@@ -114,6 +116,8 @@
   --free: oklch(0.47 0.135 152);
   --free-soft: oklch(0.94 0.04 152);
   --free-foreground: oklch(0.99 0.004 152);
+  --outdoors: oklch(0.94 0.032 212);
+  --outdoors-foreground: oklch(0.32 0.095 218);
   --paid: oklch(0.68 0.15 74);
   --paid-soft: oklch(0.96 0.045 84);
   --paid-foreground: oklch(0.21 0.045 64);

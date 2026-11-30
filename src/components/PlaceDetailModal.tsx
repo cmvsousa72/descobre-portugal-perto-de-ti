@@ -1,12 +1,20 @@
 import {
+  Baby,
+  Backpack,
   Clock,
+  Compass,
   ExternalLink,
+  Footprints,
   Lightbulb,
   MapPin,
   MessageCircle,
   Navigation,
+  ParkingCircle,
+  PawPrint,
   Share2,
   Sparkles,
+  Sun,
+  Trees,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +26,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getCategoryLabel, getDistrictLabel, type Place } from "@/data/places";
+import {
+  getCategoryLabel,
+  getDifficultyLabel,
+  getDistrictLabel,
+  type Place,
+} from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 
 interface PlaceDetailModalProps {
@@ -36,7 +49,13 @@ export function PlaceDetailModal({ place, onClose }: PlaceDetailModalProps) {
   const title = t(place.name);
   const districtName = t(getDistrictLabel(place.district));
   const categoryName = t(getCategoryLabel(place.category));
+  const difficultyName = t(getDifficultyLabel(place.difficulty));
+  const formattedDistance =
+    lang === "pt"
+      ? `${place.distanceKm.toFixed(1).replace(".", ",")} km`
+      : `${place.distanceKm.toFixed(1)} km`;
   const tips = place.tips[lang];
+  const whatToBring = place.whatToBring[lang];
 
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
 
@@ -85,6 +104,15 @@ export function PlaceDetailModal({ place, onClose }: PlaceDetailModalProps) {
             >
               {priceBadgeText}
             </Badge>
+            {place.outdoors ? (
+              <Badge
+                variant="outdoors"
+                className="gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase sm:text-xs"
+              >
+                <Trees className="h-3 w-3" aria-hidden="true" />
+                {t(UI_COPY.badgeOutdoors)}
+              </Badge>
+            ) : null}
             {place.featured ? (
               <Badge
                 variant="featured"
@@ -110,6 +138,52 @@ export function PlaceDetailModal({ place, onClose }: PlaceDetailModalProps) {
             </DialogDescription>
           </DialogHeader>
 
+          {/* Quick stats: distance, duration, difficulty + pet/family tags */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-3 text-center">
+              <div>
+                <p className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase">
+                  <Footprints className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  {t(UI_COPY.distanceLabel)}
+                </p>
+                <p className="mt-1 text-sm font-bold text-foreground tabular-nums">
+                  {formattedDistance}
+                </p>
+              </div>
+              <div className="border-x border-border px-1">
+                <p className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase">
+                  <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  {t(UI_COPY.durationLabel)}
+                </p>
+                <p className="mt-1 text-sm font-bold text-foreground">{t(place.duration)}</p>
+              </div>
+              <div>
+                <p className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase">
+                  <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  {t(UI_COPY.difficultyLabel)}
+                </p>
+                <p className="mt-1 text-sm font-bold text-foreground">{difficultyName}</p>
+              </div>
+            </div>
+
+            {place.petFriendly || place.familyFriendly ? (
+              <div className="flex flex-wrap gap-2">
+                {place.petFriendly ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-free-soft px-3 py-1 text-xs font-semibold text-free">
+                    <PawPrint className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t(UI_COPY.petFriendly)}
+                  </span>
+                ) : null}
+                {place.familyFriendly ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-outdoors px-3 py-1 text-xs font-semibold text-outdoors-foreground">
+                    <Baby className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t(UI_COPY.familyFriendly)}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
           <div className="grid gap-3 rounded-xl bg-sand p-4 text-sm sm:grid-cols-2">
             <div className="flex items-start gap-2.5">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -128,6 +202,41 @@ export function PlaceDetailModal({ place, onClose }: PlaceDetailModalProps) {
                 </p>
                 <p className="mt-0.5 font-medium text-foreground">{t(place.schedule)}</p>
               </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Sun className="mt-0.5 h-4 w-4 shrink-0 text-paid" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase">
+                  {t(UI_COPY.bestTimeLabel)}
+                </p>
+                <p className="mt-0.5 font-medium text-foreground">{t(place.bestTime)}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <ParkingCircle className="mt-0.5 h-4 w-4 shrink-0 text-free" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase">
+                  {t(UI_COPY.freeParkingLabel)}
+                </p>
+                <p className="mt-0.5 font-medium text-foreground">{t(place.freeParkingTip)}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Backpack className="h-4 w-4 text-primary" aria-hidden="true" />
+              {t(UI_COPY.whatToBringTitle)}
+            </h4>
+            <div className="flex flex-wrap gap-1.5">
+              {whatToBring.map((item) => (
+                <span
+                  key={item}
+                  className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground/90"
+                >
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -151,7 +260,7 @@ export function PlaceDetailModal({ place, onClose }: PlaceDetailModalProps) {
               <Button asChild variant="free" size="lg" className="h-11 w-full shrink-0 rounded-xl sm:flex-1">
                 <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
                   <Navigation className="h-4 w-4" aria-hidden="true" />
-                  {t(UI_COPY.modalOpenMaps)}
+                  {t(UI_COPY.viewOnGoogleMaps)}
                 </a>
               </Button>
               <Button
@@ -206,6 +315,12 @@ export function PlaceDetailModal({ place, onClose }: PlaceDetailModalProps) {
                   </Button>
                 ) : null}
               </div>
+              <Button asChild variant="secondary" size="lg" className="h-11 w-full shrink-0 rounded-xl">
+                <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
+                  <Navigation className="h-4 w-4" aria-hidden="true" />
+                  {t(UI_COPY.viewOnGoogleMaps)}
+                </a>
+              </Button>
             </div>
           )}
         </div>

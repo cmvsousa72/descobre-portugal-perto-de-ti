@@ -28,6 +28,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
     filters.district !== "all" ||
     filters.municipality !== "all" ||
     filters.type !== "all" ||
+    filters.outdoorsOnly ||
     filters.category !== "all" ||
     filters.happeningSoonOnly;
 
