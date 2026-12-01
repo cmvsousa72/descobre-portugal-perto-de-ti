@@ -3,7 +3,11 @@ import { Briefcase, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 
-export function SiteHeader({ currentPath = "/" }: { currentPath?: "/" | "/empresas" }) {
+export function SiteHeader({
+  currentPath = "/",
+}: {
+  currentPath?: "/" | "/empresas" | "/locais";
+}) {
   const { lang, setLang, t } = useLanguage();
 
   return (

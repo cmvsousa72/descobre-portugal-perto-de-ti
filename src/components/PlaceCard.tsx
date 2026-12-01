@@ -1,5 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import {
   Baby,
+  CheckCircle2,
   Clock,
   ExternalLink,
   Footprints,
@@ -14,10 +16,10 @@ import { UI_COPY, useLanguage } from "@/lib/i18n";
 
 interface PlaceCardProps {
   place: Place;
-  onSelect: (place: Place) => void;
+  isOpenToday?: boolean;
 }
 
-export function PlaceCard({ place, onSelect }: PlaceCardProps) {
+export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
   const { lang, t } = useLanguage();
   const districtName = t(getDistrictLabel(place.district));
   const difficultyText = t(getDifficultyLabel(place.difficulty));
@@ -36,9 +38,9 @@ export function PlaceCard({ place, onSelect }: PlaceCardProps) {
 
   return (
     <article className="discovery-card group flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
-      <button
-        type="button"
-        onClick={() => onSelect(place)}
+      <Link
+        to="/locais/$placeId"
+        params={{ placeId: place.id }}
         className="flex flex-1 w-full flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
@@ -76,6 +78,14 @@ export function PlaceCard({ place, onSelect }: PlaceCardProps) {
               </Badge>
             ) : null}
           </div>
+          {isOpenToday ? (
+            <div className="absolute bottom-3 left-3">
+              <span className="inline-flex items-center gap-1 rounded-full border border-free/30 bg-card/95 px-2.5 py-1 text-[11px] font-bold text-free shadow-sm backdrop-blur-xs">
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                {t(UI_COPY.badgeOpenToday)}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
@@ -119,16 +129,16 @@ export function PlaceCard({ place, onSelect }: PlaceCardProps) {
             <span>{t(place.schedule)}</span>
           </p>
         </div>
-      </button>
+      </Link>
 
       <div className="flex items-center justify-between border-t border-border/60 bg-sand/40 px-4 py-2.5 sm:px-5">
-        <button
-          type="button"
-          onClick={() => onSelect(place)}
+        <Link
+          to="/locais/$placeId"
+          params={{ placeId: place.id }}
           className="text-xs font-semibold text-primary hover:underline cursor-pointer"
         >
           {t(UI_COPY.mapOpenDetail)}
-        </button>
+        </Link>
         <a
           href={googleMapsUrl}
           target="_blank"

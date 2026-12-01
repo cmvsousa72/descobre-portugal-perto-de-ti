@@ -1,16 +1,16 @@
 import type { BilingualText } from "@/lib/i18n";
-import { ALENTEJO_PLACES } from "@/data/places-alentejo";
-import { ALGARVE_PLACES } from "@/data/places-algarve";
-import { LISBOA_PLACES } from "@/data/places-lisboa";
-import { PORTO_PLACES } from "@/data/places-porto";
+import rawPlaces from "@/data/places.json";
 import type { CategoryId, DifficultyLevel, DistrictId, Place } from "@/data/place-types";
 
 export type {
   CategoryId,
+  DayOfWeek,
   DifficultyLevel,
   DistrictId,
   Place,
+  PlaceTag,
   PlaceType,
+  QuickTag,
 } from "@/data/place-types";
 
 export const DISTRICTS: ReadonlyArray<{
@@ -26,6 +26,7 @@ export const DISTRICTS: ReadonlyArray<{
       "Vila Nova de Gaia",
       "Matosinhos",
       "Valongo",
+      "Gondomar",
       "Vila do Conde",
       "Amarante",
     ],
@@ -50,6 +51,7 @@ export const DISTRICTS: ReadonlyArray<{
       "Faro",
       "Olhão",
       "Tavira",
+      "Alcoutim",
       "Vila Real de Santo António",
     ],
   },
@@ -99,9 +101,8 @@ export function getDifficultyLabel(level: DifficultyLevel): BilingualText {
   return DIFFICULTY_LABELS[level];
 }
 
-export const PLACES: readonly Place[] = [
-  ...ALGARVE_PLACES,
-  ...PORTO_PLACES,
-  ...LISBOA_PLACES,
-  ...ALENTEJO_PLACES,
-];
+export const PLACES: readonly Place[] = rawPlaces as unknown as readonly Place[];
+
+export function getPlaceById(id: string): Place | undefined {
+  return PLACES.find((place) => place.id === id);
+}

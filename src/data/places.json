@@ -1,0 +1,4960 @@
+[
+  {
+    "id": "benagil-boat-tour",
+    "name": {
+      "pt": "Passeio de Barco às Grutas de Benagil",
+      "en": "Benagil Sea Caves Boat Tour"
+    },
+    "district": "algarve",
+    "municipality": "Lagoa",
+    "type": "paid",
+    "outdoors": true,
+    "category": "tours",
+    "priceFrom": 30,
+    "featured": true,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Partidas diárias • 09:30, 11:30, 14:30 e 16:30",
+      "en": "Daily departures • 09:30, 11:30, 14:30 & 16:30"
+    },
+    "description": {
+      "pt": "Explora o Algar de Benagil e os arcos naturais da costa de Lagoa a bordo de embarcação rápida com guia local, passando pela Praia da Marinha e enseadas escondidas.",
+      "en": "Explore the iconic Benagil sea cave and dramatic limestone arches along the Lagoa coast with a local skipper, passing Marinha Beach and hidden coves."
+    },
+    "address": {
+      "pt": "Praia de Benagil / Carvoeiro, Lagoa",
+      "en": "Benagil Beach / Carvoeiro, Lagoa"
+    },
+    "distanceKm": 11,
+    "duration": {
+      "pt": "1h30 – 2h",
+      "en": "1.5h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Partidas da manhã (09:30 – 11:30) entre abril e outubro",
+      "en": "Morning departures (09:30 – 11:30) April to October"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito no topo da falésia de Benagil (chega 20 min antes; no verão usa o parque de terra batida acima da estrada).",
+      "en": "Free parking on top of the Benagil cliff road (arrive 20 min early in summer)."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco corta-vento",
+        "Protetor solar",
+        "Óculos de sol",
+        "Fato de banho"
+      ],
+      "en": [
+        "Windbreaker",
+        "Sunscreen",
+        "Sunglasses",
+        "Swimwear"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "As partidas da manhã têm mar mais calmo e luz suave dentro da gruta.",
+        "Guarda o telemóvel em bolsa estanque contra salpicos."
+      ],
+      "en": [
+        "Morning departures enjoy calmer swell and softer light inside the cave.",
+        "Bring a waterproof pouch for phones against sea spray."
+      ]
+    },
+    "lat": 37.0873,
+    "lng": -8.4258,
+    "image": "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910234567",
+    "website": "https://visitalgarve.pt",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "sete-vales-suspensos-lagoa",
+    "name": {
+      "pt": "Trilho dos Sete Vales Suspensos (Lagoa)",
+      "en": "Seven Hanging Valleys Trail (Lagoa)"
+    },
+    "district": "algarve",
+    "municipality": "Lagoa",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Percurso sinalizado PR1 LGA",
+      "en": "Open year-round free • Waymarked PR1 LGA trail"
+    },
+    "description": {
+      "pt": "Um dos percursos pedestres costeiros mais espetaculares da Europa, ligando a Praia da Marinha à Praia de Vale Centeanes sobre falésias douradas, algares e arcos marinhos.",
+      "en": "One of Europe's most dramatic coastal trails linking Marinha Beach to Vale Centeanes across golden limestone cliffs, sinkholes, and sea arches."
+    },
+    "address": {
+      "pt": "Praia da Marinha, Caramujeira, 8400-405 Lagoa",
+      "en": "Marinha Beach, Caramujeira, 8400-405 Lagoa"
+    },
+    "distanceKm": 5.7,
+    "duration": {
+      "pt": "2h – 3h (só ida) / 4h30 (ida e volta)",
+      "en": "2h – 3h (one way) / 4.5h (round trip)"
+    },
+    "difficulty": "moderate",
+    "bestTime": {
+      "pt": "Outubro a maio, ou antes das 09:00 no verão",
+      "en": "October to May, or before 09:00 in summer"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque da Praia da Marinha (chega antes das 09:30) ou na Praia de Vale Centeanes.",
+      "en": "Free parking at the Marinha Beach clifftop lot (arrive before 09:30) or Vale Centeanes."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Ténis com boa tração",
+        "1,5L de água",
+        "Chapéu e protetor solar",
+        "Lanche"
+      ],
+      "en": [
+        "Grippy sneakers",
+        "1.5L water",
+        "Hat & sunscreen",
+        "Trail snacks"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Não ultrapasses as vedações de madeira junto às falésias e algares.",
+        "Faz a paragem no miradouro do Arco Natural em forma de coração na Praia da Marinha."
+      ],
+      "en": [
+        "Stay behind wooden safety fences near cliff edges and sinkholes.",
+        "Stop at the heart-shaped rock arch viewpoint above Marinha Beach."
+      ]
+    },
+    "lat": 37.0901,
+    "lng": -8.4126,
+    "image": "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "passadicos-de-alvor",
+    "name": {
+      "pt": "Passadiços de Alvor",
+      "en": "Alvor Nature Reserve Boardwalks"
+    },
+    "district": "algarve",
+    "municipality": "Portimão",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Circuito plano em madeira",
+      "en": "Open 24h free • Flat wooden nature boardwalk"
+    },
+    "description": {
+      "pt": "Quase 6 km de passadiços elevados sobre as dunas e o sapal da Ria de Alvor, entre a praia atlântica, lagoas de flamingos e o cais tradicional da vila piscatória.",
+      "en": "Nearly 6 km of elevated wooden walkways weaving through dunes and the Ria de Alvor lagoon between the sandy beach, flamingo flats, and fishing harbor."
+    },
+    "address": {
+      "pt": "Praia de Alvor, 8500-080 Alvor, Portimão",
+      "en": "Alvor Beach, 8500-080 Alvor, Portimão"
+    },
+    "distanceKm": 5.8,
+    "duration": {
+      "pt": "1h30 – 2h",
+      "en": "1.5h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Nascer ou pôr do sol durante todo o ano",
+      "en": "Sunrise or sunset all year round"
+    },
+    "freeParkingTip": {
+      "pt": "Grande parque de estacionamento gratuito em terra batida junto à Praia de Alvor e à entrada oeste dos passadiços.",
+      "en": "Huge free unpaved parking lot right beside Alvor Beach and the western boardwalk gate."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Chapéu",
+        "Protetor solar",
+        "Água",
+        "Binóculos para aves"
+      ],
+      "en": [
+        "Sun hat",
+        "Sunscreen",
+        "Water",
+        "Binoculars for birding"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Percurso 100% acessível para carrinhos de bebé e mobilidade reduzida.",
+        "Na maré baixa observa flamingos e ostraceiros junto à ria."
+      ],
+      "en": [
+        "Fully accessible for strollers and wheelchairs.",
+        "Look toward the lagoon mudflats at low tide for flamingos and waders."
+      ]
+    },
+    "lat": 37.1257,
+    "lng": -8.5961,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "passadicos-barranco-demo-monchique",
+    "name": {
+      "pt": "Passadiços do Barranco do Demo (Monchique)",
+      "en": "Barranco do Demo Boardwalks & Suspension Bridge (Monchique)"
+    },
+    "district": "algarve",
+    "municipality": "Monchique",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Apenas durante o dia",
+      "en": "Open year-round free • Daylight hours only"
+    },
+    "description": {
+      "pt": "Escadarias de madeira encaixadas na encosta verde da Serra de Monchique que descem ao fundo do vale até uma impressionante ponte suspensa de 50 metros sobre o ribeiro.",
+      "en": "Wooden walkways hugging Monchique's lush mountainside leading down into a forested ravine crossed by a dramatic 50-meter suspension bridge."
+    },
+    "address": {
+      "pt": "Largo da Igreja de Alferce, 8550-011 Monchique",
+      "en": "Alferce Church Square, 8550-011 Monchique"
+    },
+    "distanceKm": 2,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "moderate",
+    "bestTime": {
+      "pt": "Outono a primavera (ribeiro com água e temperaturas frescas)",
+      "en": "Autumn to spring (flowing stream and crisp mountain air)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque público à entrada da aldeia de Alferce (2 min a pé do início).",
+      "en": "Free public parking at the entrance of Alferce village (2 min walk to the trailhead)."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Ténis confortáveis",
+        "Água",
+        "Casaco leve na serra"
+      ],
+      "en": [
+        "Sturdy sneakers",
+        "Water",
+        "Light mountain layer"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "A subida de regresso tem mais de 500 degraus — faz pausas nos miradouros sombreados.",
+        "Visita também os restos do Castelo de Alferce no topo da colina."
+      ],
+      "en": [
+        "The return climb includes 500+ wooden steps — pace yourself at the shaded viewpoints.",
+        "Pair the walk with the nearby Alferce hilltop castle ruins."
+      ]
+    },
+    "lat": 37.2797,
+    "lng": -8.5919,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "trilho-sao-lourenco-ria-formosa",
+    "name": {
+      "pt": "Trilho de São Lourenço (Ria Formosa)",
+      "en": "São Lourenço Nature Trail (Ria Formosa)"
+    },
+    "district": "algarve",
+    "municipality": "Loulé",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Observatórios de aves abertos",
+      "en": "Open year-round free • Birdwatching hides open daily"
+    },
+    "description": {
+      "pt": "Percurso circular tranquilo no Parque Natural da Ria Formosa entre pinhal manso, lagoas de água doce com observatórios de madeira, sapais e o cais da Quinta do Lago.",
+      "en": "A serene loop inside Ria Formosa Natural Park weaving through stone pines, freshwater bird hides, salt marshes, and the iconic wooden bridge to Quinta do Lago beach."
+    },
+    "address": {
+      "pt": "Quinta do Lago, Almancil, 8135-024 Loulé",
+      "en": "Quinta do Lago, Almancil, 8135-024 Loulé"
+    },
+    "distanceKm": 4.5,
+    "duration": {
+      "pt": "1h15 – 1h45",
+      "en": "1.25h – 1.75h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Início da manhã (08:00 – 10:30) para observar caimão-comum e flamingos",
+      "en": "Early morning (08:00 – 10:30) to spot purple swamphens and flamingos"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque junto à rotunda da Ponte da Quinta do Lago.",
+      "en": "Free parking lot beside the Quinta do Lago wooden bridge roundabout."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Binóculos",
+        "Água",
+        "Chapéu",
+        "Protetor solar"
+      ],
+      "en": [
+        "Binoculars",
+        "Water",
+        "Hat",
+        "Sunscreen"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Entra nos abrigos de madeira em silêncio para avistar o raro caimão-comum e garças.",
+        "Cruza a longa ponte pedonal de madeira até às dunas da Praia da Quinta do Lago."
+      ],
+      "en": [
+        "Enter the wooden bird hides quietly to spot purple swamphens and herons.",
+        "Walk across the long timber footbridge out to the Atlantic sand dunes."
+      ]
+    },
+    "lat": 37.0378,
+    "lng": -8.0156,
+    "image": "https://images.unsplash.com/photo-1733596104045-acebdabccfbf?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "cabo-sao-vicente-sagres",
+    "name": {
+      "pt": "Cabo de São Vicente (Sagres)",
+      "en": "Cape St. Vincent Cliffs & Lighthouse (Sagres)"
+    },
+    "district": "algarve",
+    "municipality": "Vila do Bispo",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Arribas e miradouros exteriores gratuitos",
+      "en": "Open 24h free • Exterior cliffs and viewpoints free"
+    },
+    "description": {
+      "pt": "O extremo sudoeste da Europa continental: arribas vertiginosas de 75 metros sobre o Atlântico, farol histórico vermelho e o pôr do sol mais dramático de Portugal.",
+      "en": "Southwesternmost edge of mainland Europe: sheer 75-meter sea cliffs plunging into the Atlantic, a landmark red lighthouse, and Portugal's most dramatic sunset."
+    },
+    "address": {
+      "pt": "Estrada Nacional 268, Cabo de São Vicente, Sagres",
+      "en": "EN268, Cape St. Vincent, Sagres, Vila do Bispo"
+    },
+    "distanceKm": 2.2,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "1 hora antes do pôr do sol durante todo o ano",
+      "en": "1 hour before sunset all year round"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito ao longo da estrada de acesso e no largo em frente ao Farol.",
+      "en": "Free roadside parking and open lot directly outside the lighthouse walls."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco quente/corta-vento (muito ventoso!)",
+        "Água",
+        "Calçado fechado"
+      ],
+      "en": [
+        "Warm windbreaker (very windy!)",
+        "Water",
+        "Closed-toe shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Mesmo em agosto o vento no cabo pode ser gelado ao pôr do sol — leva agasalho.",
+        "Para menos multidão, caminha 10 minutos para norte pelos trilhos da Rota Vicentina."
+      ],
+      "en": [
+        "Even in August the cape wind gets chilly at sunset — bring an extra layer.",
+        "Walk 10 minutes north along the Rota Vicentina cliff trail for quieter views."
+      ]
+    },
+    "lat": 37.0226,
+    "lng": -8.9966,
+    "image": "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "fonte-benemola-loule",
+    "name": {
+      "pt": "Fonte Benémola (Loulé)",
+      "en": "Fonte Benémola Spring & Valley Trail (Loulé)"
+    },
+    "district": "algarve",
+    "municipality": "Loulé",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Paisagem Protegida Local",
+      "en": "Open year-round free • Local Protected Landscape"
+    },
+    "description": {
+      "pt": "Um oásis verde inesperado no barrocal algarvio: trilho circular de 4,5 km junto à Ribeira da Menalva, nascentes cristalinas, pontes de pedra, moinhos antigos e fauna ribeirinha.",
+      "en": "An unexpected emerald oasis in the Algarve hills: a 4.5 km loop tracing the Menalva stream past natural springs, stone bridges, old watermills, and shaded groves."
+    },
+    "address": {
+      "pt": "Sítio da Fonte Benémola, Querença, 8100-121 Loulé",
+      "en": "Fonte Benémola, Querença, 8100-121 Loulé"
+    },
+    "distanceKm": 4.5,
+    "duration": {
+      "pt": "1h30 – 2h",
+      "en": "1.5h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Fevereiro a junho (ribeiro caudaloso e flores silvestres)",
+      "en": "February to June (flowing stream and wildflowers)"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito sombreado junto à entrada principal do percurso da Fonte Benémola.",
+      "en": "Shaded free parking lot right at the Fonte Benémola trailhead."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Ténis confortáveis",
+        "Água",
+        "Merenda para as mesas de piquenique"
+      ],
+      "en": [
+        "Sneakers",
+        "Water",
+        "Picnic lunch for shaded tables"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Refúgio fresco excelente para fugir ao calor das praias no verão.",
+        "Visita a aldeia branca de Querença a 5 minutos de carro depois da caminhada."
+      ],
+      "en": [
+        "A cool shaded escape from summer beach heat.",
+        "Stop in the whitewashed hilltop village of Querença 5 minutes away."
+      ]
+    },
+    "lat": 37.1997,
+    "lng": -8.0044,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "river-beach"
+    ]
+  },
+  {
+    "id": "mata-dunas-monte-gordo",
+    "name": {
+      "pt": "Mata Nacional das Dunas de Monte Gordo",
+      "en": "Monte Gordo Coastal Pine Forest & Dunes"
+    },
+    "district": "algarve",
+    "municipality": "Vila Real de Santo António",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Trilhos planos e passadiços",
+      "en": "Open year-round free • Flat forest & dune trails"
+    },
+    "description": {
+      "pt": "Pinhal manso perfumado entre Monte Gordo e Vila Real de Santo António, lar do raro camaleão-comum, com trilhos de areia compacta, sombra constante e saída direta para praias calmas.",
+      "en": "A fragrant coastal stone-pine forest between Monte Gordo and Vila Real de Santo António, home to Portugal's rare chameleon, shaded paths, and serene golden beaches."
+    },
+    "address": {
+      "pt": "Estrada da Mata Nacional, 8900-412 Monte Gordo",
+      "en": "Estrada da Mata Nacional, 8900-412 Monte Gordo"
+    },
+    "distanceKm": 5,
+    "duration": {
+      "pt": "1h15 – 1h45",
+      "en": "1.25h – 1.75h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs e fins de tarde todo o ano",
+      "en": "Mornings and late afternoons year-round"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto à entrada nascente de Monte Gordo e na Estrada do Farol de VRSA.",
+      "en": "Free parking by the eastern edge of Monte Gordo and along the VRSA Lighthouse road."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Água",
+        "Protetor solar",
+        "Bicicleta ou ténis de caminhada"
+      ],
+      "en": [
+        "Water",
+        "Sunscreen",
+        "Bike or walking shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Observa atentamente os arbustos de retama — podes avistar um camaleão sem o perturbar.",
+        "Perfeito para pedalar com crianças até à Praia de Santo António."
+      ],
+      "en": [
+        "Scan the sunny broom shrubs gently to spot chameleons without disturbing them.",
+        "Flat sandy lanes make an easy family ride to Santo António Beach."
+      ]
+    },
+    "lat": 37.1815,
+    "lng": -7.4561,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "ponta-da-piedade-trilho",
+    "name": {
+      "pt": "Trilho da Ponta da Piedade (Lagos)",
+      "en": "Ponta da Piedade Cliff Boardwalks (Lagos)"
+    },
+    "district": "algarve",
+    "municipality": "Lagos",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Passadiços abertos 24h",
+      "en": "Open year-round free • Boardwalks open 24h"
+    },
+    "description": {
+      "pt": "Passadiços de madeira suspensos sobre grutas, arcos marinhos e falésias douradas esculpidas pelo Atlântico, ligando a Praia do Camilo ao Farol da Ponta da Piedade e Porto de Mós.",
+      "en": "Elevated wooden boardwalks perched above sea arches and golden limestone pillars, connecting Praia do Camilo, the Ponta da Piedade Lighthouse, and Porto de Mós."
+    },
+    "address": {
+      "pt": "Estrada da Ponta da Piedade, 8600-544 Lagos",
+      "en": "Estrada da Ponta da Piedade, 8600-544 Lagos"
+    },
+    "distanceKm": 4,
+    "duration": {
+      "pt": "1h15 – 2h",
+      "en": "1.25h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Nascer do sol ou hora dourada ao final da tarde",
+      "en": "Sunrise or golden hour in late afternoon"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito amplo junto ao Farol da Ponta da Piedade ou junto à Praia do Camilo.",
+      "en": "Large free parking area by the Ponta da Piedade Lighthouse or Praia do Camilo."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Ténis confortáveis",
+        "Água",
+        "Óculos de sol",
+        "Câmara"
+      ],
+      "en": [
+        "Sneakers",
+        "Water",
+        "Sunglasses",
+        "Camera"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Desce os 182 degraus de pedra até à enseada turquesa para ver as grutas ao nível da água.",
+        "Os passadiços superiores são planos e seguros para famílias."
+      ],
+      "en": [
+        "Descend the 182 stone steps to the turquoise cove for water-level cave views.",
+        "The upper wooden walkways are flat and family-friendly."
+      ]
+    },
+    "lat": 37.0806,
+    "lng": -8.6695,
+    "image": "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "feira-de-silves",
+    "name": {
+      "pt": "Feira de Silves & Mercado Tradicional",
+      "en": "Silves Traditional Fair & Market"
+    },
+    "district": "algarve",
+    "municipality": "Silves",
+    "type": "free",
+    "outdoors": true,
+    "category": "markets",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os sábados de manhã • 07:30 – 13:00",
+      "en": "Every Saturday morning • 07:30 – 13:00"
+    },
+    "description": {
+      "pt": "Aos pés do castelo de arenito vermelho, produtores da serra e do barrocal juntam-se junto ao Rio Arade com laranjas de Silves, mel de rosmaninho, figos secos e pão caseiro.",
+      "en": "Set beneath Silves' red-sandstone castle by the Arade river, local farmers sell famed Silves oranges, wild rosemary honey, figs, sourdough, and ceramics."
+    },
+    "address": {
+      "pt": "Junto ao Mercado Municipal e Ponte Romana, Silves",
+      "en": "Next to Municipal Market & Roman Bridge, Silves"
+    },
+    "distanceKm": 1,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Sábados entre as 08:00 e as 10:30",
+      "en": "Saturdays between 08:00 and 10:30"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento amplo e gratuito junto ao Complexo das Piscinas e margem sul do Rio Arade.",
+      "en": "Large free lot by the municipal pools and south bank of the Arade River."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco reutilizável",
+        "Dinheiro vivo em notas pequenas",
+        "Chapéu"
+      ],
+      "en": [
+        "Reusable tote",
+        "Small cash bills",
+        "Sun hat"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Chega antes das 10:00 para encontrar as melhores laranjas e queijo de cabra fresco.",
+        "Cruza a Ponte Romana medieval logo ao lado do mercado."
+      ],
+      "en": [
+        "Arrive before 10:00 for the freshest citrus and local goat cheese.",
+        "Stroll across the medieval Roman Bridge right beside the stalls."
+      ]
+    },
+    "lat": 37.1886,
+    "lng": -8.4391,
+    "image": "https://images.unsplash.com/photo-1629245476290-df54ace878fb?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      6
+    ],
+    "tags": [
+      "market"
+    ]
+  },
+  {
+    "id": "mercado-municipal-loule",
+    "name": {
+      "pt": "Mercado Municipal de Loulé",
+      "en": "Loulé Municipal Market"
+    },
+    "district": "algarve",
+    "municipality": "Loulé",
+    "type": "free",
+    "outdoors": false,
+    "category": "markets",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Segunda a sábado • 07:00 – 15:00 (Mercado de produtores ao sábado)",
+      "en": "Mon to Sat • 07:00 – 15:00 (Expanded farmers market on Saturdays)"
+    },
+    "description": {
+      "pt": "O emblemático edifício neo-árabe de 1908 vibra com peixe fresco da costa algarvia, ervas aromáticas, amêndoas torradas e o maior encontro semanal de produtores locais ao sábado.",
+      "en": "Loulé's iconic 1908 Moorish-revival market hall brims with Atlantic seafood, roasted almonds, spices, and a vibrant Saturday-morning farmers market outside."
+    },
+    "address": {
+      "pt": "Praça da República, 8100-270 Loulé",
+      "en": "Praça da República, 8100-270 Loulé"
+    },
+    "distanceKm": 0.8,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Sábados de manhã (08:30 – 11:30)",
+      "en": "Saturday mornings (08:30 – 11:30)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque junto ao Convento de Santo António (5 min a pé).",
+      "en": "Free parking near the Santo António Convent on the southern edge of town (5 min walk)."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco de compras",
+        "Dinheiro para bancas de produtores"
+      ],
+      "en": [
+        "Shopping bag",
+        "Cash for local growers"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Não percas as bancas de doçaria de amêndoa e alfarroba no corredor central.",
+        "Explora as oficinas de artesanato da Rua da Barbacã atrás do castelo."
+      ],
+      "en": [
+        "Look for traditional almond and carob sweets in the central aisle.",
+        "Wander the craft workshops along Rua da Barbacã behind the castle."
+      ]
+    },
+    "lat": 37.1394,
+    "lng": -8.0235,
+    "image": "https://images.unsplash.com/photo-1673530967119-c175760dc9db?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "market",
+      "covered-market"
+    ]
+  },
+  {
+    "id": "festa-ria-formosa-faro",
+    "name": {
+      "pt": "Encontros Culturais na Vila Adentro de Faro",
+      "en": "Old Town Cultural Evenings & Ria Formosa Sunset"
+    },
+    "district": "algarve",
+    "municipality": "Faro",
+    "type": "free",
+    "outdoors": true,
+    "category": "events",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Este fim de semana • Sábado e domingo, 17:30 – 22:30",
+      "en": "This weekend • Saturday & Sunday, 17:30 – 22:30"
+    },
+    "description": {
+      "pt": "Concertos acústicos gratuitos, artesanato algarvio e exposições ao ar livre dentro das muralhas históricas de Faro, com vista aberta sobre os canais da Ria Formosa.",
+      "en": "Free open-air acoustic concerts, Algarvian craft stalls, and outdoor exhibitions inside Faro's walled Old Town overlooking the Ria Formosa lagoon."
+    },
+    "address": {
+      "pt": "Largo da Sé, Vila Adentro, 8000-138 Faro",
+      "en": "Largo da Sé, Vila Adentro, 8000-138 Faro"
+    },
+    "distanceKm": 1.5,
+    "duration": {
+      "pt": "1h30 – 2h30",
+      "en": "1.5h – 2.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde e início da noite aos fins de semana",
+      "en": "Late afternoon and evening on weekends"
+    },
+    "freeParkingTip": {
+      "pt": "Grande parque de estacionamento gratuito no Largo de São Francisco (3 min a pé das muralhas).",
+      "en": "Huge free parking lot at Largo de São Francisco (3 min walk to the Old Town walls)."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Calçado confortável para calçada",
+        "Casaco leve para a noite"
+      ],
+      "en": [
+        "Shoes for cobblestones",
+        "Light evening layer"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Entra pelo Arco da Vila para ver os ninhos de cegonhas sobre a muralha.",
+        "Combina com um passeio pela doca de recreio ao entardecer."
+      ],
+      "en": [
+        "Enter through Arco da Vila to spot white storks nesting on the stone arch.",
+        "Pair the evening with a stroll along Faro's marina boardwalk."
+      ]
+    },
+    "lat": 37.0132,
+    "lng": -7.9347,
+    "image": "https://images.unsplash.com/photo-1590941761838-60179f0ed248?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "mercados-ribeirinhos-olhao",
+    "name": {
+      "pt": "Mercados de Olhão & Frente Ria Formosa",
+      "en": "Olhão Waterfront Markets & Ria Formosa Promenade"
+    },
+    "district": "algarve",
+    "municipality": "Olhão",
+    "type": "free",
+    "outdoors": true,
+    "category": "markets",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Segunda a sábado • 07:00 – 13:00 (Mercado de rua ao sábado)",
+      "en": "Mon to Sat • 07:00 – 13:00 (Open-air Saturday market)"
+    },
+    "description": {
+      "pt": "Os dois pavilhões de tijolo vermelho frente à ria juntam pescadores e agricultores locais, rodeados por esplanadas soalheiras e pelo casario cubista típico de Olhão.",
+      "en": "Twin red-brick waterfront market halls fronting the Ria Formosa lagoon, buzzing with fishermen, Saturday produce stalls, and Olhão's signature white cubist quarters."
+    },
+    "address": {
+      "pt": "Avenida 5 de Outubro, 8700-304 Olhão",
+      "en": "Avenida 5 de Outubro, 8700-304 Olhão"
+    },
+    "distanceKm": 1.6,
+    "duration": {
+      "pt": "1h – 1h45",
+      "en": "1h – 1.75h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Sábados de manhã entre as 08:30 e as 11:30",
+      "en": "Saturday mornings between 08:30 and 11:30"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao Jardim Patrão Joaquim Lopes e doca oeste.",
+      "en": "Free parking near Jardim Patrão Joaquim Lopes along the western waterfront."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco reutilizável",
+        "Protetor solar",
+        "Câmara para as ruas cubistas"
+      ],
+      "en": [
+        "Reusable bag",
+        "Sunscreen",
+        "Camera for cubist lanes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Perde-te a pé pelo Bairro dos Pescadores e Bairro da Barreta atrás dos mercados.",
+        "Daqui partem também os barcos públicos económicos para as ilhas Armona e Culatra."
+      ],
+      "en": [
+        "Wander the historic Fishermen's Quarter right behind the market halls.",
+        "Budget local ferries to Armona and Culatra islands depart steps away."
+      ]
+    },
+    "lat": 37.0241,
+    "lng": -7.8412,
+    "image": "https://images.unsplash.com/photo-1629245476290-df54ace878fb?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "market",
+      "covered-market"
+    ]
+  },
+  {
+    "id": "ponte-romana-salinas-tavira",
+    "name": {
+      "pt": "Salinas de Tavira & Ponte Romana",
+      "en": "Tavira Salt Pans & Roman Bridge Walk"
+    },
+    "district": "algarve",
+    "municipality": "Tavira",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Circuito plano junto ao Rio Gilão",
+      "en": "Open 24h free • Flat walk along the Gilão River"
+    },
+    "description": {
+      "pt": "Passeio sereno desde a icónica ponte de sete arcos sobre o Rio Gilão até às salinas artesanais espelhadas onde se colhe flor de sal e pousam flamingos.",
+      "en": "A serene walk from Tavira's seven-arch bridge over the Gilão River out to gleaming artisanal salt pans frequented by flamingos and avocets."
+    },
+    "address": {
+      "pt": "Praça da República & Estrada das Quatro Águas, Tavira",
+      "en": "Praça da República & Estrada das Quatro Águas, Tavira"
+    },
+    "distanceKm": 3.4,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde (reflexos cor-de-rosa nas salinas)",
+      "en": "Late afternoon (pink mirror reflections on the salt pans)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao Mercado da Ribeira ou junto ao Cais das Quatro Águas.",
+      "en": "Free parking beside Mercado da Ribeira or down at Quatro Águas quay."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Óculos de sol",
+        "Água",
+        "Binóculos (opcional)"
+      ],
+      "en": [
+        "Sunglasses",
+        "Water",
+        "Binoculars (optional)"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Sobe também aos jardins gratuitos do Castelo de Tavira para ver os telhados de tesoura.",
+        "No verão o sol reflete fortemente nas salinas — usa chapéu."
+      ],
+      "en": [
+        "Step into the free Tavira Castle gardens for rooftop views of traditional hipped roofs.",
+        "Summer glare off the white salt pans is bright — bring sunglasses."
+      ]
+    },
+    "lat": 37.1264,
+    "lng": -7.6499,
+    "image": "https://images.unsplash.com/photo-1576851932540-c6fe66d1e5e0?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "kayak-grutas-albufeira",
+    "name": {
+      "pt": "Passeio de Kayak pelas Falésias de Albufeira",
+      "en": "Albufeira Sea Caves & Cliffs Guided Kayak Tour"
+    },
+    "district": "algarve",
+    "municipality": "Albufeira",
+    "type": "paid",
+    "outdoors": true,
+    "category": "tours",
+    "priceFrom": 35,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • Saídas às 09:00 e 14:00 (2h30 com guia)",
+      "en": "Daily • Departures at 09:00 & 14:00 (2.5h guided)"
+    },
+    "description": {
+      "pt": "Rema em águas turquesa calmas desde São Rafael até praias acessíveis apenas por mar, entrando em grutas naturais e arcos de calcário com instrutor certificado.",
+      "en": "Paddle calm turquoise waters from São Rafael Beach to sea-only coves, limestone arches, and hidden grottoes alongside a local coastal guide."
+    },
+    "address": {
+      "pt": "Praia de São Rafael, 8200-385 Albufeira",
+      "en": "São Rafael Beach, 8200-385 Albufeira"
+    },
+    "distanceKm": 4.5,
+    "duration": {
+      "pt": "2h30",
+      "en": "2.5h"
+    },
+    "difficulty": "moderate",
+    "bestTime": {
+      "pt": "Sessão das 09:00 (mar espelhado e menos embarcações)",
+      "en": "09:00 morning paddle (calm sea and fewer boats)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque público acima da Praia de São Rafael.",
+      "en": "Free public parking lot right above São Rafael Beach."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Fato de banho",
+        "Protetor solar",
+        "Água",
+        "T-shirt UV"
+      ],
+      "en": [
+        "Swimwear",
+        "Sunscreen",
+        "Water",
+        "Rash guard / UV tee"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Colete, saco estanque e equipamento completo estão incluídos.",
+        "Ideal para famílias com crianças a partir dos 6 anos em kayaks duplos."
+      ],
+      "en": [
+        "Life jacket, dry bag, and all paddling gear are included.",
+        "Double kayaks make it great for families with kids ages 6+."
+      ]
+    },
+    "lat": 37.0748,
+    "lng": -8.2816,
+    "image": "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910923456",
+    "website": "https://visitalgarve.pt",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "gaia-port-wine-tasting",
+    "name": {
+      "pt": "Prova de Vinhos do Porto em Caves Históricas",
+      "en": "Port Wine Tasting in Historic Cellars"
+    },
+    "district": "porto",
+    "municipality": "Vila Nova de Gaia",
+    "type": "paid",
+    "outdoors": false,
+    "category": "gastronomy",
+    "priceFrom": 24,
+    "featured": true,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • Visitas guiadas de hora a hora (10:00 – 18:00)",
+      "en": "Daily • Guided cellar visits every hour (10:00 – 18:00)"
+    },
+    "description": {
+      "pt": "Descobre séculos de tradição vinícola nas caves centenárias da margem sul do Douro, com visita entre balseiros de carvalho e prova comentada de 3 vinhos.",
+      "en": "Explore centuries of winemaking heritage in Vila Nova de Gaia's historic lodges with a guided walk among oak casks and a tasting of three Port wines."
+    },
+    "address": {
+      "pt": "Cais de Gaia, Rua do Choupelo, Vila Nova de Gaia",
+      "en": "Cais de Gaia, Rua do Choupelo, Vila Nova de Gaia"
+    },
+    "distanceKm": 0.6,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde (16:30 – 18:00) todo o ano",
+      "en": "Late afternoon (16:30 – 18:00) year-round"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito nas ruas elevadas junto ao Jardim do Morro ou usa o Metro até General Torres.",
+      "en": "Free street parking on upper streets near Jardim do Morro, or take the Metro to General Torres."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco leve (caves frescas)",
+        "Calçado confortável para calçada"
+      ],
+      "en": [
+        "Light jacket (cool cellars)",
+        "Comfortable walking shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Atravessa o tabuleiro superior da Ponte Luís I a pé antes de descer ao cais.",
+        "Reserva a sessão das 17:00 para terminar com vista de pôr do sol sobre a Ribeira."
+      ],
+      "en": [
+        "Walk across the upper deck of Luís I Bridge for views before heading down to the cellars.",
+        "Book the 17:00 slot to finish your tasting as sunset hits the Ribeira skyline."
+      ]
+    },
+    "lat": 41.1368,
+    "lng": -8.6138,
+    "image": "https://images.unsplash.com/photo-1714658588658-e0d5f4454f96?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910345678",
+    "website": "https://www.visitportoandnorth.travel",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "parque-cidade-porto",
+    "name": {
+      "pt": "Parque da Cidade do Porto",
+      "en": "Porto City Park (Parque da Cidade)"
+    },
+    "district": "porto",
+    "municipality": "Porto",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • 06:00 – 22:00 (Entrada livre)",
+      "en": "Daily • 06:00 – 22:00 (Free entry)"
+    },
+    "description": {
+      "pt": "O maior parque urbano de Portugal estende-se por 83 hectares de relvados, lagos com cisnes, trilhos arborizados e acesso pedonal direto às ondas do Atlântico.",
+      "en": "Portugal's largest urban park spans 83 hectares of rolling lawns, swan ponds, shaded paths, and direct pedestrian access right onto the Atlantic beach."
+    },
+    "address": {
+      "pt": "Estrada Interior da Circunvalação, 4100-083 Porto",
+      "en": "Estrada Interior da Circunvalação, 4100-083 Porto"
+    },
+    "distanceKm": 5.5,
+    "duration": {
+      "pt": "1h30 – 2h30",
+      "en": "1.5h – 2.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs de primavera/outono ou fins de tarde de verão",
+      "en": "Spring/autumn mornings or summer late afternoons"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito na Rua da Estrada Interior da Circunvalação junto à entrada da Avenida da Boavista.",
+      "en": "Free parking along Estrada Interior da Circunvalação near the Avenida da Boavista entrance."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Manta de piquenique",
+        "Água",
+        "Protetor solar",
+        "Ténis confortáveis"
+      ],
+      "en": [
+        "Picnic blanket",
+        "Water bottle",
+        "Sunscreen",
+        "Comfortable sneakers"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Caminha até ao Pavilhão da Água e continua pela saída oeste diretamente para a praia.",
+        "Aos sábados de manhã há mercado biológico junto ao Núcleo Rural."
+      ],
+      "en": [
+        "Walk past the Water Pavilion and exit west straight onto the oceanfront.",
+        "Visit Saturday mornings for the small organic produce stalls near the rural pavilion."
+      ]
+    },
+    "lat": 41.1684,
+    "lng": -8.6788,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "passadicos-gaia-lavadores-aguda",
+    "name": {
+      "pt": "Passadiços de Vila Nova de Gaia (Lavadores–Aguda)",
+      "en": "Vila Nova de Gaia Coastal Boardwalks (Lavadores–Aguda)"
+    },
+    "district": "porto",
+    "municipality": "Vila Nova de Gaia",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Iluminado ao anoitecer",
+      "en": "Open 24h free • Lit along the coast at dusk"
+    },
+    "description": {
+      "pt": "Quinze quilómetros de passadiços de madeira sobre dunas preservadas, praias de bandeira azul e a icónica Capela do Senhor da Pedra erguida sobre rochedos no mar.",
+      "en": "Fifteen kilometers of wooden boardwalks skirting preserved dunes, blue-flag beaches, and the iconic Senhor da Pedra chapel perched on Atlantic ocean rocks."
+    },
+    "address": {
+      "pt": "Praia de Lavadores até Praia da Aguda, Vila Nova de Gaia",
+      "en": "Lavadores Beach to Aguda Beach, Vila Nova de Gaia"
+    },
+    "distanceKm": 10.5,
+    "duration": {
+      "pt": "2h – 3h (ou troços curtos)",
+      "en": "2h – 3h (or shorter segments)"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Pôr do sol entre abril e outubro",
+      "en": "Sunset from April through October"
+    },
+    "freeParkingTip": {
+      "pt": "Parques gratuitos ao longo da Avenida Beira-Mar em Lavadores, Madalena e Miramar.",
+      "en": "Free beachfront parking lots along Avenida Beira-Mar in Lavadores, Madalena, and Miramar."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Corta-vento",
+        "Óculos de sol",
+        "Água",
+        "Protetor solar"
+      ],
+      "en": [
+        "Windbreaker",
+        "Sunglasses",
+        "Water",
+        "Sunscreen"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Faz paragem obrigatória em Miramar para ver a Capela do Senhor da Pedra na maré baixa.",
+        "Podes voltar facilmente de comboio desde a estação da Aguda ou Miramar."
+      ],
+      "en": [
+        "Stop at Miramar to see the Senhor da Pedra Chapel up close at low tide.",
+        "Easy return by suburban train from Aguda or Miramar stations."
+      ]
+    },
+    "lat": 41.1277,
+    "lng": -8.6675,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "jardins-palacio-cristal",
+    "name": {
+      "pt": "Jardins do Palácio de Cristal",
+      "en": "Crystal Palace Gardens"
+    },
+    "district": "porto",
+    "municipality": "Porto",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • 08:00 – 21:00 (Entrada livre)",
+      "en": "Daily • 08:00 – 21:00 (Free entry)"
+    },
+    "description": {
+      "pt": "Jardins românticos do século XIX com miradouros panorâmicos sobre a foz do Douro, fontes, árvores centenárias e pavões à solta pelos trilhos sombreados.",
+      "en": "Nineteenth-century romantic terraced gardens offering sweeping views over the Douro estuary, shaded camellia paths, fountains, and roaming peacocks."
+    },
+    "address": {
+      "pt": "Rua de Dom Manuel II, 4050-346 Porto",
+      "en": "Rua de Dom Manuel II, 4050-346 Porto"
+    },
+    "distanceKm": 1.8,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde para o pôr do sol sobre a Ponte da Arrábida",
+      "en": "Late afternoon for sunset over the Arrábida Bridge"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito ao domingo nas ruas adjacentes da zona de Massarelos e Rua de Entre-Quintas.",
+      "en": "Free street parking on Sundays along Massarelos and Rua de Entre-Quintas."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Câmara fotográfica",
+        "Água",
+        "Lanche para piquenique"
+      ],
+      "en": [
+        "Camera",
+        "Water",
+        "Picnic snack"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Segue até ao Miradouro da Capela para a vista mais tranquila sobre o rio.",
+        "Explora o Jardim dos Sentimentos e a Alameda das Tílias."
+      ],
+      "en": [
+        "Walk down to the lower western terrace for the quietest panoramic view of the river.",
+        "Explore the Garden of Feelings and the shaded lime-tree avenue."
+      ]
+    },
+    "lat": 41.1483,
+    "lng": -8.6256,
+    "image": "https://images.unsplash.com/photo-1733596104045-acebdabccfbf?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "serra-santa-justa-valongo",
+    "name": {
+      "pt": "Serra de Santa Justa (Valongo)",
+      "en": "Serra de Santa Justa Mountain Trail (Valongo)"
+    },
+    "district": "porto",
+    "municipality": "Valongo",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Trilhos sinalizados PR",
+      "en": "Open year-round free • Marked PR hiking trails"
+    },
+    "description": {
+      "pt": "No Parque das Serras do Porto, sobe entre cristas quartzíticas, antigas galerias de minas romanas (fojos) e o miradouro da Capela de Santa Justa com vista sobre o Grande Porto.",
+      "en": "Inside the Porto Mountains Park, hike across quartzite ridges, ancient Roman gold-mining shafts, and the Santa Justa hilltop chapel overlooking Greater Porto."
+    },
+    "address": {
+      "pt": "Estrada de Santa Justa, 4440-501 Valongo",
+      "en": "Estrada de Santa Justa, 4440-501 Valongo"
+    },
+    "distanceKm": 7.4,
+    "duration": {
+      "pt": "2h30 – 3h",
+      "en": "2.5h – 3h"
+    },
+    "difficulty": "moderate",
+    "bestTime": {
+      "pt": "Manhãs de outono a primavera (evitar horas de calor no verão)",
+      "en": "Mornings from autumn to spring (avoid midday summer heat)"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito em terra batida junto à Capela de Santa Justa ou junto ao Centro Interpretativo de Valongo.",
+      "en": "Free unpaved parking next to Santa Justa Chapel or near the Valongo Trailhead."
+    },
+    "petFriendly": true,
+    "familyFriendly": false,
+    "whatToBring": {
+      "pt": [
+        "Botas ou ténis de trilho",
+        "1,5L de água",
+        "Chapéu",
+        "Bastões (opcional)"
+      ],
+      "en": [
+        "Trail shoes or boots",
+        "1.5L water",
+        "Sun hat",
+        "Trekking poles (optional)"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Não te desvies dos trilhos marcados perto dos fojos romanos por segurança.",
+        "No regresso a Valongo prova uma regueifa tradicional numa padaria local."
+      ],
+      "en": [
+        "Stay on marked trails near the deep Roman mining pits.",
+        "Stop in Valongo village afterwards to try traditional regueifa bread."
+      ]
+    },
+    "lat": 41.1862,
+    "lng": -8.4872,
+    "image": "https://images.unsplash.com/photo-1561405387-c791112f49e5?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "passadicos-rio-leca",
+    "name": {
+      "pt": "Passadiços do Rio Leça",
+      "en": "Leça River Boardwalks (Corredor Verde)"
+    },
+    "district": "porto",
+    "municipality": "Matosinhos",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Percurso plano pedonal e ciclável",
+      "en": "Open 24h free • Flat walking and cycling greenway"
+    },
+    "description": {
+      "pt": "Corredor verde ribeirinho de 7 km entre a Ponte da Pedra e Guifões com passadiços de madeira elevados, pontes pedonais, antigas azenhas e bosques ribeirinhos recuperados.",
+      "en": "A 7 km riverside green corridor linking Ponte da Pedra to Guifões with elevated wooden boardwalks, footbridges, old watermills, and restored riparian woodlands."
+    },
+    "address": {
+      "pt": "Ponte da Pedra, Leça do Balio, Matosinhos",
+      "en": "Ponte da Pedra, Leça do Balio, Matosinhos"
+    },
+    "distanceKm": 7,
+    "duration": {
+      "pt": "1h45 – 2h15",
+      "en": "1.75h – 2.25h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs tranquilas todo o ano",
+      "en": "Peaceful mornings year-round"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao Mosteiro de Leça do Balio e na Rua da Ponte da Pedra.",
+      "en": "Free parking near Leça do Balio Monastery and along Rua da Ponte da Pedra."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Ténis confortáveis",
+        "Água",
+        "Bicicleta ou carrinho de bebé"
+      ],
+      "en": [
+        "Comfortable sneakers",
+        "Water",
+        "Bike or stroller friendly"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Começa junto ao Mosteiro de Leça do Balio para combinar património medieval com natureza.",
+        "Percurso 100% acessível para carrinhos de bebé e bicicletas."
+      ],
+      "en": [
+        "Start by Leça do Balio Monastery to combine medieval heritage with riverside scenery.",
+        "Completely flat and accessible for strollers and family bikes."
+      ]
+    },
+    "lat": 41.2016,
+    "lng": -8.6594,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "jardim-das-virtudes",
+    "name": {
+      "pt": "Jardim das Virtudes",
+      "en": "Virtudes Terraced Garden"
+    },
+    "district": "porto",
+    "municipality": "Porto",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • 09:00 – 20:00 (Passeio exterior 24h)",
+      "en": "Daily • 09:00 – 20:00 (Outer terrace open 24h)"
+    },
+    "description": {
+      "pt": "Jardim em socalcos no coração histórico do Porto, famoso pela gigantesca ginkgo biloba, relvados virados ao Rio Douro e o ambiente mais descontraído da cidade ao pôr do sol.",
+      "en": "A tiered hillside garden in historic Porto famed for its monumental ginkgo tree, terraced lawns facing the Douro River, and the city's favorite sunset gathering spot."
+    },
+    "address": {
+      "pt": "Passeio das Virtudes, 4050-629 Porto",
+      "en": "Passeio das Virtudes, 4050-629 Porto"
+    },
+    "distanceKm": 0.6,
+    "duration": {
+      "pt": "45 min – 1h30",
+      "en": "45 min – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "1 hora antes do pôr do sol",
+      "en": "1 hour before sunset"
+    },
+    "freeParkingTip": {
+      "pt": "Centro histórico com trânsito condicionado — prefere Metro (São Bento / Aliados) ou estacionamento gratuito junto à Alfândega ao domingo.",
+      "en": "Historic center has limited parking — walk from São Bento Metro or use free Sunday street spots near Alfândega."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco para a brisa do rio",
+        "Água ou bebida leve"
+      ],
+      "en": [
+        "Light jacket for river breeze",
+        "Water or sunset drink"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Desce aos patamares inferiores do jardim se o muro do Passeio das Virtudes estiver cheio.",
+        "Aproveita para descer depois até Miragaia pelas escadinhas históricas."
+      ],
+      "en": [
+        "Step down into the lower garden terraces if the upper wall is crowded at sunset.",
+        "Walk downhill afterward through the picturesque stairways into Miragaia."
+      ]
+    },
+    "lat": 41.1439,
+    "lng": -8.6184,
+    "image": "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "parque-florestal-amarante",
+    "name": {
+      "pt": "Parque Florestal de Amarante",
+      "en": "Amarante Forest Park"
+    },
+    "district": "porto",
+    "municipality": "Amarante",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • 07:00 – 21:00",
+      "en": "Open year-round free • 07:00 – 21:00"
+    },
+    "description": {
+      "pt": "Cinco hectares de carvalhos, sequoias, ribeiros e trilhos sombreados a dois passos do Rio Tâmega e da Ponte de São Gonçalo, com parques de merendas e zonas de descanso.",
+      "en": "Five hectares of oaks, redwoods, streams, and shaded trails right beside the Tâmega River and São Gonçalo Bridge, equipped with picnic clearings and footbridges."
+    },
+    "address": {
+      "pt": "Rua do Parque Florestal, 4600-079 Amarante",
+      "en": "Rua do Parque Florestal, 4600-079 Amarante"
+    },
+    "distanceKm": 3.2,
+    "duration": {
+      "pt": "1h – 2h",
+      "en": "1h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Primavera e outono (cores incríveis das folhas)",
+      "en": "Spring and autumn (vibrant foliage)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento amplo e gratuito junto à entrada do Parque Florestal e piscina municipal.",
+      "en": "Spacious free parking right by the Forest Park entrance and municipal riverfront."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Cesto de merendas",
+        "Ténis confortáveis",
+        "Água"
+      ],
+      "en": [
+        "Picnic snacks",
+        "Walking shoes",
+        "Water"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Liga o passeio à Ecopista do Tâmega e ao centro histórico de Amarante.",
+        "Mesmo em agosto a sombra das árvores mantém o parque fresco."
+      ],
+      "en": [
+        "Connect your stroll directly to the Tâmega Greenway and Amarante's historic bridge.",
+        "Even in August the dense canopy keeps the trails pleasantly cool."
+      ]
+    },
+    "lat": 41.2721,
+    "lng": -8.0749,
+    "image": "https://images.unsplash.com/photo-1733596104045-acebdabccfbf?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "river-beach"
+    ]
+  },
+  {
+    "id": "praia-da-memoria",
+    "name": {
+      "pt": "Praia da Memória",
+      "en": "Memória Beach & Coastal Dunes"
+    },
+    "district": "porto",
+    "municipality": "Matosinhos",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Passadiços sobre o areal",
+      "en": "Open 24h free • Dune boardwalks along the sand"
+    },
+    "description": {
+      "pt": "Extenso areal selvagem marcado pelo obelisco histórico do Desembarque do Mindelo (1832), com passadiços dunares tranquilos e vistas desimpedidas para o Atlântico.",
+      "en": "A wide, windswept beach crowned by the 1832 historic obelisk, featuring quiet dune boardwalks and uninterrupted Atlantic horizons."
+    },
+    "address": {
+      "pt": "Avenida da Praia da Memória, Perafita, Matosinhos",
+      "en": "Avenida da Praia da Memória, Perafita, Matosinhos"
+    },
+    "distanceKm": 3.8,
+    "duration": {
+      "pt": "1h – 1h45",
+      "en": "1h – 1.75h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde para caminhada à beira-mar e pôr do sol",
+      "en": "Late afternoon for beach walks and sunset"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao Obelisco da Memória e ao longo da marginal norte.",
+      "en": "Free parking right beside the Memória Obelisk and along the northern beachfront road."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Corta-vento",
+        "Protetor solar",
+        "Toalha",
+        "Água"
+      ],
+      "en": [
+        "Windbreaker",
+        "Sunscreen",
+        "Beach towel",
+        "Water"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Segue para norte pelos passadiços até à Praia do Marreco para um troço quase deserto.",
+        "Fora da época balnear é um dos melhores areais para passear com cães."
+      ],
+      "en": [
+        "Walk north on the boardwalks toward Praia do Marreco for quiet, uncrowded dunes.",
+        "Outside peak summer months it is a favorite spot for dog walks."
+      ]
+    },
+    "lat": 41.2307,
+    "lng": -8.7224,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "feira-da-vandoma",
+    "name": {
+      "pt": "Feira da Vandoma",
+      "en": "Vandoma Flea Market"
+    },
+    "district": "porto",
+    "municipality": "Porto",
+    "type": "free",
+    "outdoors": true,
+    "category": "markets",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os sábados de manhã • 08:00 – 13:00",
+      "en": "Every Saturday morning • 08:00 – 13:00"
+    },
+    "description": {
+      "pt": "A feira da ladra mais autêntica do Porto: discos de vinil, azulejos antigos, ferramentas vintage, livros raros e conversas genuínas com colecionadores portuenses.",
+      "en": "Porto's most authentic open-air flea market: vintage vinyl records, antique ceramics, old books, collectibles, and lively neighborhood banter."
+    },
+    "address": {
+      "pt": "Avenida 25 de Abril, Campanhã, Porto",
+      "en": "Avenida 25 de Abril, Campanhã, Porto"
+    },
+    "distanceKm": 1,
+    "duration": {
+      "pt": "1h – 2h",
+      "en": "1h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Sábados entre as 08:00 e as 10:00",
+      "en": "Saturdays between 08:00 and 10:00"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito nas ruas laterais de Campanhã junto à Avenida 25 de Abril ou Metro Linha F (Nasoni).",
+      "en": "Free neighborhood parking off Avenida 25 de Abril or take Metro Line F to Nasoni."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco reutilizável",
+        "Dinheiro vivo em moedas/notas pequenas",
+        "Calçado confortável"
+      ],
+      "en": [
+        "Reusable tote",
+        "Small cash bills/coins",
+        "Comfortable shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Vai de Metro até à estação Nasoni ou Nau Vitória — fica a 3 minutos a pé.",
+        "As melhores peças vintage aparecem logo à abertura."
+      ],
+      "en": [
+        "Take Metro Line F to Nasoni or Nau Vitória — a 3-minute walk away.",
+        "Early birds find the rarest vinyl and vintage ceramics."
+      ]
+    },
+    "lat": 41.1619,
+    "lng": -8.5829,
+    "image": "https://images.unsplash.com/photo-1602426762942-6d43cf6ebd11?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      6
+    ],
+    "tags": [
+      "market"
+    ]
+  },
+  {
+    "id": "aula-surf-matosinhos",
+    "name": {
+      "pt": "Aula de Surf na Praia de Matosinhos",
+      "en": "Beginner Surf Lesson at Matosinhos Beach"
+    },
+    "district": "porto",
+    "municipality": "Matosinhos",
+    "type": "paid",
+    "outdoors": true,
+    "category": "tours",
+    "priceFrom": 30,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • Sessões às 10:00 e às 15:00 (2h com equipamento)",
+      "en": "Daily • Sessions at 10:00 & 15:00 (2h with wetsuit & board)"
+    },
+    "description": {
+      "pt": "Aprende a apanhar as primeiras ondas numa das praias mais seguras e consistentes do Norte de Portugal, com prancha, fato térmico e instrutores locais.",
+      "en": "Catch your first Atlantic waves on one of northern Portugal's safest sandy beach breaks with board, full wetsuit, and certified local coaches."
+    },
+    "address": {
+      "pt": "Avenida General Norton de Matos, Praia de Matosinhos",
+      "en": "Avenida General Norton de Matos, Matosinhos Beach"
+    },
+    "distanceKm": 1,
+    "duration": {
+      "pt": "2h",
+      "en": "2h"
+    },
+    "difficulty": "moderate",
+    "bestTime": {
+      "pt": "Manhãs entre abril e novembro (vento mais fraco)",
+      "en": "Mornings from April to November (lighter wind)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito nas travessas da Rua Brito Capelo a 5 min a pé ou Metro Matosinhos Sul.",
+      "en": "Free side-street parking near Rua Brito Capelo (5 min walk) or Metro Matosinhos Sul."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Fato de banho",
+        "Toalha",
+        "Protetor solar resistente à água",
+        "Chinelos"
+      ],
+      "en": [
+        "Swimwear",
+        "Towel",
+        "Waterproof sunscreen",
+        "Flip-flops"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Depois da aula aproveita os restaurantes de peixe grelhado na Rua Heróis de França.",
+        "A escola fornece prancha macia ideal para iniciantes."
+      ],
+      "en": [
+        "Grab grilled sardines on Rua Heróis de França right after your session.",
+        "Soft-top beginner boards and warm wetsuits are included."
+      ]
+    },
+    "lat": 41.1763,
+    "lng": -8.6908,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910567890",
+    "website": "https://www.visitportoandnorth.travel",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "cruzeiro-seis-pontes-douro",
+    "name": {
+      "pt": "Cruzeiro das Seis Pontes em Barco Rabelo",
+      "en": "Six Bridges Cruise by Traditional Rabelo Boat"
+    },
+    "district": "porto",
+    "municipality": "Porto",
+    "type": "paid",
+    "outdoors": true,
+    "category": "tours",
+    "priceFrom": 18,
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Todos os dias • Partidas a cada 30 min (10:00 – 17:30)",
+      "en": "Daily • Departures every 30 min (10:00 – 17:30)"
+    },
+    "description": {
+      "pt": "Percurso de 50 minutos pelo Rio Douro em embarcação inspirada nos antigos barcos rabelos, passando sob as seis pontes históricas entre o Porto e Gaia.",
+      "en": "A classic 50-minute Douro river voyage aboard a traditional rabelo-style vessel gliding beneath all six historic bridges connecting Porto and Gaia."
+    },
+    "address": {
+      "pt": "Cais da Estiva, Ribeira, 4050-080 Porto",
+      "en": "Cais da Estiva, Ribeira, 4050-080 Porto"
+    },
+    "distanceKm": 8.5,
+    "duration": {
+      "pt": "50 min",
+      "en": "50 min"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Saídas entre as 15:30 e as 17:00 para luz dourada",
+      "en": "Departures between 15:30 and 17:00 for golden light"
+    },
+    "freeParkingTip": {
+      "pt": "Usa transportes públicos até São Bento ou estaciona gratuitamente junto ao Cais das Pedras ao fim de semana.",
+      "en": "Take public transit to São Bento or find free weekend street parking near Cais das Pedras."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco leve",
+        "Óculos de sol",
+        "Telemóvel/câmara carregada"
+      ],
+      "en": [
+        "Light jacket",
+        "Sunglasses",
+        "Charged camera/phone"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Escolhe o lado direito no embarque para melhores fotos da fachada da Ribeira.",
+        "As saídas de final de tarde evitam as filas do meio-dia."
+      ],
+      "en": [
+        "Sit on the starboard side when boarding for prime Ribeira facades.",
+        "Late afternoon boats have shorter queues and softer light."
+      ]
+    },
+    "lat": 41.1404,
+    "lng": -8.6131,
+    "image": "https://images.unsplash.com/photo-1678364496064-1dbdd08056b0?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910678901",
+    "website": "https://www.visitportoandnorth.travel",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "mercado-bolhao-porto",
+    "name": {
+      "pt": "Mercado do Bolhão & Bancas Tradicionais",
+      "en": "Bolhão Historic Market Hall"
+    },
+    "district": "porto",
+    "municipality": "Porto",
+    "type": "free",
+    "outdoors": false,
+    "category": "markets",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Segunda a sexta 08:00 – 20:00 • Sábado 08:00 – 18:00",
+      "en": "Mon–Fri 08:00 – 20:00 • Saturday 08:00 – 18:00"
+    },
+    "description": {
+      "pt": "O coração comercial do Porto num edifício neoclássico renovado com flores frescas, fruta da época, bacalhau, conservas portuguesas e vendedoras com sotaque inconfundível.",
+      "en": "Porto's iconic neoclassical market hall filled with seasonal produce, cut flowers, traditional codfish, tinned seafood, and lively local stallholders."
+    },
+    "address": {
+      "pt": "Rua Formosa 322, 4000-248 Porto",
+      "en": "Rua Formosa 322, 4000-248 Porto"
+    },
+    "distanceKm": 0.5,
+    "duration": {
+      "pt": "45 min – 1h30",
+      "en": "45 min – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs de terça a sábado (09:00 – 11:30)",
+      "en": "Tue–Sat mornings (09:00 – 11:30)"
+    },
+    "freeParkingTip": {
+      "pt": "Fica a 1 minuto da estação de Metro do Bolhão — melhor acesso sem carro.",
+      "en": "Located 1 minute from Bolhão Metro station — easiest reached by transit."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco reutilizável",
+        "Apetite para petiscos locais"
+      ],
+      "en": [
+        "Reusable tote",
+        "Appetite for local tastings"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Sobe à galeria superior para fotografar o pátio central de cima.",
+        "Entrada gratuita para passear e absorver a atmosfera tradicional."
+      ],
+      "en": [
+        "Walk up to the upper gallery for a panoramic view over the market floor.",
+        "Completely free to browse and soak in authentic Porto atmosphere."
+      ]
+    },
+    "lat": 41.1494,
+    "lng": -8.6068,
+    "image": "https://images.unsplash.com/photo-1629245476290-df54ace878fb?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "market",
+      "covered-market"
+    ]
+  },
+  {
+    "id": "forte-sao-joao-vila-conde",
+    "name": {
+      "pt": "Marginal & Forte de São João em Vila do Conde",
+      "en": "Vila do Conde Seafront & São João Fort Walk"
+    },
+    "district": "porto",
+    "municipality": "Vila do Conde",
+    "type": "free",
+    "outdoors": true,
+    "category": "events",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Passeio costeiro 24h",
+      "en": "Open year-round free • 24h coastal promenade"
+    },
+    "description": {
+      "pt": "Passeio luminoso onde o Rio Ave encontra o Atlântico, ligando a fortaleza quinhentista de São João Baptista à Nau Quinhentista e às praias de areia clara.",
+      "en": "A sunlit coastal walk where the Ave River meets the Atlantic, connecting the 16th-century São João Fort, the historic caravel replica, and bright sandy beaches."
+    },
+    "address": {
+      "pt": "Avenida Brasil, 4480-659 Vila do Conde",
+      "en": "Avenida Brasil, 4480-659 Vila do Conde"
+    },
+    "distanceKm": 3.5,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Tardes soalheiras de primavera e verão",
+      "en": "Sunny spring and summer afternoons"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito ao longo da Avenida Brasil e junto ao cais da Alfândega.",
+      "en": "Free parking along Avenida Brasil and near the Alfândega riverside quay."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Óculos de sol",
+        "Corta-vento",
+        "Água"
+      ],
+      "en": [
+        "Sunglasses",
+        "Windbreaker",
+        "Water"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Passa também pelo Aqueduto de Santa Clara no regresso ao centro.",
+        "Metro Linha B desde o Porto deixa-te a 10 minutos a pé do rio."
+      ],
+      "en": [
+        "Detour past the Santa Clara Aqueduct on your way back into town.",
+        "Metro Line B from Porto drops you 10 minutes from the riverfront."
+      ]
+    },
+    "lat": 41.3458,
+    "lng": -8.7536,
+    "image": "https://images.unsplash.com/photo-1576851932540-c6fe66d1e5e0?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "tour-gastronomico-baixa-porto",
+    "name": {
+      "pt": "Rota de Petiscos & Tascas Tradicionais no Porto",
+      "en": "Porto Traditional Tascas & Petiscos Walk"
+    },
+    "district": "porto",
+    "municipality": "Porto",
+    "type": "paid",
+    "outdoors": false,
+    "category": "gastronomy",
+    "priceFrom": 34,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Terça a sábado • 12:00 e 18:00 (3h com 5 paragens)",
+      "en": "Tue–Sat • 12:00 & 18:00 (3h with 5 local stops)"
+    },
+    "description": {
+      "pt": "Caminhada guiada por tascas centenárias da Baixa do Porto com provas de bifana, bolinho de bacalhau, queijos do Norte, vinho verde e pastel de nata acabado de sair do forno.",
+      "en": "A guided food walk through family-run Porto tascas featuring bifana sandwiches, codfish cakes, northern cheeses, vinho verde, and warm custard tarts."
+    },
+    "address": {
+      "pt": "Praça da Liberdade, 4000-322 Porto",
+      "en": "Praça da Liberdade, 4000-322 Porto"
+    },
+    "distanceKm": 2.4,
+    "duration": {
+      "pt": "3h",
+      "en": "3h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Almoço ou final de tarde todo o ano",
+      "en": "Lunch or early evening year-round"
+    },
+    "freeParkingTip": {
+      "pt": "Ponto de encontro junto ao Metro Aliados e São Bento; estacionamento gratuito aos domingos na zona da Trindade.",
+      "en": "Meets next to Aliados & São Bento Metro; free Sunday street spots around Trindade."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Calçado confortável",
+        "Apetite aberto"
+      ],
+      "en": [
+        "Comfortable shoes",
+        "A hearty appetite"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Avisa o guia com antecedência caso prefiras opções vegetarianas.",
+        "Todas as provas e bebidas tradicionais estão incluídas no valor."
+      ],
+      "en": [
+        "Let your local host know ahead of time for vegetarian options.",
+        "All tastings and regional drink pairings are included."
+      ]
+    },
+    "lat": 41.1466,
+    "lng": -8.6114,
+    "image": "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910901234",
+    "website": "https://www.visitportoandnorth.travel",
+    "openDays": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "tejo-sunset-sailboat",
+    "name": {
+      "pt": "Veleiro ao Pôr do Sol no Rio Tejo",
+      "en": "Sunset Sailboat Cruise on the Tagus"
+    },
+    "district": "lisboa",
+    "municipality": "Lisboa",
+    "type": "paid",
+    "outdoors": true,
+    "category": "tours",
+    "priceFrom": 42,
+    "featured": true,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Quinta a domingo • 2 horas antes do pôr do sol",
+      "en": "Thu to Sun • 2 hours before sunset"
+    },
+    "description": {
+      "pt": "Embarca num veleiro confortável na Doca de Santo Amaro e navega sob a Ponte 25 de Abril, passando pelo Padrão dos Descobrimentos, Torre de Belém e Praça do Comércio.",
+      "en": "Board a classic sailboat at Doca de Santo Amaro and glide past the 25 de Abril Bridge, Belém Tower, and Praça do Comércio with a welcome glass of Portuguese wine."
+    },
+    "address": {
+      "pt": "Doca de Santo Amaro, Portão 3, Alcântara, Lisboa",
+      "en": "Doca de Santo Amaro, Gate 3, Alcântara, Lisbon"
+    },
+    "distanceKm": 12,
+    "duration": {
+      "pt": "2h",
+      "en": "2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Pôr do sol entre março e novembro",
+      "en": "Sunset from March to November"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito após as 19h e fins de semana na Avenida da Índia perto de Alcântara-Mar.",
+      "en": "Free street parking after 19:00 and weekends near Alcântara-Mar along Avenida da Índia."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco corta-vento",
+        "Sola antiderrapante",
+        "Óculos de sol"
+      ],
+      "en": [
+        "Windbreaker",
+        "Non-slip shoes",
+        "Sunglasses"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Chega 15 minutos antes para escolher lugar à proa.",
+        "Bebida de boas-vindas incluída a bordo."
+      ],
+      "en": [
+        "Arrive 15 minutes early to grab a bow seat for sunset photos.",
+        "A welcome glass of Portuguese wine is included on board."
+      ]
+    },
+    "lat": 38.6989,
+    "lng": -9.1778,
+    "image": "https://images.unsplash.com/photo-1603788911909-f04a959b297d?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910456789",
+    "website": "https://www.visitlisboa.com",
+    "openDays": [
+      0,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "monsanto-keil-amaral",
+    "name": {
+      "pt": "Parque Florestal de Monsanto (Keil do Amaral)",
+      "en": "Monsanto Forest Park (Keil do Amaral)"
+    },
+    "district": "lisboa",
+    "municipality": "Lisboa",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • 07:00 – 21:00",
+      "en": "Open year-round free • 07:00 – 21:00"
+    },
+    "description": {
+      "pt": "O pulmão verde de Lisboa com quase 1.000 hectares de pinheiros, trilhos florestais, anfiteatro ao ar livre, parque infantil e o miradouro panorâmico de Keil do Amaral sobre o Tejo.",
+      "en": "Lisbon's nearly 1,000-hectare urban forest featuring pine trails, an open-air amphitheater, shaded picnic tables, playgrounds, and Keil do Amaral's Tagus viewpoint."
+    },
+    "address": {
+      "pt": "Estrada da Bela Vista, Parque Keil do Amaral, Monsanto, Lisboa",
+      "en": "Estrada da Bela Vista, Keil do Amaral Park, Monsanto, Lisbon"
+    },
+    "distanceKm": 5.2,
+    "duration": {
+      "pt": "1h30 – 2h30",
+      "en": "1.5h – 2.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs frescas ou fins de tarde todo o ano",
+      "en": "Cool mornings or late afternoons year-round"
+    },
+    "freeParkingTip": {
+      "pt": "Amplo parque de estacionamento gratuito junto à entrada do Parque Recreativo Keil do Amaral.",
+      "en": "Large free parking lot right next to the Keil do Amaral Recreational Park entrance."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Água",
+        "Manta de piquenique",
+        "Ténis confortáveis",
+        "Bola ou frisbee"
+      ],
+      "en": [
+        "Water",
+        "Picnic blanket",
+        "Sneakers",
+        "Outdoor games"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Segue a pé 15 minutos até ao Miradouro Panorâmico de Monsanto para vistas 360º.",
+        "Há quiosque com esplanada e casas de banho junto ao anfiteatro."
+      ],
+      "en": [
+        "Walk 15 minutes up to the Monsanto Panoramic Viewpoint for 360-degree views.",
+        "There is a terrace kiosk and restrooms right beside the amphitheater."
+      ]
+    },
+    "lat": 38.7259,
+    "lng": -9.1889,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "passeio-maritimo-alges-oeiras",
+    "name": {
+      "pt": "Passeio Marítimo Algés–Oeiras",
+      "en": "Algés to Oeiras Seafront Promenade"
+    },
+    "district": "lisboa",
+    "municipality": "Oeiras",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Iluminado junto ao mar",
+      "en": "Open 24h free • Illuminated coastal walkway"
+    },
+    "description": {
+      "pt": "Percurso plano de 5,8 km junto ao mar que liga a Praia da Cruz Quebrada a Santo Amaro de Oeiras e à Marina, ideal para correr, pedalar ou caminhar com brisa atlântica.",
+      "en": "A flat 5.8 km oceanfront promenade connecting Cruz Quebrada to Santo Amaro de Oeiras and the marina — ideal for running, cycling, or breezy sunset walks."
+    },
+    "address": {
+      "pt": "Passeio Marítimo de Oeiras, Paço de Arcos – Santo Amaro",
+      "en": "Oeiras Seafront Promenade, Paço de Arcos – Santo Amaro"
+    },
+    "distanceKm": 5.8,
+    "duration": {
+      "pt": "1h15 – 1h45",
+      "en": "1.25h – 1.75h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Início da manhã ou pôr do sol durante todo o ano",
+      "en": "Early morning or sunset all year round"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto à Praia de Santo Amaro de Oeiras e junto à Marina de Oeiras.",
+      "en": "Free parking near Santo Amaro de Oeiras Beach and beside Oeiras Marina."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Óculos de sol",
+        "Boné",
+        "Água",
+        "Protetor solar"
+      ],
+      "en": [
+        "Sunglasses",
+        "Cap",
+        "Water",
+        "Sunscreen"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "A linha de comboio de Cascais acompanha todo o passeio caso queiras fazer só um sentido.",
+        "Faz uma pausa no Forte de São Julião da Barra ao chegar à ponta oeste."
+      ],
+      "en": [
+        "The Cascais train line runs parallel to the promenade if you prefer a one-way walk.",
+        "Pause by São Julião da Barra Fort at the western end for estuary views."
+      ]
+    },
+    "lat": 38.6865,
+    "lng": -9.2896,
+    "image": "https://images.unsplash.com/photo-1576851932540-c6fe66d1e5e0?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "miradouros-alfama-santa-luzia",
+    "name": {
+      "pt": "Miradouros de Alfama (Santa Luzia e Portas do Sol)",
+      "en": "Alfama Viewpoints (Santa Luzia & Portas do Sol)"
+    },
+    "district": "lisboa",
+    "municipality": "Lisboa",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Músicos de rua ao fim de semana",
+      "en": "Open 24h free • Live street musicians on weekends"
+    },
+    "description": {
+      "pt": "Dois terraços contíguos no topo de Alfama, emoldurados por pérgolas de buganvílias, painéis de azulejos históricos e uma vista arrebatadora sobre o casario e o Rio Tejo.",
+      "en": "Twin scenic terraces crowning Alfama, framed by bougainvillea pergolas, hand-painted azulejo panels, and sweeping views over terracotta rooftops and the Tagus."
+    },
+    "address": {
+      "pt": "Largo Santa Luzia e Largo das Portas do Sol, Alfama, Lisboa",
+      "en": "Largo Santa Luzia & Largo das Portas do Sol, Alfama, Lisbon"
+    },
+    "distanceKm": 1.4,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Antes das 09:30 (nascer do sol sobre o Tejo) ou ao entardecer",
+      "en": "Before 09:30 (sunrise over the Tagus) or golden hour"
+    },
+    "freeParkingTip": {
+      "pt": "Zona histórica pedonal — sobe de elétrico 28, autocarro 737 ou a pé desde o Metro Santa Apolónia (estacionamento gratuito ao domingo na zona ribeirinha).",
+      "en": "Pedestrian historic quarter — take Tram 28 or walk from Santa Apolónia (free Sunday parking along the lower waterfront)."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Calçado com boa sola para calçada portuguesa",
+        "Câmara",
+        "Água"
+      ],
+      "en": [
+        "Grippy shoes for cobblestones",
+        "Camera",
+        "Water"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Desce pelas escadinhas de São Miguel logo ao lado das Portas do Sol.",
+        "A luz da manhã ilumina diretamente os telhados de Alfama e o Panteão Nacional."
+      ],
+      "en": [
+        "Continue downhill via the São Miguel stairways right beside Portas do Sol.",
+        "Morning light illuminates Alfama's rooftops and the National Pantheon directly."
+      ]
+    },
+    "lat": 38.7117,
+    "lng": -9.1304,
+    "image": "https://images.unsplash.com/photo-1640810223685-c90c84726df5?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "parque-ribeirinho-oriente",
+    "name": {
+      "pt": "Parque Ribeirinho Oriente",
+      "en": "Parque Ribeirinho Oriente Waterfront Park"
+    },
+    "district": "lisboa",
+    "municipality": "Lisboa",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Quiosques e áreas de lazer abertas diariamente",
+      "en": "Open 24h free • Kiosks and play areas open daily"
+    },
+    "description": {
+      "pt": "Moderno parque junto ao estuário do Tejo em Marvila/Braço de Prata com jardins suspensos, bancos de contemplação, ciclovia plana, parques infantis e vista aberta para a Margem Sul.",
+      "en": "A spacious contemporary riverfront park in eastern Lisbon with landscaped gardens, lounge decks, flat bike paths, creative playgrounds, and wide Tagus estuary horizons."
+    },
+    "address": {
+      "pt": "Rua Cintura do Porto de Lisboa, Braço de Prata, Lisboa",
+      "en": "Rua Cintura do Porto de Lisboa, Braço de Prata, Lisbon"
+    },
+    "distanceKm": 3.6,
+    "duration": {
+      "pt": "1h – 1h45",
+      "en": "1h – 1.75h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Finais de tarde soalheiros ou manhãs de fim de semana",
+      "en": "Sunny late afternoons or weekend mornings"
+    },
+    "freeParkingTip": {
+      "pt": "Bolsas de estacionamento gratuito ao longo da Rua Cintura do Porto junto ao Parque Ribeirinho.",
+      "en": "Free parking bays right along Rua Cintura do Porto beside the waterfront park."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Trotinete ou bicicleta",
+        "Protetor solar",
+        "Água",
+        "Manta"
+      ],
+      "en": [
+        "Scooter or bike",
+        "Sunscreen",
+        "Water",
+        "Blanket"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Continua para norte até ao Parque das Nações seguindo sempre a ciclovia ribeirinha.",
+        "Excelente local para observar aves do estuário na maré baixa."
+      ],
+      "en": [
+        "Keep walking north along the river path straight into Parque das Nações.",
+        "Great spot for estuary birdwatching at low tide."
+      ]
+    },
+    "lat": 38.7536,
+    "lng": -9.0942,
+    "image": "https://images.unsplash.com/photo-1590941761838-60179f0ed248?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "trilho-praia-ursa-cabo-roca",
+    "name": {
+      "pt": "Trilho da Praia da Ursa e Cabo da Roca",
+      "en": "Praia da Ursa & Cabo da Roca Coastal Trail"
+    },
+    "district": "lisboa",
+    "municipality": "Sintra",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Apenas com luz do dia",
+      "en": "Open year-round free • Daylight hours only"
+    },
+    "description": {
+      "pt": "Do ponto mais ocidental da Europa continental desce pelas falésias graníticas até à selvagem Praia da Ursa, guardada por gigantescos rochedos erguidos no Atlântico.",
+      "en": "From continental Europe's westernmost cape, hike rugged coastal cliffs down to wild Praia da Ursa, framed by towering Atlantic sea stacks."
+    },
+    "address": {
+      "pt": "Estrada do Cabo da Roca, Colares, 2705-001 Sintra",
+      "en": "Estrada do Cabo da Roca, Colares, 2705-001 Sintra"
+    },
+    "distanceKm": 4.2,
+    "duration": {
+      "pt": "2h – 2h30",
+      "en": "2h – 2.5h"
+    },
+    "difficulty": "challenging",
+    "bestTime": {
+      "pt": "Dias sem nevoeiro nem vento forte, entre abril e outubro",
+      "en": "Clear, calm days between April and October"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque principal do Farol do Cabo da Roca (chega antes das 10:30 ao fim de semana).",
+      "en": "Free parking at the Cabo da Roca Lighthouse lot (arrive before 10:30 on weekends)."
+    },
+    "petFriendly": true,
+    "familyFriendly": false,
+    "whatToBring": {
+      "pt": [
+        "Botas ou ténis com tração",
+        "1,5L de água",
+        "Corta-vento",
+        "Lanche"
+      ],
+      "en": [
+        "Grippy hiking shoes",
+        "1.5L water",
+        "Windbreaker",
+        "Trail snack"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "A descida final à praia é íngreme e solta — nunca desças de chinelos.",
+        "Se preferires uma caminhada mais fácil, fica nos miradouros superiores sobre a enseada."
+      ],
+      "en": [
+        "The final descent onto the sand is steep and loose — never wear flip-flops.",
+        "For an easier option, enjoy the dramatic cliffside viewpoints without descending to the beach."
+      ]
+    },
+    "lat": 38.7897,
+    "lng": -9.4926,
+    "image": "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "passadicos-azenhas-do-mar",
+    "name": {
+      "pt": "Passadiços das Azenhas do Mar",
+      "en": "Azenhas do Mar Clifftop Boardwalks"
+    },
+    "district": "lisboa",
+    "municipality": "Sintra",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Piscina oceânica natural na maré baixa",
+      "en": "Open 24h free • Natural ocean rock pool at low tide"
+    },
+    "description": {
+      "pt": "Trilho costeiro e passadiços com a vista postal mais famosa de Sintra: a aldeia branca empoleirada na arriba sobre o Atlântico e a piscina natural escavada na rocha.",
+      "en": "A clifftop walkway delivering Sintra's postcard-perfect view of whitewashed houses cascading down the sea cliff above a natural tidal ocean pool."
+    },
+    "address": {
+      "pt": "Miradouro das Azenhas do Mar, Colares, 2705-093 Sintra",
+      "en": "Miradouro das Azenhas do Mar, Colares, 2705-093 Sintra"
+    },
+    "distanceKm": 2.8,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde (a luz quente bate diretamente nas casas brancas)",
+      "en": "Late afternoon when warm sun lights up the white cliff village"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito junto ao Miradouro das Azenhas do Mar e na Avenida Maestro Frederico de Freitas.",
+      "en": "Free parking right above the Azenhas do Mar viewpoint and along Avenida Maestro Frederico de Freitas."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Corta-vento",
+        "Câmara fotográfica",
+        "Água",
+        "Fato de banho no verão"
+      ],
+      "en": [
+        "Windbreaker",
+        "Camera",
+        "Water",
+        "Swimwear in summer"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Desce pelas ruelas estreitas até à piscina oceânica para ver as ondas rebentar no paredão.",
+        "Combina o passeio com uma paragem na Praia das Maçãs a 5 minutos."
+      ],
+      "en": [
+        "Walk down the village lanes to the tidal pool to watch Atlantic waves break.",
+        "Pair your visit with nearby Praia das Maçãs just 5 minutes away."
+      ]
+    },
+    "lat": 38.8404,
+    "lng": -9.4614,
+    "image": "https://images.unsplash.com/photo-1576851932540-c6fe66d1e5e0?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "jardim-da-estrela",
+    "name": {
+      "pt": "Jardim da Estrela",
+      "en": "Estrela Botanical Garden"
+    },
+    "district": "lisboa",
+    "municipality": "Lisboa",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • 07:00 – 00:00 (Entrada gratuita)",
+      "en": "Daily • 07:00 – 00:00 (Free entry)"
+    },
+    "description": {
+      "pt": "Jardim romântico do século XIX em frente à Basílica da Estrela, com coreto de ferro forjado, árvores exóticas centenárias, lagos de patos, parque infantil e feiras de artesanato ao fim de semana.",
+      "en": "A lush 19th-century garden facing Estrela Basilica with a wrought-iron bandstand, towering exotic trees, duck ponds, playgrounds, and weekend craft markets."
+    },
+    "address": {
+      "pt": "Praça da Estrela, 1200-667 Lisboa",
+      "en": "Praça da Estrela, 1200-667 Lisbon"
+    },
+    "distanceKm": 1.2,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs de fim de semana ou tardes de primavera (jacarandás em flor)",
+      "en": "Weekend mornings or spring afternoons (blooming jacarandas)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito aos sábados à tarde e domingos na zona de Campo de Ourique ou chega de elétrico 28E / Metro Rato.",
+      "en": "Free street parking on Saturday afternoons and Sundays near Campo de Ourique, or take Tram 28E / Rato Metro."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Livro ou manta",
+        "Água",
+        "Lanche"
+      ],
+      "en": [
+        "Book or blanket",
+        "Water",
+        "Snack"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "No primeiro fim de semana de cada mês acolhe o mercado de design Crafts & Design.",
+        "Os dois quiosques interiores servem café e limonada sob a sombra dos dragoeiros."
+      ],
+      "en": [
+        "Hosts the Crafts & Design artisan market on the first weekend of each month.",
+        "Two garden kiosks serve coffee and fresh lemonade under shady dragon trees."
+      ]
+    },
+    "lat": 38.7153,
+    "lng": -9.1591,
+    "image": "https://images.unsplash.com/photo-1733596104045-acebdabccfbf?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "paredao-cascais-estoril",
+    "name": {
+      "pt": "Paredão Cascais–Estoril",
+      "en": "Cascais to Estoril Coastal Seawall"
+    },
+    "district": "lisboa",
+    "municipality": "Cascais",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Totalmente plano junto ao oceano",
+      "en": "Open 24h free • Completely flat oceanfront walkway"
+    },
+    "description": {
+      "pt": "Passeio marítimo clássico de 3 km entre a Baía de Cascais e São João do Estoril, ladeado por palacetes históricos, pequenas praias douradas e esplanadas sobre o mar.",
+      "en": "A classic 3 km stone seawall linking Cascais Bay to São João do Estoril, lined with belle-époque villas, sheltered golden coves, and oceanfront terraces."
+    },
+    "address": {
+      "pt": "Praia da Conceição até Praia da Poça, Cascais – Estoril",
+      "en": "Conceição Beach to Poça Beach, Cascais – Estoril"
+    },
+    "distanceKm": 3,
+    "duration": {
+      "pt": "45 min – 1h30",
+      "en": "45 min – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs luminosas ou pôr do sol todo o ano",
+      "en": "Bright mornings or sunset year-round"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito nas ruas residenciais acima da estação do Monte Estoril (5 min a pé).",
+      "en": "Free residential street parking just above Monte Estoril train station (5 min walk)."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Óculos de sol",
+        "Protetor solar",
+        "Água",
+        "Fato de banho no verão"
+      ],
+      "en": [
+        "Sunglasses",
+        "Sunscreen",
+        "Water",
+        "Swimwear in summer"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Faz a caminhada desde a estação de comboios do Estoril até ao centro de Cascais e regressa de comboio.",
+        "Passa pela Praia da Duquesa e pelas piscinas oceânicas da Rata."
+      ],
+      "en": [
+        "Start at Estoril train station, stroll to Cascais center, and hop back on the train.",
+        "Admire the historic Chalet Faial and small coves along the way."
+      ]
+    },
+    "lat": 38.7024,
+    "lng": -9.4063,
+    "image": "https://images.unsplash.com/photo-1576851932540-c6fe66d1e5e0?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "parque-marechal-carmona",
+    "name": {
+      "pt": "Parque Marechal Carmona",
+      "en": "Marechal Carmona Park"
+    },
+    "district": "lisboa",
+    "municipality": "Cascais",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • 08:30 – 19:45 (Entrada gratuita)",
+      "en": "Daily • 08:30 – 19:45 (Free entry)"
+    },
+    "description": {
+      "pt": "Oásis verde no coração de Cascais com grandes relvados sombreados, lago de patos, parque infantil, pavões e trilhos que ligam diretamente à baía.",
+      "en": "A lush green oasis in central Cascais with shaded lawns, duck ponds, a family playground, free-roaming peacocks, and paths leading right to the bay."
+    },
+    "address": {
+      "pt": "Praça Dom Luís I, 2750-319 Cascais",
+      "en": "Praça Dom Luís I, 2750-319 Cascais"
+    },
+    "distanceKm": 1.5,
+    "duration": {
+      "pt": "1h – 2h",
+      "en": "1h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs ou tardes quentes (muitíssima sombra)",
+      "en": "Mornings or warm afternoons (abundant shade)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao Hipódromo Manuel Possolo a 4 minutos a pé.",
+      "en": "Free parking near the Manuel Possolo Hippodrome just a 4-minute walk away."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Manta de piquenique",
+        "Água",
+        "Protetor solar"
+      ],
+      "en": [
+        "Picnic blanket",
+        "Water",
+        "Sunscreen"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Ideal para famílias com crianças ou para descansar à sombra depois da praia.",
+        "A biblioteca infantil dentro do parque costuma ter horas do conto ao sábado."
+      ],
+      "en": [
+        "Ideal for families or a cool shaded break after walking the Cascais seafront.",
+        "Check the small park kiosk for fresh lemonade and coffee."
+      ]
+    },
+    "lat": 38.6931,
+    "lng": -9.4222,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "noites-fado-alfama",
+    "name": {
+      "pt": "Festas de Bairro & Música ao Vivo em Alfama",
+      "en": "Alfama Street Gatherings & Open-Air Fado"
+    },
+    "district": "lisboa",
+    "municipality": "Lisboa",
+    "type": "free",
+    "outdoors": true,
+    "category": "events",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Sextas e sábados à noite • 19:30 – 23:00",
+      "en": "Friday & Saturday evenings • 19:30 – 23:00"
+    },
+    "description": {
+      "pt": "Arraiais comunitários nos largos de Alfama com guitarra portuguesa, vozes de fado vadio ao ar livre e convívio autêntico entre moradores e viajantes.",
+      "en": "Lively neighborhood squares in Alfama come alive with open-air Portuguese guitar, spontaneous fado singing, and warm local hospitality."
+    },
+    "address": {
+      "pt": "Largo de São Miguel, Alfama, Lisboa",
+      "en": "Largo de São Miguel, Alfama, Lisbon"
+    },
+    "distanceKm": 1,
+    "duration": {
+      "pt": "1h30 – 2h30",
+      "en": "1.5h – 2.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Sextas e sábados a partir das 19:30",
+      "en": "Fridays and Saturdays from 19:30"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito à noite junto ao terminal de Santa Apolónia (8 min a pé a subir).",
+      "en": "Free evening street spots near Santa Apolónia station (8 min uphill walk)."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco para a noite",
+        "Calçado confortável para escadas"
+      ],
+      "en": [
+        "Evening jacket",
+        "Comfortable walking shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Guarda silêncio respeitoso durante as canções de fado nas pequenas praças.",
+        "Vai de metro até Santa Apolónia ou elétrico 28 até às Portas do Sol."
+      ],
+      "en": [
+        "Keep conversation hushed whenever a fado singer starts performing.",
+        "Reach Alfama easily via Santa Apolónia Metro or Tram 28."
+      ]
+    },
+    "lat": 38.7111,
+    "lng": -9.1286,
+    "image": "https://images.unsplash.com/photo-1773489425197-4ab5f8375058?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "rota-doces-sintra",
+    "name": {
+      "pt": "Rota de Travesseiros, Queijadas & Vinho de Colares",
+      "en": "Sintra Pastries & Colares Wine Walking Tasting"
+    },
+    "district": "lisboa",
+    "municipality": "Sintra",
+    "type": "paid",
+    "outdoors": false,
+    "category": "gastronomy",
+    "priceFrom": 28,
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Quarta a domingo • 11:00 e 15:30 (2h30 com guia local)",
+      "en": "Wed to Sun • 11:00 & 15:30 (2.5h local guided walk)"
+    },
+    "description": {
+      "pt": "Caminhada gastronómica pelo centro histórico de Sintra com paragens em pastelarias centenárias para provar travesseiros quentes, queijadas artesanais e vinho de Colares.",
+      "en": "A small-group tasting walk through Sintra's historic center visiting century-old bakeries for warm travesseiros, queijadas, and rare sandy-soil Colares wine."
+    },
+    "address": {
+      "pt": "Praça da República, Vila de Sintra",
+      "en": "Praça da República, Sintra Historic Center"
+    },
+    "distanceKm": 2,
+    "duration": {
+      "pt": "2h30",
+      "en": "2.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs de quarta a sexta (menos fila nas pastelarias)",
+      "en": "Wed–Fri mornings (quieter village streets)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito na Portela de Sintra (10 min a pé) ou apanha o comboio direto no Rossio.",
+      "en": "Free parking in Portela de Sintra (10 min walk) or take the direct train from Rossio."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco leve (microclima fresco de Sintra)",
+        "Calçado confortável"
+      ],
+      "en": [
+        "Light jacket (Sintra microclimate)",
+        "Comfortable shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Avisa previamente sobre alergias a amêndoa ou glúten.",
+        "Combina com uma volta a pé pela Volta do Duche."
+      ],
+      "en": [
+        "Let your host know in advance about nut or gluten preferences.",
+        "Pair the tasting with a walk along the scenic Volta do Duche."
+      ]
+    },
+    "lat": 38.7979,
+    "lng": -9.3906,
+    "image": "https://images.unsplash.com/photo-1561405387-c791112f49e5?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910789012",
+    "website": "https://www.visitlisboa.com",
+    "openDays": [
+      0,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "jardim-do-cerco-mafra",
+    "name": {
+      "pt": "Jardim do Cerco em Mafra",
+      "en": "Jardim do Cerco Baroque Garden in Mafra"
+    },
+    "district": "lisboa",
+    "municipality": "Mafra",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • 08:30 – 20:00 (Entrada gratuita)",
+      "en": "Daily • 08:30 – 20:00 (Free entry)"
+    },
+    "description": {
+      "pt": "Jardim histórico de inspiração barroca encostado ao Palácio Nacional de Mafra, com 8 hectares de bosque, nora antiga, tanque panorâmico e hortas de plantas aromáticas.",
+      "en": "An 8-hectare baroque-inspired garden beside Mafra National Palace featuring woodland paths, a historic waterwheel, reflecting pond, and aromatic herb beds."
+    },
+    "address": {
+      "pt": "Avenida 25 de Abril, 2640-456 Mafra",
+      "en": "Avenida 25 de Abril, 2640-456 Mafra"
+    },
+    "distanceKm": 2.2,
+    "duration": {
+      "pt": "1h – 1h45",
+      "en": "1h – 1.75h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs de primavera e verão",
+      "en": "Spring and summer mornings"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao Parque Desportivo e na Avenida 25 de Abril em frente ao jardim.",
+      "en": "Free parking right along Avenida 25 de Abril opposite the garden gate."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Manta",
+        "Água",
+        "Lanche",
+        "Calçado confortável"
+      ],
+      "en": [
+        "Blanket",
+        "Water",
+        "Snack",
+        "Walking shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Aos fins de semana costuma ter música suave ou atividades para famílias.",
+        "Excelente paragem gratuita antes de seguir para as praias da Ericeira."
+      ],
+      "en": [
+        "Great peaceful stop before continuing 15 minutes west to Ericeira's surf coast.",
+        "Look for the centuries-old waterwheel still preserved in the upper terrace."
+      ]
+    },
+    "lat": 38.9383,
+    "lng": -9.3228,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "mercado-livramento-setubal",
+    "name": {
+      "pt": "Mercado do Livramento em Setúbal",
+      "en": "Livramento Market in Setúbal"
+    },
+    "district": "lisboa",
+    "municipality": "Setúbal",
+    "type": "free",
+    "outdoors": false,
+    "category": "markets",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Terça a domingo • 07:00 – 14:00 (Entrada livre)",
+      "en": "Tue to Sun • 07:00 – 14:00 (Free entry)"
+    },
+    "description": {
+      "pt": "Eleito um dos melhores mercados de peixe do mundo, com um monumental painel de 5.700 azulejos, peixe fresco do Sado, ostras, queijo de Azeitão e fruta da Arrábida.",
+      "en": "Acclaimed as one of the world's finest seafood markets, decorated with 5,700 historic tiles and overflowing with Sado fish, oysters, Azeitão cheese, and Arrábida fruit."
+    },
+    "address": {
+      "pt": "Avenida Luísa Todi 163, 2900-462 Setúbal",
+      "en": "Avenida Luísa Todi 163, 2900-462 Setúbal"
+    },
+    "distanceKm": 0.5,
+    "duration": {
+      "pt": "45 min – 1h15",
+      "en": "45 min – 1.25h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Sábados entre as 08:30 e as 11:00",
+      "en": "Saturdays between 08:30 and 11:00"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto à Doca dos Pescadores a 5 minutos a pé pela Avenida Luísa Todi.",
+      "en": "Free parking near Doca dos Pescadores, a flat 5-minute walk along Avenida Luísa Todi."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco térmico ou de pano",
+        "Dinheiro vivo para pequenas bancas"
+      ],
+      "en": [
+        "Reusable tote",
+        "Small cash for artisan stalls"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Observa o grande painel de azulejos na entrada principal que retrata a vida piscatória.",
+        "Aproveita para provar choco frito nos restaurantes vizinhos ao almoço."
+      ],
+      "en": [
+        "Don't miss the monumental blue-and-white tile murals by the main entrance.",
+        "Grab Setúbal's signature fried cuttlefish nearby for lunch."
+      ]
+    },
+    "lat": 38.5217,
+    "lng": -8.8935,
+    "image": "https://images.unsplash.com/photo-1673530967119-c175760dc9db?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "market",
+      "covered-market"
+    ]
+  },
+  {
+    "id": "observacao-golfinhos-sado",
+    "name": {
+      "pt": "Passeio de Catamarã & Golfinhos no Sado",
+      "en": "Sado Estuary Dolphin Watching Catamaran"
+    },
+    "district": "lisboa",
+    "municipality": "Setúbal",
+    "type": "paid",
+    "outdoors": true,
+    "category": "tours",
+    "priceFrom": 35,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • Saídas às 10:00 e 14:30 (2h30)",
+      "en": "Daily • Departures at 10:00 & 14:30 (2.5h)"
+    },
+    "description": {
+      "pt": "Navega pelo estuário do Sado e encostas verdejantes da Serra da Arrábida ao encontro da comunidade residente de golfinhos roazes com biólogo marinho a bordo.",
+      "en": "Sail across the Sado estuary beneath the emerald Arrábida hills to spot Portugal's resident bottlenose dolphin pod with a marine biologist on board."
+    },
+    "address": {
+      "pt": "Doca de Recreio das Fontainhas, 2900-374 Setúbal",
+      "en": "Fontainhas Leisure Marina, 2900-374 Setúbal"
+    },
+    "distanceKm": 14,
+    "duration": {
+      "pt": "2h30",
+      "en": "2.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs entre abril e outubro (águas mais espelhadas)",
+      "en": "Mornings from April to October (glassy water)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento amplo e gratuito no parque da Doca das Fontainhas.",
+      "en": "Large free parking area right beside Fontainhas Marina."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Protetor solar",
+        "Boné",
+        "Corta-vento leve",
+        "Binóculos (opcional)"
+      ],
+      "en": [
+        "Sunscreen",
+        "Sun hat",
+        "Light windbreaker",
+        "Binoculars (optional)"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "A saída das 10:00 tem habitualmente maior probabilidade de avistamento perto de Tróia.",
+        "Inclui breve paragem panorâmica em frente às praias da Arrábida."
+      ],
+      "en": [
+        "The 10:00 departure typically enjoys the calmest waters near Tróia.",
+        "Includes a scenic cruise along the sheltered Arrábida coves."
+      ]
+    },
+    "lat": 38.5189,
+    "lng": -8.8842,
+    "image": "https://images.unsplash.com/photo-1603788911909-f04a959b297d?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910912345",
+    "website": "https://www.visitlisboa.com",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "enoturismo-monsaraz-alqueva",
+    "name": {
+      "pt": "Prova de Vinhos de Talha & Pôr do Sol em Monsaraz",
+      "en": "Amphora Wine Tasting & Sunset in Monsaraz"
+    },
+    "district": "alentejo",
+    "municipality": "Reguengos de Monsaraz",
+    "type": "paid",
+    "outdoors": false,
+    "category": "gastronomy",
+    "priceFrom": 26,
+    "featured": true,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Quarta a domingo • 11:00 e 16:30 (1h30 com produtor local)",
+      "en": "Wed to Sun • 11:00 & 16:30 (1.5h hosted by local winemaker)"
+    },
+    "description": {
+      "pt": "Visita uma adega familiar junto ao Grande Lago Alqueva com prova de vinhos alentejanos fermentados em talhas de barro, azeite virgem extra e queijos regionais.",
+      "en": "Visit a family winery near Lake Alqueva for a guided tasting of traditional clay-amphora Alentejo wines paired with estate olive oil and cured sheep cheeses."
+    },
+    "address": {
+      "pt": "Estrada de Monsaraz, Reguengos de Monsaraz",
+      "en": "Estrada de Monsaraz, Reguengos de Monsaraz"
+    },
+    "distanceKm": 0.5,
+    "duration": {
+      "pt": "1h30",
+      "en": "1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde (16:30) para combinar com o pôr do sol em Monsaraz",
+      "en": "Late afternoon (16:30) to pair with sunset in Monsaraz"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento privado e gratuito à porta da adega.",
+      "en": "Free on-site parking right at the winery gate."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Casaco leve para a noite",
+        "Câmara fotográfica"
+      ],
+      "en": [
+        "Light jacket for evening",
+        "Camera"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Fica até ao anoitecer na vila medieval de Monsaraz — faz parte da Reserva Dark Sky Alqueva.",
+        "Marca com antecedência ao fim de semana para garantir prova na adega das talhas."
+      ],
+      "en": [
+        "Stay past dusk in medieval Monsaraz inside the Dark Sky Alqueva Reserve.",
+        "Reserve ahead on weekends for a seated tasting in the amphora room."
+      ]
+    },
+    "lat": 38.4431,
+    "lng": -7.3806,
+    "image": "https://images.unsplash.com/photo-1714658588658-e0d5f4454f96?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910890123",
+    "website": "https://www.visitalentejo.pt",
+    "openDays": [
+      0,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "rota-vicentina-porto-covo-milfontes",
+    "name": {
+      "pt": "Rota Vicentina (Porto Covo a Milfontes)",
+      "en": "Rota Vicentina Fishermen's Trail (Porto Covo to Milfontes)"
+    },
+    "district": "alentejo",
+    "municipality": "Sines",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Etapa 1 do Trilho dos Pescadores",
+      "en": "Open year-round free • Fishermen's Trail Stage 1"
+    },
+    "description": {
+      "pt": "A etapa mais emblemática da costa alentejana: falésias selvagens, Ilha do Pessegueiro, praias desertas de areia dourada e dunas modeladas pelo vento até Vila Nova de Milfontes.",
+      "en": "The signature stage of the Alentejo coast: untamed cliffs, Pessegueiro Island, empty golden beaches, and wind-sculpted dunes running south to Vila Nova de Milfontes."
+    },
+    "address": {
+      "pt": "Largo Marquês de Pombal, 7520-437 Porto Covo, Sines",
+      "en": "Largo Marquês de Pombal, 7520-437 Porto Covo, Sines"
+    },
+    "distanceKm": 20,
+    "duration": {
+      "pt": "5h30 – 6h30 (ou troço curto até Ilha do Pessegueiro: 1h30)",
+      "en": "5.5h – 6.5h (or short loop to Pessegueiro Island: 1.5h)"
+    },
+    "difficulty": "challenging",
+    "bestTime": {
+      "pt": "Março a junho e setembro a novembro (flores costeiras e temperaturas suaves)",
+      "en": "March–June & Sept–Nov (coastal wildflowers and mild temps)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque à entrada de Porto Covo (junto à Avenida Vasco da Gama) ou na Praia da Ilha do Pessegueiro.",
+      "en": "Free parking at the entrance of Porto Covo or by Pessegueiro Island Beach."
+    },
+    "petFriendly": true,
+    "familyFriendly": false,
+    "whatToBring": {
+      "pt": [
+        "2L de água",
+        "Ténis resistentes à areia",
+        "Protetor solar e chapéu",
+        "Almoço volante"
+      ],
+      "en": [
+        "2L water",
+        "Sand-ready trail shoes",
+        "Sunscreen & hat",
+        "Packed lunch"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Grande parte do piso é areia solta — calcula ritmo calmo e leva água suficiente.",
+        "Para uma versão fácil em família faz apenas Porto Covo até ao Forte da Ilha do Pessegueiro (4 km)."
+      ],
+      "en": [
+        "Long sections cross soft coastal sand — pace yourself and pack plenty of water.",
+        "For a family-friendly taste, walk just the 4 km stretch from Porto Covo to Pessegueiro Fort."
+      ]
+    },
+    "lat": 37.8504,
+    "lng": -8.7916,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "passadicos-serra-ossa",
+    "name": {
+      "pt": "Passadiços da Serra d'Ossa",
+      "en": "Serra d'Ossa Mountain Boardwalks"
+    },
+    "district": "alentejo",
+    "municipality": "Redondo",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Apenas com luz do dia",
+      "en": "Open year-round free • Daylight hours only"
+    },
+    "description": {
+      "pt": "Mais de 1,5 km de passadiços e escadarias panorâmicas que ligam a Aldeia da Serra à Ermida de Nossa Senhora do Monte Virgem, com miradouros amplos sobre toda a planície alentejana.",
+      "en": "Over 1.5 km of scenic mountain boardwalks climbing from Aldeia da Serra to the hilltop Monte Virgem Hermitage with sweeping views across the Alentejo plains."
+    },
+    "address": {
+      "pt": "Aldeia da Serra, 7170-120 Redondo",
+      "en": "Aldeia da Serra, 7170-120 Redondo"
+    },
+    "distanceKm": 3.6,
+    "duration": {
+      "pt": "1h30 – 2h",
+      "en": "1.5h – 2h"
+    },
+    "difficulty": "moderate",
+    "bestTime": {
+      "pt": "Outubro a maio (manhãs límpidas ou pôr do sol)",
+      "en": "October to May (crisp mornings or sunset)"
+    },
+    "freeParkingTip": {
+      "pt": "Parque de estacionamento gratuito logo à entrada de Aldeia da Serra, junto à sinalização dos passadiços.",
+      "en": "Free parking lot right at the entrance of Aldeia da Serra next to the boardwalk trailhead."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Ténis de caminhada",
+        "1L de água",
+        "Chapéu",
+        "Corta-vento no cume"
+      ],
+      "en": [
+        "Walking shoes",
+        "1L water",
+        "Hat",
+        "Light windbreaker for summit"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Há vários bancos e plataformas de descanso ao longo dos degraus de subida.",
+        "Combina o passeio com uma visita às olarias tradicionais de Redondo."
+      ],
+      "en": [
+        "Several shaded benches let you rest on the climb up to the hermitage.",
+        "Pair the walk with a visit to Redondo's traditional painted-pottery workshops."
+      ]
+    },
+    "lat": 38.7327,
+    "lng": -7.5608,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "cromeleque-dos-almendres",
+    "name": {
+      "pt": "Cromeleque dos Almendres (Évora)",
+      "en": "Almendres Cromlech Megalithic Circle (Évora)"
+    },
+    "district": "alentejo",
+    "municipality": "Évora",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • 24h no meio do montado",
+      "en": "Open year-round free • 24h amid cork oak woodland"
+    },
+    "description": {
+      "pt": "O maior recinto megalítico da Península Ibérica — mais antigo que Stonehenge — com 95 monólitos de granito alinhados com os solstícios num montado silencioso de sobreiros.",
+      "en": "The largest megalithic stone circle in Iberia — predating Stonehenge — with 95 granite monoliths aligned to the solstices in a quiet cork-oak grove."
+    },
+    "address": {
+      "pt": "Nossa Senhora de Guadalupe, 7000-093 Évora",
+      "en": "Nossa Senhora de Guadalupe, 7000-093 Évora"
+    },
+    "distanceKm": 1.8,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Nascer ou pôr do sol (sombras dramáticas nos menires)",
+      "en": "Sunrise or sunset (dramatic shadows across the standing stones)"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito em terra batida junto à entrada do recinto (acesso por estrada de terra batida de 4 km desde Guadalupe).",
+      "en": "Free unpaved parking right outside the site (reached via a 4 km rural dirt track from Guadalupe)."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Calçado confortável",
+        "Água",
+        "Chapéu no verão"
+      ],
+      "en": [
+        "Comfortable shoes",
+        "Water",
+        "Sun hat in summer"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Passa também pelo Menir dos Almendres a 1,5 km na mesma estrada rural.",
+        "Observa de perto as gravuras solares esculpidas nos menires da ala nascente."
+      ],
+      "en": [
+        "Stop by the lone Almendres Menhir 1.5 km away on the same country lane.",
+        "Look closely for faint Neolithic carvings on the easternmost stones."
+      ]
+    },
+    "lat": 38.5574,
+    "lng": -8.0613,
+    "image": "https://images.unsplash.com/photo-1561405387-c791112f49e5?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "trilho-cascatas-sao-juliao",
+    "name": {
+      "pt": "Trilho das Cascatas de São Julião (São Mamede)",
+      "en": "São Julião Waterfalls Trail (Serra de São Mamede)"
+    },
+    "district": "alentejo",
+    "municipality": "Portalegre",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Parque Natural da Serra de São Mamede",
+      "en": "Open year-round free • Serra de São Mamede Natural Park"
+    },
+    "description": {
+      "pt": "Percurso encantador entre castanheiros, pontes de pedra e antigos caminhos de contrabando na Serra de São Mamede até às quedas de água cristalinas da Cascata de São Julião.",
+      "en": "A lush mountain walk winding through chestnut groves, stone bridges, and old border paths in Serra de São Mamede to the clear cascades of São Julião."
+    },
+    "address": {
+      "pt": "Aldeia de São Julião, 7300-445 Portalegre",
+      "en": "São Julião Village, 7300-445 Portalegre"
+    },
+    "distanceKm": 6.8,
+    "duration": {
+      "pt": "2h – 2h45",
+      "en": "2h – 2.75h"
+    },
+    "difficulty": "moderate",
+    "bestTime": {
+      "pt": "Novembro a maio (cascatas com caudal máximo)",
+      "en": "November to May (peak waterfall flow)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao largo central da aldeia de São Julião.",
+      "en": "Free parking in the main square of São Julião village."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Botas impermeáveis ou ténis com tração",
+        "1,5L de água",
+        "Lanche",
+        "Corta-vento"
+      ],
+      "en": [
+        "Waterproof trail shoes",
+        "1.5L water",
+        "Snack",
+        "Windbreaker"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Após semanas de chuva as rochas junto à cascata ficam escorregadias — mantém distância segura.",
+        "No outono os soutos de castanheiros pintam o vale de dourado."
+      ],
+      "en": [
+        "Rocks near the waterfall get slick after rain — wear grippy footwear.",
+        "Autumn turns the surrounding chestnut woods brilliant gold."
+      ]
+    },
+    "lat": 39.3278,
+    "lng": -7.3095,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "river-beach"
+    ]
+  },
+  {
+    "id": "ecopista-evora-mora",
+    "name": {
+      "pt": "Ecopista de Évora/Mora",
+      "en": "Évora–Mora Rail Trail Greenway (Ecopista)"
+    },
+    "district": "alentejo",
+    "municipality": "Mora",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Antigo ramal ferroviário 100% plano",
+      "en": "Open 24h free • Former rail line, flat & car-free"
+    },
+    "description": {
+      "pt": "Antiga linha de comboio transformada num corredor verde sem carros entre sobreirais, antigas estações pintadas de branco e azul e ribeiras tranquilas do Alto Alentejo.",
+      "en": "A converted car-free rail trail winding past white-and-blue historic stations, cork-oak savannahs, and tranquil streams linking Mora, Arraiolos, and Évora."
+    },
+    "address": {
+      "pt": "Antiga Estação Ferroviária de Mora, 7490-217 Mora",
+      "en": "Old Mora Railway Station, 7490-217 Mora"
+    },
+    "distanceKm": 12,
+    "duration": {
+      "pt": "1h30 de bicicleta ou 2h30 a pé (troço ajustável)",
+      "en": "1.5h by bike or 2.5h walking (flexible distance)"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Primavera e outono (manhãs frescas)",
+      "en": "Spring and autumn (cool mornings)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto à antiga Estação de Mora e no Parque Ecológico do Gameiro.",
+      "en": "Free parking right beside the old Mora Railway Station."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Bicicleta ou ténis confortáveis",
+        "Água",
+        "Chapéu",
+        "Protetor solar"
+      ],
+      "en": [
+        "Bike or comfortable sneakers",
+        "Water",
+        "Hat",
+        "Sunscreen"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Sem inclinações acentuadas — excelente para famílias com crianças de bicicleta.",
+        "A antiga estação de Pavia no percurso oferece ótima sombra para pausa."
+      ],
+      "en": [
+        "Virtually zero gradient — ideal for family cycling trips.",
+        "The restored Pavia station along the route makes a great shaded rest stop."
+      ]
+    },
+    "lat": 38.9437,
+    "lng": -8.1628,
+    "image": "https://images.unsplash.com/photo-1733596104045-acebdabccfbf?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "passadicos-do-alamal",
+    "name": {
+      "pt": "Passadiços do Alamal (Gavião)",
+      "en": "Alamal River Boardwalks (Gavião)"
+    },
+    "district": "alentejo",
+    "municipality": "Gavião",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Junto à Praia Fluvial do Alamal",
+      "en": "Open year-round free • Next to Alamal River Beach"
+    },
+    "description": {
+      "pt": "Dois quilómetros de passadiços de madeira debruçados sobre o Rio Tejo, ligando a Praia Fluvial do Alamal à Ponte de Belver com vista de postal para o Castelo de Belver no cimo da encosta.",
+      "en": "Two kilometers of timber boardwalks skimming the Tagus River from Alamal River Beach to Belver Bridge, framed by postcard views of medieval Belver Castle."
+    },
+    "address": {
+      "pt": "Praia Fluvial do Alamal, 6040-020 Gavião",
+      "en": "Alamal River Beach, 6040-020 Gavião"
+    },
+    "distanceKm": 4,
+    "duration": {
+      "pt": "1h – 1h30 (ida e volta)",
+      "en": "1h – 1.5h (round trip)"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Primavera, verão (com mergulho na praia fluvial) e outono",
+      "en": "Spring, summer (pair with a river swim), and autumn"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito amplo junto à Praia Fluvial do Alamal.",
+      "en": "Spacious free parking lot right at Alamal River Beach."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Água",
+        "Protetor solar",
+        "Fato de banho e toalha no verão",
+        "Ténis leves"
+      ],
+      "en": [
+        "Water",
+        "Sunscreen",
+        "Swimwear & towel in summer",
+        "Light sneakers"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "A vista ao final da tarde com o Castelo de Belver refletido no Tejo é imperdível.",
+        "Percurso plano e seguro para carrinhos de bebé."
+      ],
+      "en": [
+        "Late afternoon reflections of Belver Castle in the Tagus are unforgettable.",
+        "Flat boardwalk layout makes it easy for strollers and all ages."
+      ]
+    },
+    "lat": 39.4864,
+    "lng": -7.9682,
+    "image": "https://images.unsplash.com/photo-1678364496064-1dbdd08056b0?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "river-beach"
+    ]
+  },
+  {
+    "id": "miradouros-exteriores-marvao",
+    "name": {
+      "pt": "Miradouros Exteriores de Marvão",
+      "en": "Marvão Walled Village Panoramic Viewpoints"
+    },
+    "district": "alentejo",
+    "municipality": "Marvão",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Muralhas exteriores e miradouros gratuitos",
+      "en": "Open 24h free • Outer ramparts & viewpoints free"
+    },
+    "description": {
+      "pt": "Empoleirada a 860 metros num ninho de águias de granito, a vila muralhada de Marvão oferece miradouros exteriores de cortar a respiração sobre a Serra de São Mamede e Espanha.",
+      "en": "Perched 860 meters high on a granite crag, walled Marvão offers breathtaking free viewpoints gazing across Serra de São Mamede and into Spain."
+    },
+    "address": {
+      "pt": "Largo do Espírito Santo & Jardim do Castelo, 7330-101 Marvão",
+      "en": "Largo do Espírito Santo & Outer Castle Gardens, 7330-101 Marvão"
+    },
+    "distanceKm": 1.6,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde (pôr do sol acima das nuvens no outono/inverno)",
+      "en": "Late afternoon (sunset above the valleys)"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito amplo junto às Portas de Ródão logo fora das muralhas da vila.",
+      "en": "Large free parking lot just outside the village gates at Portas de Ródão."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Calçado confortável para calçada",
+        "Corta-vento",
+        "Câmara fotográfica"
+      ],
+      "en": [
+        "Shoes for cobblestones",
+        "Windbreaker",
+        "Camera"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Percorre a Rua de Cima e os jardins exteriores junto à cisterna para vistas 360º gratuitas.",
+        "No inverno leva agasalho — é uma das vilas mais altas e frescas do Alentejo."
+      ],
+      "en": [
+        "Follow Rua de Cima and the outer garden terraces for free 360-degree panoramas.",
+        "Bring a warm jacket outside summer — the hilltop breeze is brisk."
+      ]
+    },
+    "lat": 39.3941,
+    "lng": -7.3765,
+    "image": "https://images.unsplash.com/photo-1561405387-c791112f49e5?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "dark-sky-alqueva-monsaraz",
+    "name": {
+      "pt": "Observação Dark Sky Alqueva (Monsaraz)",
+      "en": "Dark Sky Alqueva Stargazing Spot (Monsaraz)"
+    },
+    "district": "alentejo",
+    "municipality": "Reguengos de Monsaraz",
+    "type": "free",
+    "outdoors": true,
+    "category": "events",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre todas as noites • Melhor em noites de Lua Nova",
+      "en": "Open free every night • Best around New Moon"
+    },
+    "description": {
+      "pt": "A primeira Reserva Starlight do mundo: estende uma manta nos miradouros junto às muralhas de Monsaraz ou na Praia Fluvial de Monsaraz e contempla a Via Láctea a olho nu sem poluição luminosa.",
+      "en": "The world's first certified Starlight Tourism Destination: lay out a blanket below Monsaraz's ramparts or by Lake Alqueva to witness the Milky Way with the naked eye."
+    },
+    "address": {
+      "pt": "Miradouro das Muralhas / Praia Fluvial de Monsaraz, Reguengos de Monsaraz",
+      "en": "Monsaraz Ramparts Viewpoint / Lake Alqueva Beach, Reguengos de Monsaraz"
+    },
+    "distanceKm": 1,
+    "duration": {
+      "pt": "1h30 – 3h",
+      "en": "1.5h – 3h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Noites limpas de Lua Nova, especialmente maio a outubro (Via Láctea)",
+      "en": "Clear New Moon nights, especially May–October (Milky Way season)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito no parque exterior às muralhas de Monsaraz ou na Praia Fluvial de Monsaraz.",
+      "en": "Free parking outside Monsaraz's village walls or at Monsaraz Lake Beach."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Manta ou cadeira dobrável",
+        "Agasalho noturno",
+        "Lanterna de luz vermelha",
+        "App de mapa celeste"
+      ],
+      "en": [
+        "Blanket or folding chair",
+        "Warm layer",
+        "Red-light flashlight",
+        "Stargazing app"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Desliga o ecrã do telemóvel durante 15 minutos para os olhos se adaptarem totalmente ao escuro.",
+        "A Praia Fluvial de Monsaraz tem horizonte completamente aberto sobre o lago."
+      ],
+      "en": [
+        "Avoid bright phone screens for 15 minutes so your eyes fully dark-adapt.",
+        "Monsaraz Lake Beach offers a wide, unobstructed horizon over the water."
+      ]
+    },
+    "lat": 38.443,
+    "lng": -7.3802,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "templo-romano-jardim-diana-evora",
+    "name": {
+      "pt": "Templo Romano & Jardim de Diana em Évora",
+      "en": "Roman Temple & Diana Garden in Évora"
+    },
+    "district": "alentejo",
+    "municipality": "Évora",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Luz dourada ao final da tarde",
+      "en": "Open 24h free • Golden light in late afternoon"
+    },
+    "description": {
+      "pt": "No ponto mais alto da cidade Património Mundial, passeia entre as colunas coríntias do século I e descansa no Jardim de Diana com vista ampla sobre a planície alentejana.",
+      "en": "At the highest point of UNESCO-listed Évora, stroll beside first-century Corinthian columns and unwind in Diana Garden overlooking the sunlit Alentejo plains."
+    },
+    "address": {
+      "pt": "Largo do Conde de Vila Flor, 7000-804 Évora",
+      "en": "Largo do Conde de Vila Flor, 7000-804 Évora"
+    },
+    "distanceKm": 1,
+    "duration": {
+      "pt": "45 min – 1h15",
+      "en": "45 min – 1.25h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Início da manhã ou pôr do sol (iluminação noturna magnífica)",
+      "en": "Early morning or sunset (stunning uplighting at dusk)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto às Portas de Raimundo ou Rossio de São Brás (8 min a pé).",
+      "en": "Free parking outside the walls at Rossio de São Brás (8 min uphill walk)."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Calçado confortável",
+        "Água",
+        "Câmara"
+      ],
+      "en": [
+        "Comfortable shoes",
+        "Water",
+        "Camera"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "O quiosque do Jardim de Diana tem esplanada tranquila com vista para o aqueduto.",
+        "Desce depois até à Praça do Giraldo pelas arcadas históricas."
+      ],
+      "en": [
+        "Grab a seat at the Diana Garden terrace kiosk for sweeping views.",
+        "Stroll downhill through historic arches to Praça do Giraldo."
+      ]
+    },
+    "lat": 38.5726,
+    "lng": -7.9073,
+    "image": "https://images.unsplash.com/photo-1773489425197-4ab5f8375058?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "viewpoint"
+    ]
+  },
+  {
+    "id": "mercado-tradicional-estremoz",
+    "name": {
+      "pt": "Mercado Tradicional & Feira de Velharias de Estremoz",
+      "en": "Estremoz Saturday Market & Antiques Fair"
+    },
+    "district": "alentejo",
+    "municipality": "Estremoz",
+    "type": "free",
+    "outdoors": true,
+    "category": "markets",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os sábados de manhã • 08:00 – 13:30",
+      "en": "Every Saturday morning • 08:00 – 13:30"
+    },
+    "description": {
+      "pt": "Um dos mercados mais emblemáticos do Alentejo, no Rossio Marquês de Pombal: queijos de ovelha, enchidos artesanais, bonecos de barro de Estremoz e antiguidades locais.",
+      "en": "One of the Alentejo's most vibrant weekly markets in Rossio Marquês de Pombal, featuring sheep cheeses, artisanal charcuterie, clay figurines, and antiques."
+    },
+    "address": {
+      "pt": "Rossio Marquês de Pombal, 7100-513 Estremoz",
+      "en": "Rossio Marquês de Pombal, 7100-513 Estremoz"
+    },
+    "distanceKm": 1,
+    "duration": {
+      "pt": "1h30 – 2h",
+      "en": "1.5h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Sábados entre as 08:30 e as 11:00",
+      "en": "Saturdays between 08:30 and 11:00"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito nas ruas periféricas junto ao Parque de Feiras de Estremoz (4 min a pé).",
+      "en": "Free parking near the Estremoz Fairgrounds, a 4-minute walk from the square."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco de pano",
+        "Dinheiro vivo",
+        "Chapéu"
+      ],
+      "en": [
+        "Tote bag",
+        "Cash for small vendors",
+        "Sun hat"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Chega cedo para provar queijo fresco e pão alentejano ainda morno.",
+        "Sobe depois ao castelo e à Torre das Três Coroas em mármore branco."
+      ],
+      "en": [
+        "Arrive early for warm Alentejo bread and fresh farmstead cheese.",
+        "Walk up to Estremoz Castle and its marble keep right after the market."
+      ]
+    },
+    "lat": 38.8427,
+    "lng": -7.5881,
+    "image": "https://images.unsplash.com/photo-1602426762942-6d43cf6ebd11?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      6
+    ],
+    "tags": [
+      "market"
+    ]
+  },
+  {
+    "id": "aqueduto-amoreira-muralhas-elvas",
+    "name": {
+      "pt": "Muralhas & Aqueduto da Amoreira em Elvas",
+      "en": "Elvas Star Fortifications & Amoreira Aqueduct"
+    },
+    "district": "alentejo",
+    "municipality": "Elvas",
+    "type": "free",
+    "outdoors": true,
+    "category": "events",
+    "happeningSoon": false,
+    "schedule": {
+      "pt": "Acesso livre 24h • Património Mundial UNESCO",
+      "en": "Open 24h free • UNESCO World Heritage Site"
+    },
+    "description": {
+      "pt": "O maior conjunto de fortificações abaluartadas do mundo ladeado pelo monumental Aqueduto da Amoreira com 843 arcos de pedra que se estendem por 7 quilómetros.",
+      "en": "The world's largest dry-ditch star fortification paired with the monumental 843-arch Amoreira Aqueduct stretching across the sunlit Elvas skyline."
+    },
+    "address": {
+      "pt": "Avenida da Piedade, 7350-092 Elvas",
+      "en": "Avenida da Piedade, 7350-092 Elvas"
+    },
+    "distanceKm": 3,
+    "duration": {
+      "pt": "1h30 – 2h",
+      "en": "1.5h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Primavera e outono, especialmente ao pôr do sol",
+      "en": "Spring and autumn, especially at sunset"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito amplo junto ao Parque da Piedade mesmo em frente aos arcos mais altos.",
+      "en": "Spacious free parking at Parque da Piedade directly beneath the tallest aqueduct arches."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Chapéu",
+        "Água",
+        "Calçado confortável"
+      ],
+      "en": [
+        "Sun hat",
+        "Water",
+        "Walking shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Fotografa o aqueduto desde o Jardim da Piedade onde atinge 31 metros de altura.",
+        "Entra pelas Portas da Esquina para explorar a Praça da República."
+      ],
+      "en": [
+        "Photograph the aqueduct from Jardim da Piedade where it towers 31 meters high.",
+        "Walk through Portas da Esquina into Elvas' historic main square."
+      ]
+    },
+    "lat": 38.8788,
+    "lng": -7.1711,
+    "image": "https://images.unsplash.com/photo-1561405387-c791112f49e5?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "parque-cidade-castelo-beja",
+    "name": {
+      "pt": "Jardim Público & Envolvente do Castelo de Beja",
+      "en": "Beja Public Garden & Castle Ramparts Walk"
+    },
+    "district": "alentejo",
+    "municipality": "Beja",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • 07:00 – 22:00 (Acesso livre)",
+      "en": "Daily • 07:00 – 22:00 (Free entry)"
+    },
+    "description": {
+      "pt": "Combina os lagos e sombras centenárias do Jardim Público de Beja com a caminhada pelo centro histórico até à imponente Torre de Menagem em mármore e os miradouros do castelo.",
+      "en": "Combine the shaded ponds of Beja's historic Public Garden with a sunlit walk through the Old Town up to the soaring marble Castle Keep and rampart views."
+    },
+    "address": {
+      "pt": "Largo do Jardim Público & Largo do Castelo, 7800-450 Beja",
+      "en": "Public Garden & Castle Square, 7800-450 Beja"
+    },
+    "distanceKm": 2.2,
+    "duration": {
+      "pt": "1h – 1h30",
+      "en": "1h – 1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs frescas ou finais de tarde todo o ano",
+      "en": "Cool mornings or late afternoons year-round"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto ao Parque da Cidade e nas ruas em redor do Largo do Castelo.",
+      "en": "Free parking near Parque da Cidade and streets circling Castle Square."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Água",
+        "Protetor solar",
+        "Calçado confortável"
+      ],
+      "en": [
+        "Water",
+        "Sunscreen",
+        "Comfortable shoes"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "A praça exterior do castelo oferece vistas livres e amplas sobre os campos de trigo e olival.",
+        "Faz uma pausa numa pastelaria do centro para provar porquinho-doce ou queijadas."
+      ],
+      "en": [
+        "The outer castle plaza offers free sweeping views over olive groves and plains.",
+        "Stop in a local bakery nearby for traditional Alentejo conventual sweets."
+      ]
+    },
+    "lat": 38.0176,
+    "lng": -7.8655,
+    "image": "https://images.unsplash.com/photo-1733596104045-acebdabccfbf?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "praias-comporta-carvalhal",
+    "name": {
+      "pt": "Passadiços & Dunas da Comporta e Carvalhal",
+      "en": "Comporta & Carvalhal Dunes Boardwalk"
+    },
+    "district": "alentejo",
+    "municipality": "Grândola",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Acesso livre 24h • Passadiços sobre dunas até ao areal",
+      "en": "Open 24h free • Dune walkways straight to the sand"
+    },
+    "description": {
+      "pt": "Entre arrozais verdes e pinheiros mansos, os passadiços de madeira atravessam dunas imaculadas até quilómetros de areia branca e mar transparente na costa de Grândola.",
+      "en": "Flanked by emerald rice paddies and umbrella pines, wooden walkways cross pristine dunes onto endless white sand and clear Atlantic surf along the Grândola coast."
+    },
+    "address": {
+      "pt": "Praia do Carvalhal / Comporta, 7570-782 Grândola",
+      "en": "Carvalhal / Comporta Beach, 7570-782 Grândola"
+    },
+    "distanceKm": 4,
+    "duration": {
+      "pt": "1h – 2h",
+      "en": "1h – 2h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Primavera, início do outono ou finais de tarde no verão",
+      "en": "Spring, early autumn, or late afternoons in summer"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito fora dos meses de julho/agosto junto à Praia do Carvalhal e na aldeia da Comporta.",
+      "en": "Free parking outside peak July–August right behind Carvalhal Beach and in Comporta village."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Protetor solar",
+        "Água",
+        "Toalha",
+        "Chapéu"
+      ],
+      "en": [
+        "Sunscreen",
+        "Water",
+        "Towel",
+        "Sun hat"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Visita também o Cais Palafítico da Carrasqueira a 10 minutos para ver as estacas de madeira ao pôr do sol.",
+        "A caminhada à beira-água na maré baixa é plana e interminável."
+      ],
+      "en": [
+        "Stop by the wooden Carrasqueira Palafitic Pier 10 minutes away at sunset.",
+        "Low-tide beach walks stretch for miles with barely a footprint."
+      ]
+    },
+    "lat": 38.3168,
+    "lng": -8.7955,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "passeio-cavalo-dunas-comporta",
+    "name": {
+      "pt": "Passeio a Cavalo nos Arrozais e Dunas de Grândola",
+      "en": "Horseback Ride Through Comporta Rice Paddies & Dunes"
+    },
+    "district": "alentejo",
+    "municipality": "Grândola",
+    "type": "paid",
+    "outdoors": true,
+    "category": "tours",
+    "priceFrom": 65,
+    "happeningSoon": true,
+    "schedule": {
+      "pt": "Todos os dias • Saídas às 09:30 e ao pôr do sol (1h30)",
+      "en": "Daily • Rides at 09:30 & sunset (1.5h)"
+    },
+    "description": {
+      "pt": "Cavalga em cavalos lusitanos mansos pelos arrozais, pinhais e dunas douradas até à praia deserta, guiado por picadores locais experientes (para iniciantes ou cavaleiros).",
+      "en": "Ride gentle Lusitano horses across sunlit rice fields, pine woods, and coastal dunes onto empty beaches with experienced local guides (all levels welcome)."
+    },
+    "address": {
+      "pt": "Estrada da Praia da Torre, Carvalhal, Grândola",
+      "en": "Estrada da Praia da Torre, Carvalhal, Grândola"
+    },
+    "distanceKm": 6.5,
+    "duration": {
+      "pt": "1h30",
+      "en": "1.5h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Final da tarde (luz dourada sobre os arrozais e mar)",
+      "en": "Late afternoon (golden light across rice fields and surf)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito privado junto ao picadeiro e estábulos.",
+      "en": "Free private parking right beside the stables."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Calças compridas",
+        "Botas ou ténis fechados",
+        "Protetor solar"
+      ],
+      "en": [
+        "Long trousers",
+        "Closed-toe shoes/boots",
+        "Sunscreen"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Capacete incluído e ritmo adaptado a principiantes absolutos.",
+        "Reserva com 2–3 dias de antecedência para o horário de pôr do sol."
+      ],
+      "en": [
+        "Helmets are provided and pace is tailored to first-time riders.",
+        "Book 2–3 days ahead for the popular sunset departure."
+      ]
+    },
+    "lat": 38.3489,
+    "lng": -8.7844,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80",
+    "whatsapp": "351910934567",
+    "website": "https://www.visitalentejo.pt",
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": []
+  },
+  {
+    "id": "mercado-municipal-evora",
+    "name": {
+      "pt": "Mercado Municipal de Évora",
+      "en": "Évora Municipal Covered Market"
+    },
+    "district": "alentejo",
+    "municipality": "Évora",
+    "type": "free",
+    "outdoors": false,
+    "category": "markets",
+    "happeningSoon": true,
+    "openDays": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "market",
+      "covered-market"
+    ],
+    "schedule": {
+      "pt": "Terça a sábado • 07:00 – 14:00 (Entrada livre)",
+      "en": "Tuesday to Saturday • 07:00 – 14:00 (Free entry)"
+    },
+    "description": {
+      "pt": "O histórico mercado coberto na Praça 1.º de Maio reúne queijos curados de ovelha, pão alentejano em forno de lenha, ervas do campo, frutas da época e o ambiente autêntico das manhãs eborenses — refúgio perfeito em dias de chuva.",
+      "en": "The historic covered market on Praça 1.º de Maio brings together cured sheep's cheeses, wood-fired Alentejo bread, wild herbs, and seasonal produce — an ideal indoor stop on rainy mornings."
+    },
+    "address": {
+      "pt": "Praça 1.º de Maio, 7000-650 Évora",
+      "en": "Praça 1.º de Maio, 7000-650 Évora"
+    },
+    "distanceKm": 0.6,
+    "duration": {
+      "pt": "45m – 1h30",
+      "en": "45m – 1h30"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Manhãs entre 08:30 e 11:30 (especialmente ao sábado)",
+      "en": "Mornings between 08:30 and 11:30 (especially Saturdays)"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto às Portas do Raimundo ou Rossio de São Brás, a 5 minutos a pé.",
+      "en": "Free parking near Portas do Raimundo or Rossio de São Brás, a 5-minute walk away."
+    },
+    "petFriendly": false,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Saco reutilizável",
+        "Algum numerário para bancas tradicionais",
+        "Apetite para provar pão e queijo"
+      ],
+      "en": [
+        "Reusable tote bag",
+        "Some cash for small stalls",
+        "Appetite for local bread and cheese"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "No piso superior e esplanada interior há pequenos cafés ideais para um café de saco ou empada tradicional.",
+        "Chega antes das 11:00 para encontrar a melhor seleção de pão alentejano e fruta local."
+      ],
+      "en": [
+        "Inside the hall you'll find traditional cafés great for coffee and savory Alentejo pastries.",
+        "Arrive before 11:00 for the widest selection of wood-fired bread and regional produce."
+      ]
+    },
+    "lat": 38.5692,
+    "lng": -7.9096,
+    "image": "https://images.unsplash.com/photo-1629245476290-df54ace878fb?auto=format&fit=crop&w=900&q=80"
+  },
+  {
+    "id": "praia-fluvial-lomba-gondomar",
+    "name": {
+      "pt": "Praia Fluvial da Lomba (Gondomar)",
+      "en": "Lomba River Beach (Gondomar)"
+    },
+    "district": "porto",
+    "municipality": "Gondomar",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "river-beach"
+    ],
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Areal extenso nas margens do Rio Douro",
+      "en": "Free access year-round • Wide sandy shore along the Douro River"
+    },
+    "description": {
+      "pt": "Uma das maiores praias fluviais da região do Porto, com areal dourado frente às encostas verdes do Rio Douro, águas calmas para banhos no verão, parque de merendas e trilhos ribeirinhos tranquilos todo o ano.",
+      "en": "One of the largest river beaches near Porto, with golden sand facing lush Douro River hillsides, calm summer swimming waters, shaded picnic tables, and peaceful riverside paths all year."
+    },
+    "address": {
+      "pt": "Rua da Praia, Lomba, 4515-261 Gondomar",
+      "en": "Rua da Praia, Lomba, 4515-261 Gondomar"
+    },
+    "distanceKm": 2,
+    "duration": {
+      "pt": "2h – 4h",
+      "en": "2h – 4h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Junho a setembro para banhos; primavera e outono para piqueniques junto ao rio",
+      "en": "June to September for swimming; spring and autumn for riverside picnics"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito amplo junto à entrada do areal da Lomba pela EN222.",
+      "en": "Large free parking lot right next to the Lomba riverfront entrance off the EN222."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Toalha e fato de banho",
+        "Protetor solar",
+        "Calçado aquático",
+        "Água e merenda"
+      ],
+      "en": [
+        "Towel & swimsuit",
+        "Sunscreen",
+        "Water shoes",
+        "Water & picnic snacks"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Nos fins de semana quentes chega antes das 10:30 para escolher uma sombra junto às árvores.",
+        "Fora da época balnear é um local sereno para observar o espelho de água do Douro ao pôr do sol."
+      ],
+      "en": [
+        "On warm weekends arrive before 10:30 to claim a shaded spot under the riverside trees.",
+        "Outside summer it's a tranquil spot for golden-hour Douro River views."
+      ]
+    },
+    "lat": 41.0365,
+    "lng": -8.4064,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80"
+  },
+  {
+    "id": "praia-fluvial-pego-fundo-alcoutim",
+    "name": {
+      "pt": "Praia Fluvial do Pego Fundo (Alcoutim)",
+      "en": "Pego Fundo River Beach (Alcoutim)"
+    },
+    "district": "algarve",
+    "municipality": "Alcoutim",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "river-beach"
+    ],
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Bandeira Azul na Ribeira de Cadavais",
+      "en": "Free access year-round • Blue Flag river beach on Cadavais stream"
+    },
+    "description": {
+      "pt": "A praia fluvial mais famosa do Algarve, a dois passos do Rio Guadiana e da vila branca de Alcoutim, com águas calmas e tépidas, areal fino, zona relvada com sombras e excelente acessibilidade para famílias.",
+      "en": "The Algarve's best-known river beach, steps from the Guadiana River and whitewashed Alcoutim village, featuring warm calm water, soft sand, shaded lawns, and easy family access."
+    },
+    "address": {
+      "pt": "Ribeira de Cadavais, 8970-062 Alcoutim",
+      "en": "Ribeira de Cadavais, 8970-062 Alcoutim"
+    },
+    "distanceKm": 1.5,
+    "duration": {
+      "pt": "2h – 4h",
+      "en": "2h – 4h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Maio a outubro para mergulhos quentes; primavera para combinar com visita ao castelo",
+      "en": "May to October for warm swims; spring to pair with Alcoutim castle views"
+    },
+    "freeParkingTip": {
+      "pt": "Estacionamento gratuito junto à ponte pedonal da praia e na entrada sul de Alcoutim.",
+      "en": "Free parking by the beach footbridge and at the southern entrance of Alcoutim."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Fato de banho e toalha",
+        "Chapéu e protetor solar",
+        "Água fresca",
+        "Sandálias"
+      ],
+      "en": [
+        "Swimsuit & towel",
+        "Hat & sunscreen",
+        "Chilled water",
+        "Sandals"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "A água é naturalmente mais quente do que na costa atlântica — ideal para crianças pequenas.",
+        "Aproveita para atravessar a pé até ao cais do Guadiana e avistar Sanlúcar de Guadiana na margem espanhola."
+      ],
+      "en": [
+        "The water is noticeably warmer than the Atlantic coast — great for young children.",
+        "Walk over to the Guadiana pier afterwards to see Sanlúcar de Guadiana across the Spanish border."
+      ]
+    },
+    "lat": 37.4694,
+    "lng": -7.4712,
+    "image": "https://images.unsplash.com/photo-1508054850129-e74a603b18b9?auto=format&fit=crop&w=900&q=80"
+  },
+  {
+    "id": "praia-fluvial-monsaraz-alqueva",
+    "name": {
+      "pt": "Praia Fluvial de Monsaraz (Alqueva)",
+      "en": "Monsaraz River Beach (Lake Alqueva)"
+    },
+    "district": "alentejo",
+    "municipality": "Reguengos de Monsaraz",
+    "type": "free",
+    "outdoors": true,
+    "category": "gardens",
+    "happeningSoon": true,
+    "openDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tags": [
+      "river-beach",
+      "viewpoint"
+    ],
+    "schedule": {
+      "pt": "Acesso livre todo o ano • Relvado, areal e cais sobre o Grande Lago",
+      "en": "Free access year-round • Lawns, sandy beach and pier on Lake Alqueva"
+    },
+    "description": {
+      "pt": "Praia fluvial com Bandeira Azul nas águas tranquilas da Albufeira do Alqueva, com relvado arborizado, passadiços acessíveis, piscina flutuante no verão e vistas deslumbrantes para a vila medieval de Monsaraz no topo da colina.",
+      "en": "A Blue Flag river beach on the calm waters of Lake Alqueva with shaded lawns, accessible boardwalks, a summer floating pool, and sweeping views up to hilltop Monsaraz."
+    },
+    "address": {
+      "pt": "Centro Náutico de Monsaraz, 7200-175 Reguengos de Monsaraz",
+      "en": "Monsaraz Nautical Center, 7200-175 Reguengos de Monsaraz"
+    },
+    "distanceKm": 1.8,
+    "duration": {
+      "pt": "2h – 4h",
+      "en": "2h – 4h"
+    },
+    "difficulty": "easy",
+    "bestTime": {
+      "pt": "Junho a setembro para banhos no Alqueva; fim de tarde todo o ano para o pôr do sol",
+      "en": "June to September for lake swims; late afternoon year-round for sunsets"
+    },
+    "freeParkingTip": {
+      "pt": "Parque gratuito junto ao Centro Náutico de Monsaraz a menos de 100 metros do areal.",
+      "en": "Free parking at the Monsaraz Nautical Center less than 100 meters from the beach."
+    },
+    "petFriendly": true,
+    "familyFriendly": true,
+    "whatToBring": {
+      "pt": [
+        "Toalha e fato de banho",
+        "Protetor solar e chapéu",
+        "Água fresca",
+        "Casaco leve ao entardecer"
+      ],
+      "en": [
+        "Towel & swimsuit",
+        "Sunscreen & hat",
+        "Fresh water",
+        "Light layer for dusk"
+      ]
+    },
+    "tips": {
+      "pt": [
+        "Fica até ao entardecer para ver as primeiras estrelas da Reserva Dark Sky refletidas no lago.",
+        "Há parque de merendas gratuito com sombras e acessos fáceis para carrinhos de bebé."
+      ],
+      "en": [
+        "Stay until dusk to watch the first Dark Sky Reserve stars reflect on the lake.",
+        "Free shaded picnic areas and stroller-friendly walkways make it effortless for families."
+      ]
+    },
+    "lat": 38.4316,
+    "lng": -7.3612,
+    "image": "https://images.unsplash.com/photo-1550324446-b1d3971d26af?auto=format&fit=crop&w=900&q=80"
+  }
+]

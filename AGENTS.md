@@ -31,6 +31,6 @@ use the editor.
 
 ## Project Architecture
 
-- Keep `src/data/*` (types + regional place modules re-exported by `src/data/places.ts`) and `src/lib/places-filter.ts` free of browser-only imports so SSR routes, client UI, and Vitest share one source of truth.
+- Keep `src/data/places.json` (loaded via `src/data/places.ts`), `src/lib/lisbon-time.ts`, `src/lib/weather.ts`, and `src/lib/places-filter.ts` free of browser-only imports so SSR routes, client UI, and Vitest share one source of truth.
 - Load `src/components/InteractiveMap.tsx` (Leaflet) only via `React.lazy` inside `<ClientOnly>` so SSR never imports Leaflet.
 - Store PT/EN language state in `src/lib/i18n.tsx` (`LanguageProvider` mounted in `__root.tsx`) and read `localStorage` inside `useEffect` to prevent hydration mismatches.

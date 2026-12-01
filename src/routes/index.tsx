@@ -1,15 +1,26 @@
-import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { LayoutGrid, Map as MapIcon, SearchX, Tag, Trees } from "lucide-react";
+import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  Binoculars,
+  LayoutGrid,
+  Map as MapIcon,
+  SearchX,
+  Store,
+  Tag,
+  Trees,
+  Waves,
+} from "lucide-react";
 import { Suspense, lazy, useMemo, useState } from "react";
 import heroPortugal from "@/assets/hero-portugal.jpg";
 import { FilterBar } from "@/components/FilterBar";
 import { PlaceCard } from "@/components/PlaceCard";
-import { PlaceDetailModal } from "@/components/PlaceDetailModal";
 import { SiteHeader } from "@/components/SiteHeader";
+import { WeatherTodaySection } from "@/components/WeatherTodaySection";
 import { Button } from "@/components/ui/button";
-import { DISTRICTS, PLACES, type DistrictId, type Place } from "@/data/places";
+import { DISTRICTS, PLACES, type DistrictId, type Place, type QuickTag } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
+import type { RecommendationMode } from "@/lib/weather";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
@@ -40,16 +51,45 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
-  const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
 
+  const lisbonDate = useMemo(() => getLisbonDateInfo(), []);
   const visiblePlaces = useMemo(() => filterPlaces(PLACES, filters), [filters]);
 
   const resultsLabel =
     visiblePlaces.length === 1
       ? `1 ${t(UI_COPY.resultsSingular)}`
       : `${visiblePlaces.length} ${t(UI_COPY.resultsPlural)}`;
+
+  const toggleQuickTag = (tag: QuickTag) => {
+    setFilters((prev) => ({
+      ...prev,
+      quickTag: prev.quickTag === tag ? null : tag,
+      category: tag === "market" ? "all" : prev.category,
+    }));
+  };
+
+  const handleApplyWeatherFilter = (district: DistrictId, mode: RecommendationMode) => {
+    setFilters({
+      ...DEFAULT_FILTERS,
+      district,
+      outdoorsOnly: mode === "outdoors",
+      quickTag: mode === "covered-markets" ? "market" : null,
+      happeningSoonOnly: true,
+    });
+    document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleSeeAllToday = () => {
+    setFilters((prev) => ({ ...prev, happeningSoonOnly: true }));
+    document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleSelectPlace = (place: Place) => {
+    void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -80,7 +120,7 @@ function HomePage() {
 
       {/* Listing & Interactive Map */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
-        {/* Quick filters at top of listing: Free, Outdoors, and Region */}
+        {/* Quick filters at top of listing */}
         <div
           role="region"
           aria-label={t(UI_COPY.quickFiltersAria)}
@@ -120,6 +160,48 @@ function HomePage() {
             >
               <Trees className="h-3.5 w-3.5" aria-hidden="true" />
               {t(UI_COPY.quickFilterOutdoors)}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={filters.quickTag === "river-beach"}
+              onClick={() => toggleQuickTag("river-beach")}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                filters.quickTag === "river-beach"
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              }`}
+            >
+              <Waves className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              {t(UI_COPY.quickFilterRiverBeaches)}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={filters.quickTag === "viewpoint"}
+              onClick={() => toggleQuickTag("viewpoint")}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                filters.quickTag === "viewpoint"
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              }`}
+            >
+              <Binoculars className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              {t(UI_COPY.quickFilterViewpoints)}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={filters.quickTag === "market"}
+              onClick={() => toggleQuickTag("market")}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                filters.quickTag === "market"
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              }`}
+            >
+              <Store className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              {t(UI_COPY.quickFilterMarkets)}
             </button>
           </div>
 
@@ -165,7 +247,19 @@ function HomePage() {
           </div>
         </div>
 
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Automatic Happening Today / This Weekend + Open-Meteo Weather Widget */}
+        <WeatherTodaySection
+          places={PLACES}
+          selectedDistrict={filters.district}
+          lisbonDate={lisbonDate}
+          onApplyWeatherFilter={handleApplyWeatherFilter}
+          onSeeAllToday={handleSeeAllToday}
+        />
+
+        <div
+          id="explorador"
+          className="mb-6 flex flex-col gap-3 scroll-mt-20 sm:flex-row sm:items-center sm:justify-between"
+        >
           <h2 className="font-display text-xl font-semibold text-foreground sm:text-2xl">
             {resultsLabel}
           </h2>
@@ -225,7 +319,11 @@ function HomePage() {
         ) : viewMode === "list" ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {visiblePlaces.map((place) => (
-              <PlaceCard key={place.id} place={place} onSelect={setSelectedPlace} />
+              <PlaceCard
+                key={place.id}
+                place={place}
+                isOpenToday={isPlaceOpenOnDay(place, lisbonDate.dayIndex)}
+              />
             ))}
           </div>
         ) : (
@@ -243,7 +341,7 @@ function HomePage() {
                 </div>
               }
             >
-              <InteractiveMap places={visiblePlaces} onSelectPlace={setSelectedPlace} />
+              <InteractiveMap places={visiblePlaces} onSelectPlace={handleSelectPlace} />
             </Suspense>
           </ClientOnly>
         )}
@@ -254,8 +352,6 @@ function HomePage() {
           {t(UI_COPY.footerTagline)}
         </div>
       </footer>
-
-      <PlaceDetailModal place={selectedPlace} onClose={() => setSelectedPlace(null)} />
     </div>
   );
 }

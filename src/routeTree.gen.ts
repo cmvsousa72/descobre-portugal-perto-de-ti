@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmpresasRouteImport } from './routes/empresas'
+import { Route as LocaisPlaceIdRouteImport } from './routes/locais.$placeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const EmpresasRoute = EmpresasRouteImport.update({
   path: '/empresas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaisPlaceIdRoute = LocaisPlaceIdRouteImport.update({
+  id: '/locais/$placeId',
+  path: '/locais/$placeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/empresas': typeof EmpresasRoute
+  '/locais/$placeId': typeof LocaisPlaceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/empresas': typeof EmpresasRoute
+  '/locais/$placeId': typeof LocaisPlaceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/empresas': typeof EmpresasRoute
+  '/locais/$placeId': typeof LocaisPlaceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/empresas'
+  fullPaths: '/' | '/empresas' | '/locais/$placeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/empresas'
-  id: '__root__' | '/' | '/empresas'
+  to: '/' | '/empresas' | '/locais/$placeId'
+  id: '__root__' | '/' | '/empresas' | '/locais/$placeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EmpresasRoute: typeof EmpresasRoute
+  LocaisPlaceIdRoute: typeof LocaisPlaceIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmpresasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/locais/$placeId': {
+      id: '/locais/$placeId'
+      path: '/locais/$placeId'
+      fullPath: '/locais/$placeId'
+      preLoaderRoute: typeof LocaisPlaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EmpresasRoute: EmpresasRoute,
+  LocaisPlaceIdRoute: LocaisPlaceIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
