@@ -471,7 +471,7 @@ export const ALENTEJO_PLACES: readonly Place[] = [
     },
     lat: 38.443,
     lng: -7.3802,
-    image: PORTUGAL_PHOTOS.lisbonSunset,
+    image: PORTUGAL_PHOTOS.greenPark,
   },
   {
     id: "templo-romano-jardim-diana-evora",
