@@ -186,7 +186,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
               onClick={() =>
                 onChange({ ...filters, happeningSoonOnly: !filters.happeningSoonOnly })
               }
-              className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+              className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer sm:text-sm ${
                 filters.happeningSoonOnly
                   ? "border-free bg-free text-free-foreground shadow-xs"
                   : "border-free/40 bg-free-soft text-free hover:bg-free/15"

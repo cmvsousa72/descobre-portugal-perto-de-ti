@@ -205,8 +205,8 @@ function PlaceDetailPage() {
             {/* Key JSON metrics: Duration, Difficulty, Distance */}
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-sand/55 p-3.5 text-center sm:p-4">
               <div>
-                <p className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase">
-                  <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <p className="flex items-center justify-center gap-1 text-[10px] font-semibold text-muted-foreground uppercase sm:text-[11px]">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                   {t(UI_COPY.durationLabel)}
                 </p>
                 <p className="mt-1 text-sm font-bold text-foreground sm:text-base">
@@ -214,8 +214,8 @@ function PlaceDetailPage() {
                 </p>
               </div>
               <div className="border-x border-border px-1">
-                <p className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase">
-                  <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <p className="flex items-center justify-center gap-1 text-[10px] font-semibold text-muted-foreground uppercase sm:text-[11px]">
+                  <Compass className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                   {t(UI_COPY.difficultyLabel)}
                 </p>
                 <p className="mt-1 text-sm font-bold text-foreground sm:text-base">
@@ -223,8 +223,8 @@ function PlaceDetailPage() {
                 </p>
               </div>
               <div>
-                <p className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase">
-                  <Footprints className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <p className="flex items-center justify-center gap-1 text-[10px] font-semibold text-muted-foreground uppercase sm:text-[11px]">
+                  <Footprints className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                   {t(UI_COPY.distanceLabel)}
                 </p>
                 <p className="mt-1 text-sm font-bold text-foreground tabular-nums sm:text-base">

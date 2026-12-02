@@ -172,7 +172,10 @@ function HomePage() {
                   : "border-border bg-card text-foreground hover:border-primary/50"
               }`}
             >
-              <Waves className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <Waves
+                className={`h-3.5 w-3.5 ${filters.quickTag === "river-beach" ? "" : "text-primary"}`}
+                aria-hidden="true"
+              />
               {t(UI_COPY.quickFilterRiverBeaches)}
             </button>
 
@@ -186,7 +189,10 @@ function HomePage() {
                   : "border-border bg-card text-foreground hover:border-primary/50"
               }`}
             >
-              <Binoculars className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <Binoculars
+                className={`h-3.5 w-3.5 ${filters.quickTag === "viewpoint" ? "" : "text-primary"}`}
+                aria-hidden="true"
+              />
               {t(UI_COPY.quickFilterViewpoints)}
             </button>
 
@@ -200,7 +206,10 @@ function HomePage() {
                   : "border-border bg-card text-foreground hover:border-primary/50"
               }`}
             >
-              <Store className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <Store
+                className={`h-3.5 w-3.5 ${filters.quickTag === "market" ? "" : "text-primary"}`}
+                aria-hidden="true"
+              />
               {t(UI_COPY.quickFilterMarkets)}
             </button>
           </div>

@@ -13,5 +13,11 @@ describe("App routing", () => {
     const matches = router.matchRoutes("/");
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+
+    const detailMatches = router.matchRoutes("/locais/passadicos-do-alamal");
+    expect(detailMatches.at(-1)?.routeId).toBe("/locais/$placeId");
+
+    const bizMatches = router.matchRoutes("/empresas");
+    expect(bizMatches.at(-1)?.routeId).toBe("/empresas");
   });
 });
