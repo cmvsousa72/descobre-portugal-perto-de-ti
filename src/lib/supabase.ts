@@ -17,18 +17,5 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         persistSession: false,
         autoRefreshToken: false,
       },
-      global: {
-        fetch: (input, init) => {
-          const headers = new Headers(init?.headers);
-          if (
-            supabaseAnonKey.startsWith("sb_") &&
-            headers.get("Authorization") === `Bearer ${supabaseAnonKey}`
-          ) {
-            headers.delete("Authorization");
-          }
-          headers.set("apikey", supabaseAnonKey);
-          return fetch(input, { ...init, headers });
-        },
-      },
     })
   : null;
