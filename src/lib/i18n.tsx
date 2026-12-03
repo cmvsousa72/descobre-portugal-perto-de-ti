@@ -220,10 +220,11 @@ export const UI_COPY = {
     en: "Tell us what is included, meeting point, and regular schedule...",
   },
   bizSubmit: { pt: "Enviar pedido", en: "Submit request" },
-  bizSuccessTitle: { pt: "Pedido recebido com sucesso!", en: "Request received!" },
+  bizSubmitting: { pt: "A gravar registo...", en: "Saving registration..." },
+  bizSuccessTitle: { pt: "Registo gravado com sucesso!", en: "Registration saved!" },
   bizSuccessBody: {
-    pt: "A equipa Portugal365 vai rever os dados da tua atividade para o concelho selecionado e entrar em contacto em breve.",
-    en: "The Portugal365 team will review your activity details for the selected municipality and get in touch shortly.",
+    pt: "Os dados foram gravados na base de dados com estado pendente. A equipa Portugal365 vai rever o teu registo em breve — se preferires acelerar, podes também enviar confirmação por WhatsApp ou Email.",
+    en: "Your details have been saved to our database with pending status. The Portugal365 team will review your listing shortly — if you'd like to speed things up, you can also send confirmation via WhatsApp or Email.",
   },
   bizSubmitAnother: { pt: "Submeter outra atividade", en: "Submit another activity" },
 } as const;

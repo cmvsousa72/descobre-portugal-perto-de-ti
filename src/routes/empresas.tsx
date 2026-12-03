@@ -1,7 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Mail, MessageCircle, ShieldCheck, Sparkles, TrendingUp } from "lucide-react";
+import {
+  CheckCircle2,
+  Loader2,
+  Mail,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteHeader } from "@/components/SiteHeader";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +24,16 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, DISTRICTS, type CategoryId, type DistrictId } from "@/data/places";
+import {
+  getPlanById,
+  submitEmpresa,
+  validateEmpresaForm,
+  type EmpresaFormValues,
+  type EmpresaInsert,
+} from "@/lib/empresas";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
+import { supabase } from "@/lib/supabase";
 
 const ADMIN_EMAIL = "geral@portugal365.pt";
 const ADMIN_WHATSAPP = "351910000000";
@@ -42,21 +60,8 @@ export const Route = createFileRoute("/empresas")({
   component: ForBusinessesPage,
 });
 
-interface FormValues {
-  requestType: "listing" | "featured";
-  name: string;
-  district: DistrictId;
-  municipality: string;
-  category: CategoryId;
-  priceFrom: string;
-  whatsapp: string;
-  email: string;
-  website: string;
-  description: string;
-}
-
-const INITIAL_FORM: FormValues = {
-  requestType: "listing",
+const INITIAL_FORM: EmpresaFormValues = {
+  plan: "profissional",
   name: "",
   district: "porto",
   municipality: "Porto",
@@ -70,11 +75,13 @@ const INITIAL_FORM: FormValues = {
 
 function ForBusinessesPage() {
   const { lang, t } = useLanguage();
-  const [form, setForm] = useState<FormValues>(INITIAL_FORM);
+  const [form, setForm] = useState<EmpresaFormValues>(INITIAL_FORM);
   const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [savedRecord, setSavedRecord] = useState<EmpresaInsert | null>(null);
 
   const municipalities = getMunicipalitiesForDistrict(form.district);
+  const selectedPlan = getPlanById(form.plan);
 
   const handleDistrictChange = (nextDistrict: DistrictId) => {
     const nextList = getMunicipalitiesForDistrict(nextDistrict);
@@ -85,86 +92,68 @@ function ForBusinessesPage() {
     }));
   };
 
-  const buildSummaryMessage = () => {
-    const typeLabel =
-      form.requestType === "featured" ? "Destaque no Concelho" : "Registo de Operador";
+  const buildSummaryMessage = (record: EmpresaInsert) => {
+    const planInfo = getPlanById(record.plano);
+    const planSummary = `${planInfo.name.pt} (${planInfo.priceLabel.pt}${planInfo.priceEuro > 0 ? planInfo.billingPeriod.pt : " - Gratuito"})`;
     return [
-      `Novo pedido Portugal365 (${typeLabel})`,
-      `Negócio: ${form.name}`,
-      `Região / Concelho: ${form.district.toUpperCase()} - ${form.municipality}`,
-      `Categoria: ${form.category}`,
-      `Preço inicial: ${form.priceFrom}€`,
-      `WhatsApp/Tel: ${form.whatsapp}`,
-      `Email: ${form.email}`,
-      form.website ? `Website: ${form.website}` : null,
-      `Descrição: ${form.description}`,
+      `Novo pedido Portugal365 — ${planSummary}`,
+      `Negócio: ${record.nome}`,
+      `Slug: ${record.slug}`,
+      `Região / Concelho: ${record.distrito.toUpperCase()} - ${record.concelho}`,
+      `Categoria: ${record.categoria}`,
+      `Preço inicial: ${record.preco_inicial}€`,
+      `WhatsApp/Tel: ${record.whatsapp}`,
+      `Email: ${record.email}`,
+      record.website ? `Website: ${record.website}` : null,
+      `Descrição: ${record.descricao}`,
     ]
       .filter(Boolean)
       .join("\n");
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const trimmedName = form.name.trim();
-    const trimmedWhatsapp = form.whatsapp.trim();
-    const trimmedEmail = form.email.trim();
-    const trimmedDesc = form.description.trim();
-    const trimmedWebsite = form.website.trim();
-    const parsedPrice = Number(form.priceFrom);
-
-    if (!trimmedName || !trimmedWhatsapp || !trimmedEmail || !trimmedDesc) {
-      setError(
-        lang === "pt"
-          ? "Preenche todos os campos obrigatórios antes de enviar."
-          : "Please fill in all required fields before submitting.",
-      );
-      return;
-    }
-
-    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0 || parsedPrice > 10000) {
-      setError(
-        lang === "pt"
-          ? "Indica um preço inicial válido em euros (superior a 0)."
-          : "Please enter a valid starting price in euros (greater than 0).",
-      );
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError(
-        lang === "pt"
-          ? "Indica um endereço de email válido."
-          : "Please enter a valid email address.",
-      );
-      return;
-    }
-
-    if (trimmedWebsite && !/^https?:\/\/.+/i.test(trimmedWebsite)) {
-      setError(
-        lang === "pt"
-          ? "O website deve começar por https:// ou http://."
-          : "Website URL must start with https:// or http://.",
-      );
+    const validationError = validateEmpresaForm(form, lang);
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
     setError(null);
-    setSubmitted(true);
+    setSubmitting(true);
+    const result = await submitEmpresa(supabase, form);
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setError(
+        result.reason === "not_configured"
+          ? lang === "pt"
+            ? "Ligação ao Supabase ainda não configurada (define VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY para gravar os pedidos)."
+            : "Supabase connection is not configured yet (set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to save submissions)."
+          : lang === "pt"
+            ? `Não foi possível gravar o registo na base de dados: ${result.message}`
+            : `Could not save your registration to the database: ${result.message}`,
+      );
+      return;
+    }
+
+    setSavedRecord(result.data);
   };
 
-  const whatsappShareUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    buildSummaryMessage(),
-  )}`;
-  const mailtoShareUrl = `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-    `Portugal365 — Pedido de Adesão: ${form.name} (${form.municipality})`,
-  )}&body=${encodeURIComponent(buildSummaryMessage())}`;
+  const summaryText = savedRecord ? buildSummaryMessage(savedRecord) : "";
+  const whatsappShareUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(summaryText)}`;
+  const mailtoShareUrl = savedRecord
+    ? `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
+        `Portugal365 — Pedido de Adesão: ${savedRecord.nome} (${savedRecord.concelho})`,
+      )}&body=${encodeURIComponent(summaryText)}`
+    : `mailto:${ADMIN_EMAIL}`;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/empresas" />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-        <div className="space-y-3">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="max-w-3xl space-y-3">
           <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
             {t(UI_COPY.bizEyebrow)}
           </p>
@@ -212,8 +201,8 @@ function ForBusinessesPage() {
           </div>
         </div>
 
-        {submitted ? (
-          <div className="mt-8 rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
+        {savedRecord ? (
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
             <div className="flex items-start gap-3">
               <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" aria-hidden="true" />
               <div className="space-y-3">
@@ -224,7 +213,16 @@ function ForBusinessesPage() {
                   {t(UI_COPY.bizSuccessBody)}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
-                  {form.name} • {form.municipality} ({form.priceFrom}€)
+                  {savedRecord.nome} • {savedRecord.concelho} • {t(getPlanById(savedRecord.plano).name)}{" "}
+                  ({t(getPlanById(savedRecord.plano).priceLabel)}
+                  {getPlanById(savedRecord.plano).priceEuro > 0
+                    ? t(getPlanById(savedRecord.plano).billingPeriod)
+                    : ""}
+                  ) • {savedRecord.preco_inicial}€
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {lang === "pt" ? "Referência:" : "Reference:"}{" "}
+                  <span className="font-mono text-foreground">{savedRecord.slug}</span>
                 </p>
 
                 <div className="flex flex-wrap gap-2.5 pt-2">
@@ -249,7 +247,8 @@ function ForBusinessesPage() {
                     size="sm"
                     onClick={() => {
                       setForm(INITIAL_FORM);
-                      setSubmitted(false);
+                      setSavedRecord(null);
+                      setError(null);
                     }}
                   >
                     {t(UI_COPY.bizSubmitAnother)}
@@ -262,42 +261,33 @@ function ForBusinessesPage() {
             </div>
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="mt-8 space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8"
-          >
-            <div className="space-y-2">
-              <Label>{t(UI_COPY.bizRequestType)}</Label>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {(
-                  [
-                    { id: "listing", label: UI_COPY.bizOptionListing },
-                    { id: "featured", label: UI_COPY.bizOptionFeatured },
-                  ] as const
-                ).map((option) => {
-                  const active = form.requestType === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setForm((prev) => ({ ...prev, requestType: option.id }))}
-                      className={`flex h-12 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? "border-primary bg-accent text-accent-foreground"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {option.id === "featured" ? (
-                        <Sparkles className="h-4 w-4 text-paid" aria-hidden="true" />
-                      ) : null}
-                      {t(option.label)}
-                    </button>
-                  );
-                })}
+          <>
+            <BusinessPlanSelector
+              selectedPlan={form.plan}
+              onSelectPlan={(plan) => setForm((prev) => ({ ...prev, plan }))}
+            />
+
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="mx-auto mt-8 max-w-3xl space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3">
+                <span className="text-xs font-medium text-muted-foreground">
+                  {lang === "pt" ? "Plano selecionado" : "Selected plan"}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground">
+                    {t(selectedPlan.name)}
+                  </span>
+                  <Badge variant="secondary">
+                    {t(selectedPlan.priceLabel)}
+                    {selectedPlan.priceEuro > 0
+                      ? t(selectedPlan.billingPeriod)
+                      : ` · ${t(selectedPlan.billingPeriod)}`}
+                  </Badge>
+                </div>
               </div>
-            </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="biz-name">{t(UI_COPY.bizNameLabel)} *</Label>
@@ -378,7 +368,7 @@ function ForBusinessesPage() {
                 <Input
                   id="biz-price"
                   type="number"
-                  min="1"
+                  min="0"
                   step="1"
                   value={form.priceFrom}
                   onChange={(e) => setForm((prev) => ({ ...prev, priceFrom: e.target.value }))}
@@ -448,10 +438,23 @@ function ForBusinessesPage() {
               </p>
             ) : null}
 
-            <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-base font-semibold">
-              {t(UI_COPY.bizSubmit)}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={submitting}
+              className="h-12 w-full rounded-xl text-base font-semibold"
+            >
+              {submitting ? (
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  {t(UI_COPY.bizSubmitting)}
+                </span>
+              ) : (
+                t(UI_COPY.bizSubmit)
+              )}
             </Button>
           </form>
+          </>
         )}
       </main>
     </div>

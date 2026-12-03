@@ -1,0 +1,204 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { CategoryId, DistrictId } from "@/data/place-types";
+import type { BilingualText, Language } from "@/lib/i18n";
+
+export type EmpresaPlanId = "base" | "profissional" | "destaque";
+
+export interface BusinessPlan {
+  id: EmpresaPlanId;
+  name: BilingualText;
+  priceEuro: number;
+  priceLabel: BilingualText;
+  billingPeriod: BilingualText;
+  badge?: BilingualText;
+  maxPhotos: number;
+  features: readonly BilingualText[];
+}
+
+export const BUSINESS_PLANS: readonly BusinessPlan[] = [
+  {
+    id: "base",
+    name: { pt: "Plano Base", en: "Base Plan" },
+    priceEuro: 0,
+    priceLabel: { pt: "0€", en: "€0" },
+    billingPeriod: { pt: "Gratuito", en: "Free" },
+    maxPhotos: 1,
+    features: [
+      { pt: "Presença no diretório", en: "Presence in the directory" },
+      { pt: "Morada e telefone", en: "Address and phone number" },
+      { pt: "1 foto incluída", en: "1 photo included" },
+    ],
+  },
+  {
+    id: "profissional",
+    name: { pt: "Plano Profissional", en: "Professional Plan" },
+    priceEuro: 39,
+    priceLabel: { pt: "39€", en: "€39" },
+    billingPeriod: { pt: "/ano", en: "/year" },
+    badge: { pt: "Mais popular", en: "Most popular" },
+    maxPhotos: 6,
+    features: [
+      { pt: "Tudo do Plano Base", en: "Everything in Base Plan" },
+      { pt: "Botão WhatsApp direto", en: "Direct WhatsApp button" },
+      { pt: "Website, redes sociais e horário", en: "Website, social media & schedule" },
+      { pt: "Até 6 fotos", en: "Up to 6 photos" },
+      { pt: "Prioridade nas listas", en: "Priority placement in lists" },
+    ],
+  },
+  {
+    id: "destaque",
+    name: { pt: "Plano Destaque Turismo", en: "Tourism Spotlight Plan" },
+    priceEuro: 79,
+    priceLabel: { pt: "79€", en: "€79" },
+    billingPeriod: { pt: "/ano", en: "/year" },
+    badge: { pt: "Recomendado Portugal365", en: "Portugal365 Recommended" },
+    maxPhotos: 15,
+    features: [
+      { pt: "Tudo do Plano Profissional", en: "Everything in Professional Plan" },
+      { pt: "1.º lugar na categoria/concelho", en: "#1 spot in category/municipality" },
+      { pt: "Até 15 fotos", en: "Up to 15 photos" },
+      { pt: 'Selo "Recomendado Portugal365"', en: '"Recommended Portugal365" badge' },
+      { pt: "Destaque na página inicial", en: "Homepage spotlight" },
+    ],
+  },
+];
+
+export interface EmpresaFormValues {
+  plan: EmpresaPlanId;
+  name: string;
+  district: DistrictId;
+  municipality: string;
+  category: CategoryId;
+  priceFrom: string;
+  whatsapp: string;
+  email: string;
+  website: string;
+  description: string;
+}
+
+export interface EmpresaInsert {
+  nome: string;
+  slug: string;
+  distrito: DistrictId;
+  concelho: string;
+  categoria: CategoryId;
+  preco_inicial: number;
+  whatsapp: string;
+  email: string;
+  website: string | null;
+  descricao: string;
+  plano: EmpresaPlanId;
+  origem: "organica";
+  estado: "pendente";
+}
+
+export type SubmitEmpresaResult =
+  | { ok: true; data: EmpresaInsert }
+  | { ok: false; reason: "not_configured" | "insert_failed"; message: string };
+
+export function getPlanById(planId: EmpresaPlanId): BusinessPlan {
+  const match = BUSINESS_PLANS.find((plan) => plan.id === planId);
+  return match ?? BUSINESS_PLANS[0]!;
+}
+
+export function generateEmpresaSlug(name: string): string {
+  const normalized = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return normalized || "empresa";
+}
+
+export function validateEmpresaForm(form: EmpresaFormValues, lang: Language): string | null {
+  const trimmedName = form.name.trim();
+  const trimmedMunicipality = form.municipality.trim();
+  const trimmedWhatsapp = form.whatsapp.trim();
+  const trimmedEmail = form.email.trim();
+  const trimmedDesc = form.description.trim();
+  const trimmedWebsite = form.website.trim();
+  const trimmedPrice = form.priceFrom.trim();
+  const parsedPrice = Number(trimmedPrice);
+
+  if (!trimmedName || !trimmedMunicipality || !trimmedWhatsapp || !trimmedEmail || !trimmedDesc) {
+    return lang === "pt"
+      ? "Preenche todos os campos obrigatórios antes de enviar."
+      : "Please fill in all required fields before submitting.";
+  }
+
+  if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > 10000) {
+    return lang === "pt"
+      ? "Indica um preço inicial válido em euros (entre 0 e 10000)."
+      : "Please enter a valid starting price in euros (between 0 and 10000).";
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    return lang === "pt"
+      ? "Indica um endereço de email válido."
+      : "Please enter a valid email address.";
+  }
+
+  if (trimmedWebsite && !/^https?:\/\/.+/i.test(trimmedWebsite)) {
+    return lang === "pt"
+      ? "O website deve começar por https:// ou http://."
+      : "Website URL must start with https:// or http://.";
+  }
+
+  return null;
+}
+
+export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?: string): EmpresaInsert {
+  const nome = form.name.trim();
+  const website = form.website.trim();
+  return {
+    nome,
+    slug: slugOverride ?? generateEmpresaSlug(nome),
+    distrito: form.district,
+    concelho: form.municipality.trim(),
+    categoria: form.category,
+    preco_inicial: Number(form.priceFrom.trim()),
+    whatsapp: form.whatsapp.trim(),
+    email: form.email.trim(),
+    website: website ? website : null,
+    descricao: form.description.trim(),
+    plano: form.plan,
+    origem: "organica",
+    estado: "pendente",
+  };
+}
+
+function makeSlugSuffix(): string {
+  return Math.random().toString(36).slice(2, 6);
+}
+
+export async function submitEmpresa(
+  client: SupabaseClient | null,
+  form: EmpresaFormValues,
+): Promise<SubmitEmpresaResult> {
+  if (!client) {
+    return {
+      ok: false,
+      reason: "not_configured",
+      message: "VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not configured",
+    };
+  }
+
+  const payload = buildEmpresaInsertPayload(form);
+  const { error } = await client.from("empresas").insert(payload);
+
+  if (!error) {
+    return { ok: true, data: payload };
+  }
+
+  if (error.code === "23505") {
+    const retryPayload = buildEmpresaInsertPayload(form, `${payload.slug}-${makeSlugSuffix()}`);
+    const retry = await client.from("empresas").insert(retryPayload);
+    if (!retry.error) {
+      return { ok: true, data: retryPayload };
+    }
+    return { ok: false, reason: "insert_failed", message: retry.error.message };
+  }
+
+  return { ok: false, reason: "insert_failed", message: error.message };
+}
