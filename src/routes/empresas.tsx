@@ -101,7 +101,7 @@ function ForBusinessesPage() {
       `Slug: ${record.slug}`,
       `Região / Concelho: ${record.distrito.toUpperCase()} - ${record.concelho}`,
       `Categoria: ${record.categoria}`,
-      `Preço inicial: ${record.preco_inicial}€`,
+      `Preço inicial: ${form.priceFrom}€`,
       `WhatsApp/Tel: ${record.whatsapp}`,
       `Email: ${record.email}`,
       record.website ? `Website: ${record.website}` : null,
@@ -218,7 +218,7 @@ function ForBusinessesPage() {
                   {getPlanById(savedRecord.plano).priceEuro > 0
                     ? t(getPlanById(savedRecord.plano).billingPeriod)
                     : ""}
-                  ) • {savedRecord.preco_inicial}€
+                  ) • {form.priceFrom}€
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {lang === "pt" ? "Referência:" : "Reference:"}{" "}

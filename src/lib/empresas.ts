@@ -79,10 +79,10 @@ export interface EmpresaFormValues {
 export interface EmpresaInsert {
   nome: string;
   slug: string;
+  area: DistrictId;
+  categoria: CategoryId;
   distrito: DistrictId;
   concelho: string;
-  categoria: CategoryId;
-  preco_inicial: number;
   whatsapp: string;
   email: string;
   website: string | null;
@@ -154,10 +154,10 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?
   return {
     nome,
     slug: slugOverride ?? generateEmpresaSlug(nome),
+    area: form.district,
+    categoria: form.category,
     distrito: form.district,
     concelho: form.municipality.trim(),
-    categoria: form.category,
-    preco_inicial: Number(form.priceFrom.trim()),
     whatsapp: form.whatsapp.trim(),
     email: form.email.trim(),
     website: website ? website : null,
@@ -166,6 +166,28 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?
     origem: "organica",
     estado: "pendente",
   };
+}
+
+export function formatSupabaseError(error: {
+  message?: string;
+  code?: string;
+  details?: string | null;
+  hint?: string | null;
+}): string {
+  const parts = [error.message || "Erro desconhecido"];
+  if (error.code) parts.push(`código: ${error.code}`);
+  if (error.details) parts.push(`detalhes: ${error.details}`);
+  if (error.hint) parts.push(`sugestão: ${error.hint}`);
+  return parts.join(" | ");
+}
+
+async function safeInsert(client: SupabaseClient, payload: EmpresaInsert) {
+  try {
+    const { error } = await client.from("empresas").insert(payload);
+    return error;
+  } catch (err) {
+    return { message: err instanceof Error ? err.message : String(err), code: "network" };
+  }
 }
 
 function makeSlugSuffix(): string {
@@ -185,7 +207,7 @@ export async function submitEmpresa(
   }
 
   const payload = buildEmpresaInsertPayload(form);
-  const { error } = await client.from("empresas").insert(payload);
+  const error = await safeInsert(client, payload);
 
   if (!error) {
     return { ok: true, data: payload };
@@ -193,12 +215,12 @@ export async function submitEmpresa(
 
   if (error.code === "23505") {
     const retryPayload = buildEmpresaInsertPayload(form, `${payload.slug}-${makeSlugSuffix()}`);
-    const retry = await client.from("empresas").insert(retryPayload);
-    if (!retry.error) {
+    const retryError = await safeInsert(client, retryPayload);
+    if (!retryError) {
       return { ok: true, data: retryPayload };
     }
-    return { ok: false, reason: "insert_failed", message: retry.error.message };
+    return { ok: false, reason: "insert_failed", message: formatSupabaseError(retryError) };
   }
 
-  return { ok: false, reason: "insert_failed", message: error.message };
+  return { ok: false, reason: "insert_failed", message: formatSupabaseError(error) };
 }

@@ -44,10 +44,10 @@ describe("Business plans and empresas submission rules", () => {
     expect(payload).toEqual({
       nome: "Passeio às Grutas & Falésias do Algarve!",
       slug: "passeio-as-grutas-falesias-do-algarve",
+      area: "algarve",
+      categoria: "tours",
       distrito: "algarve",
       concelho: "Lagos",
-      categoria: "tours",
-      preco_inicial: 35,
       whatsapp: "+351 912 345 678",
       email: "reservas@grutas.pt",
       website: "https://grutas.pt",
