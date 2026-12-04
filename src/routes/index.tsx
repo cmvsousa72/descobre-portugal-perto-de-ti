@@ -113,7 +113,6 @@ function HomePage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
 
-      {/* Expressive full-bleed hero */}
       <section className="relative flex min-h-[340px] items-end overflow-hidden sm:min-h-[420px]">
         <img
           src={heroPortugal}
@@ -136,9 +135,7 @@ function HomePage() {
 
       <FilterBar filters={filters} onChange={setFilters} />
 
-      {/* Listing & Interactive Map */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
-        {/* Quick filters at top of listing */}
         <div
           role="region"
           aria-label={t(UI_COPY.quickFiltersAria)}
@@ -236,3 +233,4 @@ function HomePage() {
             <button
               type="button"
               aria-pressed={filters.district === "all"}
+              onClick={() => setFilters((prev) => ({ ...prev, district: "all" }))}
