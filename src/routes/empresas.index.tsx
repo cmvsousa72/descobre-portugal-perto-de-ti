@@ -256,3 +256,4 @@ function ForBusinessesPage() {
                     : `O perfil "${savedRecord.nome}" (${savedRecord.concelho}) ficou registado no Plano Base gratuito e aguarda validação pela nossa equipa.`}
                 </p>
 
+
