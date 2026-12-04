@@ -25,7 +25,6 @@ interface EmpresaRecord {
   id: string;
   nome: string;
   slug: string;
-  area: "turismo" | "comercio_local";
   categoria: string;
   distrito: string;
   concelho: string;
@@ -34,15 +33,11 @@ interface EmpresaRecord {
   longitude: number | null;
   telefone: string | null;
   whatsapp: string | null;
-  email: string | null;
   website: string | null;
   instagram: string | null;
-  facebook: string | null;
   horario: string | null;
-  etiquetas: string[] | null;
   foto_capa: string | null;
   galeria: string[] | null;
-  origem: string | null;
   plano: "base" | "profissional" | "destaque" | "fundador";
   estado: string;
   data_expiracao: string | null;
@@ -54,10 +49,7 @@ const DEFAULT_COVER =
 
 export const Route = createFileRoute("/empresas/$slug")({
   loader: async ({ params }) => {
-    if (!supabase) {
-      throw notFound();
-    }
-
+    if (!supabase) throw notFound();
     const { data, error } = await supabase
       .from("empresas")
       .select("*")
@@ -65,33 +57,19 @@ export const Route = createFileRoute("/empresas/$slug")({
       .eq("estado", "ativo")
       .maybeSingle();
 
-    if (error || !data) {
-      throw notFound();
-    }
-
+    if (error || !data) throw notFound();
     const empresa = data as EmpresaRecord;
-
     if (empresa.data_expiracao && new Date(empresa.data_expiracao) < new Date()) {
       throw notFound();
     }
-
     return { empresa };
   },
   head: ({ loaderData }) => {
     const emp = loaderData?.empresa;
-    const title = emp
-      ? `${emp.nome} (${emp.concelho}) — Portugal365`
-      : "Empresa não encontrada — Portugal365";
-    const description =
-      emp?.descricao ||
-      `Contacto direto e informações de ${emp?.nome ?? "negócio local"} no Portugal365 — 0% de comissões.`;
     return {
       meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:image", content: emp?.foto_capa || DEFAULT_COVER },
+        { title: emp ? `${emp.nome} (${emp.concelho}) — Portugal365` : "Portugal365" },
+        { name: "description", content: emp?.descricao || "Contacto direto — 0% comissões." },
       ],
     };
   },
@@ -100,27 +78,17 @@ export const Route = createFileRoute("/empresas/$slug")({
 });
 
 function EmpresaNotFound() {
-  const { lang } = useLanguage();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/empresas" />
       <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-        <h1 className="font-display text-3xl font-bold text-foreground">
-          {lang === "pt" ? "Empresa não encontrada" : "Business not found"}
-        </h1>
+        <h1 className="font-display text-3xl font-bold">Empresa não encontrada</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {lang === "pt"
-            ? "Esta página pode ainda estar a aguardar aprovação ou já não se encontra ativa."
-            : "This page may still be awaiting approval or is no longer active."}
+          Esta página pode ainda estar a aguardar aprovação ou já não se encontra ativa.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Button asChild className="rounded-full px-6">
-            <Link to="/">{lang === "pt" ? "Voltar ao Guia" : "Back to Guide"}</Link>
-          </Button>
-          <Button asChild variant="outline" className="rounded-full px-6">
-            <Link to="/empresas">{lang === "pt" ? "Registar Empresa" : "Register Business"}</Link>
-          </Button>
-        </div>
+        <Button asChild className="mt-6 rounded-full px-6">
+          <Link to="/">Voltar ao Guia</Link>
+        </Button>
       </main>
     </div>
   );
@@ -128,14 +96,13 @@ function EmpresaNotFound() {
 
 function EmpresaDetailPage() {
   const { empresa } = Route.useLoaderData();
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
 
-  const isProOrHigher =
+  const isPro =
     empresa.plano === "profissional" ||
     empresa.plano === "destaque" ||
     empresa.plano === "fundador";
-  const isDestaque = empresa.plano === "destaque";
-  const maxPhotos = empresa.plano === "destaque" ? 15 : isProOrHigher ? 6 : 1;
+  const maxPhotos = empresa.plano === "destaque" ? 15 : isPro ? 6 : 1;
 
   const allPhotos = [
     empresa.foto_capa || DEFAULT_COVER,
@@ -147,76 +114,46 @@ function EmpresaDetailPage() {
   const districtName = t(getDistrictLabel(empresa.distrito as DistrictId));
   const categoryName = t(getCategoryLabel(empresa.categoria as CategoryId));
 
-  const cleanWhatsapp = (empresa.whatsapp || empresa.telefone || "").replace(/\D/g, "");
-  const whatsappWithPrefix =
-    cleanWhatsapp.length === 9 ? `351${cleanWhatsapp}` : cleanWhatsapp;
-
-  const whatsappMessage =
-    lang === "pt"
-      ? `Olá! Encontrei "${empresa.nome}" no Portugal365 e gostaria de obter mais informações.`
-      : `Hi! I found "${empresa.nome}" on Portugal365 and would like more information.`;
-
-  const whatsappUrl =
-    isProOrHigher && whatsappWithPrefix
-      ? `https://wa.me{whatsappWithPrefix}?text=${encodeURIComponent(whatsappMessage)}`
-      : "";
-
+  const rawWa = (empresa.whatsapp || empresa.telefone || "").replace(/\D/g, "");
+  const waNum = rawWa.length === 9 ? `351${rawWa}` : rawWa;
+  const waMsg = `Olá! Encontrei "${empresa.nome}" no Portugal365 e gostaria de mais informações.`;
+  const whatsappUrl = isPro && waNum ? `https://wa.me{waNum}?text=${encodeURIComponent(waMsg)}` : "";
   const phoneNumber = empresa.telefone || empresa.whatsapp || "";
-  const googleMapsUrl =
+
+  const mapsQuery =
     empresa.latitude && empresa.longitude
-      ? `https://google.com{empresa.latitude},${empresa.longitude}`
-      : `https://google.com{encodeURIComponent(
-          `${empresa.nome} ${empresa.morada || ""} ${empresa.concelho}`,
-        )}`;
+      ? `${empresa.latitude},${empresa.longitude}`
+      : encodeURIComponent(`${empresa.nome} ${empresa.morada || ""} ${empresa.concelho}`);
+  const googleMapsUrl = `https://google.com{mapsQuery}`;
 
   const handleShare = async () => {
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: empresa.nome, url: shareUrl });
-        return;
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-        toast.success(lang === "pt" ? "Ligação copiada!" : "Link copied!");
-      }
-    } catch {
-      // Cancelled
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Ligação copiada!");
     }
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/empresas" />
-
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {lang === "pt" ? "Voltar ao Guia" : "Back to Guide"}
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <ArrowLeft className="h-4 w-4" />
+          Voltar ao Guia
         </Link>
 
         <article className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-muted">
-            <img
-              src={allPhotos[0]}
-              alt={empresa.nome}
-              className="h-full w-full object-cover"
-            />
+            <img src={allPhotos[0]} alt={empresa.nome} className="h-full w-full object-cover" />
             <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-free/30 bg-card/95 px-3 py-1 text-xs font-bold text-free shadow-sm">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {lang === "pt" ? "Contacto Direto • 0% Comissões" : "Direct Contact • 0% Fees"}
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Contacto Direto • 0% Comissões
               </span>
-
-              {isDestaque ? (
-                <Badge
-                  variant="featured"
-                  className="gap-1 rounded-full px-3 py-1 text-xs font-bold uppercase"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {empresa.plano === "destaque" ? (
+                <Badge variant="featured" className="gap-1 rounded-full px-3 py-1 text-xs font-bold uppercase">
+                  <Sparkles className="h-3.5 w-3.5" />
                   Recomendado Portugal365
                 </Badge>
               ) : null}
@@ -228,13 +165,9 @@ function EmpresaDetailPage() {
               <p className="text-xs font-semibold tracking-wide text-primary uppercase">
                 {districtName} • {empresa.concelho} · {categoryName}
               </p>
-              <h1 className="font-display text-3xl leading-tight font-bold text-foreground sm:text-4xl">
-                {empresa.nome}
-              </h1>
+              <h1 className="font-display text-3xl font-bold sm:text-4xl">{empresa.nome}</h1>
               {empresa.descricao ? (
-                <p className="text-sm leading-relaxed text-foreground/85 sm:text-base">
-                  {empresa.descricao}
-                </p>
+                <p className="text-sm leading-relaxed text-foreground/85 sm:text-base">{empresa.descricao}</p>
               ) : null}
             </header>
 
@@ -243,22 +176,17 @@ function EmpresaDetailPage() {
                 <div className="flex items-start gap-2.5">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">
-                      {lang === "pt" ? "Morada" : "Address"}
-                    </p>
-                    <p className="text-sm font-medium text-foreground">{empresa.morada}</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase">Morada</p>
+                    <p className="text-sm font-medium">{empresa.morada}</p>
                   </div>
                 </div>
               ) : null}
-
-              {isProOrHigher && empresa.horario ? (
+              {isPro && empresa.horario ? (
                 <div className="flex items-start gap-2.5">
                   <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">
-                      {lang === "pt" ? "Horário" : "Hours"}
-                    </p>
-                    <p className="text-sm font-medium text-foreground">{empresa.horario}</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase">Horário</p>
+                    <p className="text-sm font-medium">{empresa.horario}</p>
                   </div>
                 </div>
               ) : null}
@@ -267,4 +195,49 @@ function EmpresaDetailPage() {
             <div className="flex flex-wrap gap-3">
               {whatsappUrl ? (
                 <Button asChild className="gap-2 rounded-full bg-free px-5 text-white hover:bg-free/90">
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle className="h-4 w-4" />
+                    WhatsApp Direto
+                  </a>
+                </Button>
+              ) : null}
+              {phoneNumber ? (
+                <Button asChild variant="outline" className="gap-2 rounded-full px-5">
+                  <a href={`tel:${phoneNumber}`}>
+                    <Phone className="h-4 w-4" />
+                    {phoneNumber}
+                  </a>
+                </Button>
+              ) : null}
+              {isPro && empresa.website ? (
+                <Button asChild variant="outline" className="gap-2 rounded-full px-5">
+                  <a href={empresa.website} target="_blank" rel="noopener noreferrer">
+                    <Globe className="h-4 w-4" />
+                    Website
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </Button>
+              ) : null}
+              {isPro && empresa.instagram ? (
+                <Button asChild variant="outline" className="gap-2 rounded-full px-5">
+                  <a href={empresa.instagram.startsWith("http") ? empresa.instagram : `https://instagram.com{empresa.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer">
+                    <Instagram className="h-4 w-4" />
+                    Instagram
+                  </a>
+                </Button>
+              ) : null}
+              <Button asChild variant="secondary" className="gap-2 rounded-full px-5">
+                <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
+                  <Navigation className="h-4 w-4" />
+                  Google Maps
+                </a>
+              </Button>
+              <Button type="button" variant="ghost" onClick={handleShare} className="gap-2 rounded-full px-4">
+                <Share2 className="h-4 w-4" />
+                Partilhar
+              </Button>
+            </div>
 
+            {allPhotos.length > 1 ? (
+              <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
+                {allPhotos.slice(1).map((photoUrl, idx) => (
