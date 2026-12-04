@@ -99,7 +99,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       priceFrom: 0,
       featured: row.plano === "destaque",
       happeningSoon: true,
-      openDays:,
+      openDays: [0, 1, 2, 3, 4, 5, 6],
       tags: [],
       schedule: { pt: scheduleText, en: scheduleText },
       description: {
