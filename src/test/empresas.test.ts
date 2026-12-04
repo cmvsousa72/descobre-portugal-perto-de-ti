@@ -4,13 +4,16 @@ import {
   BUSINESS_PLANS,
   buildEmpresaInsertPayload,
   generateEmpresaSlug,
+  getDefaultAreaForCategory,
   submitEmpresa,
   validateEmpresaForm,
+  type EmpresaAreaId,
   type EmpresaFormValues,
 } from "@/lib/empresas";
 
 const VALID_FORM: EmpresaFormValues = {
   plan: "destaque",
+  area: "turismo",
   name: "Passeio às Grutas & Falésias do Algarve!",
   district: "algarve",
   municipality: "Lagos",
@@ -44,7 +47,7 @@ describe("Business plans and empresas submission rules", () => {
     expect(payload).toEqual({
       nome: "Passeio às Grutas & Falésias do Algarve!",
       slug: "passeio-as-grutas-falesias-do-algarve",
-      area: "algarve",
+      area: "turismo",
       categoria: "tours",
       distrito: "algarve",
       concelho: "Lagos",
@@ -66,6 +69,27 @@ describe("Business plans and empresas submission rules", () => {
     expect(validateEmpresaForm({ ...VALID_FORM, priceFrom: "abc" }, "pt")).not.toBeNull();
     expect(validateEmpresaForm({ ...VALID_FORM, email: "invalido" }, "pt")).not.toBeNull();
     expect(validateEmpresaForm({ ...VALID_FORM, website: "grutas.pt" }, "pt")).not.toBeNull();
+  });
+
+  it("keeps area limited to turismo or comercio_local and defaults it from the category", () => {
+    expect(getDefaultAreaForCategory("tours")).toBe("turismo");
+    expect(getDefaultAreaForCategory("gastronomy")).toBe("turismo");
+    expect(getDefaultAreaForCategory("gardens")).toBe("turismo");
+    expect(getDefaultAreaForCategory("markets")).toBe("comercio_local");
+
+    const commercePayload = buildEmpresaInsertPayload({ ...VALID_FORM, area: "comercio_local" });
+    expect(commercePayload.area).toBe("comercio_local");
+    expect(commercePayload.distrito).toBe("algarve");
+
+    const tourismPayload = buildEmpresaInsertPayload(VALID_FORM);
+    expect(tourismPayload.area).toBe("turismo");
+  });
+
+  it("rejects an area that is neither turismo nor comercio_local", () => {
+    expect(
+      validateEmpresaForm({ ...VALID_FORM, area: "lisboa" as unknown as EmpresaAreaId }, "pt"),
+    ).not.toBeNull();
+    expect(validateEmpresaForm({ ...VALID_FORM, area: "comercio_local" }, "pt")).toBeNull();
   });
 
   it("inserts into the 'empresas' table and retries with a unique slug on 23505 conflict", async () => {

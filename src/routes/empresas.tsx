@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  Check,
   CheckCircle2,
   Loader2,
   Mail,
@@ -25,6 +26,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, DISTRICTS, type CategoryId, type DistrictId } from "@/data/places";
 import {
+  EMPRESA_AREAS,
+  getDefaultAreaForCategory,
   getPlanById,
   submitEmpresa,
   validateEmpresaForm,
@@ -62,6 +65,7 @@ export const Route = createFileRoute("/empresas")({
 
 const INITIAL_FORM: EmpresaFormValues = {
   plan: "profissional",
+  area: "turismo",
   name: "",
   district: "porto",
   municipality: "Porto",
@@ -100,6 +104,7 @@ function ForBusinessesPage() {
       `Negócio: ${record.nome}`,
       `Slug: ${record.slug}`,
       `Região / Concelho: ${record.distrito.toUpperCase()} - ${record.concelho}`,
+      `${lang === "pt" ? "Área" : "Area"}: ${record.area}`,
       `Categoria: ${record.categoria}`,
       `Preço inicial: ${form.priceFrom}€`,
       `WhatsApp/Tel: ${record.whatsapp}`,
@@ -341,14 +346,67 @@ function ForBusinessesPage() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <span className="text-sm font-medium text-foreground">
+                {t(UI_COPY.bizAreaLabel)} *
+              </span>
+              <div
+                role="radiogroup"
+                aria-label={t(UI_COPY.bizAreaLabel)}
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              >
+                {EMPRESA_AREAS.map((areaOption) => {
+                  const isSelected = form.area === areaOption.id;
+                  return (
+                    <button
+                      key={areaOption.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => setForm((prev) => ({ ...prev, area: areaOption.id }))}
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                        isSelected
+                          ? "border-primary bg-accent/45 ring-2 ring-primary/25"
+                          : "border-border bg-card hover:border-primary/45"
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          isSelected ? "border-primary bg-primary" : "border-border bg-background"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {isSelected ? (
+                          <Check className="h-3 w-3 text-primary-foreground" />
+                        ) : null}
+                      </span>
+                      <span className="space-y-0.5">
+                        <span className="block text-sm font-semibold text-foreground">
+                          {t(areaOption.label)}
+                        </span>
+                        <span className="block text-xs leading-snug text-muted-foreground">
+                          {t(areaOption.hint)}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="biz-category">{t(UI_COPY.bizCategoryLabel)} *</Label>
                 <Select
                   value={form.category}
-                  onValueChange={(value) =>
-                    setForm((prev) => ({ ...prev, category: value as CategoryId }))
-                  }
+                  onValueChange={(value) => {
+                    const nextCategory = value as CategoryId;
+                    setForm((prev) => ({
+                      ...prev,
+                      category: nextCategory,
+                      area: getDefaultAreaForCategory(nextCategory),
+                    }));
+                  }}
                 >
                   <SelectTrigger id="biz-category" className="h-11 rounded-xl">
                     <SelectValue />

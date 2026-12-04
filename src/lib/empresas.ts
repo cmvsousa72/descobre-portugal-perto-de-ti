@@ -4,6 +4,33 @@ import type { BilingualText, Language } from "@/lib/i18n";
 
 export type EmpresaPlanId = "base" | "profissional" | "destaque";
 
+export type EmpresaAreaId = "turismo" | "comercio_local";
+
+export interface BusinessArea {
+  id: EmpresaAreaId;
+  label: BilingualText;
+  hint: BilingualText;
+}
+
+export const EMPRESA_AREAS: readonly BusinessArea[] = [
+  {
+    id: "turismo",
+    label: { pt: "Turismo", en: "Tourism" },
+    hint: {
+      pt: "Atividades turísticas, alojamento, restauração e tours.",
+      en: "Tourist activities, accommodation, restaurants and tours.",
+    },
+  },
+  {
+    id: "comercio_local",
+    label: { pt: "Comércio Local", en: "Local Commerce" },
+    hint: {
+      pt: "Comércio e serviços locais do concelho.",
+      en: "Local shops and services in your municipality.",
+    },
+  },
+];
+
 export interface BusinessPlan {
   id: EmpresaPlanId;
   name: BilingualText;
@@ -65,6 +92,7 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
 
 export interface EmpresaFormValues {
   plan: EmpresaPlanId;
+  area: EmpresaAreaId;
   name: string;
   district: DistrictId;
   municipality: string;
@@ -79,7 +107,7 @@ export interface EmpresaFormValues {
 export interface EmpresaInsert {
   nome: string;
   slug: string;
-  area: DistrictId;
+  area: EmpresaAreaId;
   categoria: CategoryId;
   distrito: DistrictId;
   concelho: string;
@@ -99,6 +127,14 @@ export type SubmitEmpresaResult =
 export function getPlanById(planId: EmpresaPlanId): BusinessPlan {
   const match = BUSINESS_PLANS.find((plan) => plan.id === planId);
   return match ?? BUSINESS_PLANS[0]!;
+}
+
+export function isEmpresaArea(value: unknown): value is EmpresaAreaId {
+  return value === "turismo" || value === "comercio_local";
+}
+
+export function getDefaultAreaForCategory(category: CategoryId): EmpresaAreaId {
+  return category === "markets" ? "comercio_local" : "turismo";
 }
 
 export function generateEmpresaSlug(name: string): string {
@@ -145,6 +181,12 @@ export function validateEmpresaForm(form: EmpresaFormValues, lang: Language): st
       : "Website URL must start with https:// or http://.";
   }
 
+  if (!isEmpresaArea(form.area)) {
+    return lang === "pt"
+      ? "Escolhe uma área válida: Turismo ou Comércio Local."
+      : "Please choose a valid area: Tourism or Local Commerce.";
+  }
+
   return null;
 }
 
@@ -154,7 +196,7 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?
   return {
     nome,
     slug: slugOverride ?? generateEmpresaSlug(nome),
-    area: form.district,
+    area: form.area,
     categoria: form.category,
     distrito: form.district,
     concelho: form.municipality.trim(),

@@ -195,6 +195,7 @@ export const UI_COPY = {
     pt: "No Portugal365 cobramos 0% de comissões por reserva: os clientes falam diretamente contigo por WhatsApp, telefone ou site. Regista a tua atividade ou pede o selo de Destaque no topo do concelho.",
     en: "On Portugal365 we charge 0% booking commissions: travelers contact you directly via WhatsApp, phone, or website. List your experience or request Featured placement in your municipality.",
   },
+  bizAreaLabel: { pt: "Área de atividade", en: "Business area" },
   bizRequestType: { pt: "Tipo de pedido", en: "Request type" },
   bizOptionListing: {
     pt: "Registar operador / experiência",
