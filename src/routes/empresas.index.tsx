@@ -97,26 +97,6 @@ function ForBusinessesPage() {
     }));
   };
 
-  const buildSummaryMessage = (record: EmpresaInsert) => {
-    const planInfo = getPlanById(record.plano);
-    const planSummary = `${planInfo.name.pt} (${planInfo.priceLabel.pt}${planInfo.priceEuro > 0 ? planInfo.billingPeriod.pt : " - Gratuito"})`;
-    return [
-      `Novo pedido Portugal365 — ${planSummary}`,
-      `Negócio: ${record.nome}`,
-      `Slug: ${record.slug}`,
-      `Região / Concelho: ${record.distrito.toUpperCase()} - ${record.concelho}`,
-      `Área: ${record.area}`,
-      `Categoria: ${record.categoria}`,
-      `Preço inicial: ${form.priceFrom}€`,
-      `WhatsApp/Tel: ${record.whatsapp}`,
-      `Email: ${record.email}`,
-      record.website ? `Website: ${record.website}` : null,
-      `Descrição: ${record.descricao}`,
-    ]
-      .filter(Boolean)
-      .join("\n");
-  };
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const validationError = validateEmpresaForm(form, lang);
@@ -142,65 +122,46 @@ function ForBusinessesPage() {
     setSavedRecord(result.data);
   };
 
-  const getStripeCheckoutUrl = (record: EmpresaInsert): string | null => {
-    const baseUrl =
-      record.plano === "destaque"
+  const stripeCheckoutUrl = (() => {
+    if (!savedRecord) return null;
+    const base =
+      savedRecord.plano === "destaque"
         ? STRIPE_LINKS.destaque
-        : record.plano === "profissional"
+        : savedRecord.plano === "profissional"
           ? STRIPE_LINKS.profissional
           : null;
-
-    if (!baseUrl) return null;
-    const url = new URL(baseUrl);
-    url.searchParams.set("prefilled_email", record.email);
-    url.searchParams.set("client_reference_id", record.slug);
-    return url.toString();
-  };
-
-  const renewalCheckoutUrl = (() => {
-    const url = new URL(STRIPE_LINKS.renovacaoFundador);
-    if (renovar) {
-      url.searchParams.set("client_reference_id", renovar);
-    }
+    if (!base) return null;
+    const url = new URL(base);
+    url.searchParams.set("prefilled_email", savedRecord.email);
+    url.searchParams.set("client_reference_id", savedRecord.slug);
     return url.toString();
   })();
 
-  const summaryText = savedRecord ? buildSummaryMessage(savedRecord) : "";
-  const whatsappShareUrl = `https://wa.me{ADMIN_WHATSAPP}?text=${encodeURIComponent(summaryText)}`;
-  const mailtoShareUrl = savedRecord
-    ? `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-        `Portugal365 — Pedido de Adesão: ${savedRecord.nome} (${savedRecord.concelho})`,
-      )}&body=${encodeURIComponent(summaryText)}`
-    : `mailto:${ADMIN_EMAIL}`;
+  const renewalUrl = (() => {
+    const url = new URL(STRIPE_LINKS.renovacaoFundador);
+    if (renovar) url.searchParams.set("client_reference_id", renovar);
+    return url.toString();
+  })();
 
-  const stripeCheckoutUrl = savedRecord ? getStripeCheckoutUrl(savedRecord) : null;
-
+  const summaryText = savedRecord
+    ? `Pedido Portugal365 (${savedRecord.plano}): ${savedRecord.nome} — ${savedRecord.concelho} (${savedRecord.email})`
+    : "";
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/empresas" />
-
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         {renovar ? (
-          <div className="mb-8 rounded-2xl border border-primary/40 bg-primary/5 p-6 shadow-xs">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <p className="text-xs font-bold tracking-wider text-primary uppercase">
-                  Condição Especial Empresa Fundadora
-                </p>
-                <h2 className="font-display text-2xl font-bold text-foreground">
-                  Renovar perfil ({renovar}) por 29€/ano
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Mantém o teu perfil ativo por mais 12 meses, contacto direto por WhatsApp e 0% de comissões.
-                </p>
-              </div>
-              <Button asChild size="lg" className="shrink-0 gap-2 rounded-full px-6">
-                <a href={renewalCheckoutUrl} target="_blank" rel="noopener noreferrer">
-                  <CreditCard className="h-4 w-4" />
-                  Pagar Renovação (29€/ano)
-                </a>
-              </Button>
+          <div className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-primary/40 bg-primary/5 p-6 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-xs font-bold text-primary uppercase">Condição Especial Fundador</p>
+              <h2 className="font-display text-2xl font-bold">Renovar ({renovar}) por 29€/ano</h2>
             </div>
+            <Button asChild size="lg" className="gap-2 rounded-full px-6">
+              <a href={renewalUrl} target="_blank" rel="noopener noreferrer">
+                <CreditCard className="h-4 w-4" />
+                Pagar Renovação (29€/ano)
+              </a>
+            </Button>
           </div>
         ) : null}
 
@@ -208,52 +169,160 @@ function ForBusinessesPage() {
           <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
             {t(UI_COPY.bizEyebrow)}
           </p>
-          <h1 className="font-display text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-5xl">
-            {t(UI_COPY.bizTitle)}
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {t(UI_COPY.bizSubtitle)}
-          </p>
+          <h1 className="font-display text-3xl font-bold sm:text-5xl">{t(UI_COPY.bizTitle)}</h1>
+          <p className="text-sm text-muted-foreground sm:text-base">{t(UI_COPY.bizSubtitle)}</p>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-border bg-card/60 p-4">
-            <ShieldCheck className="mb-2 h-5 w-5 text-free" aria-hidden="true" />
-            <p className="text-sm font-semibold text-foreground">0% de Comissões</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Contacto e reserva direta no teu WhatsApp ou site.
-            </p>
+            <ShieldCheck className="mb-2 h-5 w-5 text-free" />
+            <p className="text-sm font-semibold">0% de Comissões</p>
           </div>
           <div className="rounded-xl border border-border bg-card/60 p-4">
-            <TrendingUp className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-            <p className="text-sm font-semibold text-foreground">Tráfego Hiperlocal</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Turistas já a pesquisar o que fazer no teu concelho.
-            </p>
+            <TrendingUp className="mb-2 h-5 w-5 text-primary" />
+            <p className="text-sm font-semibold">Tráfego Hiperlocal</p>
           </div>
           <div className="rounded-xl border border-border bg-card/60 p-4">
-            <Sparkles className="mb-2 h-5 w-5 text-paid" aria-hidden="true" />
-            <p className="text-sm font-semibold text-foreground">Destaque no Topo</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Posição prioritária na lista e pin em destaque no mapa.
-            </p>
+            <Sparkles className="mb-2 h-5 w-5 text-paid" />
+            <p className="text-sm font-semibold">Destaque no Topo</p>
           </div>
         </div>
 
         {savedRecord ? (
           <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" />
               <div className="space-y-4">
-                <h2 className="font-display text-2xl font-bold text-foreground">
-                  {stripeCheckoutUrl
-                    ? "Dados registados! Falta apenas concluir o pagamento"
-                    : "Pedido registado com sucesso!"}
+                <h2 className="font-display text-2xl font-bold">
+                  {stripeCheckoutUrl ? "Dados registados! Conclui o pagamento abaixo" : "Pedido registado com sucesso!"}
                 </h2>
-                <p className="text-sm leading-relaxed text-foreground/85">
-                  {stripeCheckoutUrl
-                    ? `O perfil "${savedRecord.nome}" (${savedRecord.concelho}) já está gravado no sistema. Clica no botão abaixo para ativar o ${selectedPlan.name.pt} (${selectedPlan.priceLabel.pt}/ano) via Stripe.`
-                    : `O perfil "${savedRecord.nome}" (${savedRecord.concelho}) ficou registado no Plano Base gratuito e aguarda validação pela nossa equipa.`}
+                <p className="text-sm text-foreground/85">
+                  Negócio <strong>{savedRecord.nome}</strong> ({savedRecord.concelho}) gravado com sucesso.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {stripeCheckoutUrl ? (
+                    <Button asChild size="lg" className="gap-2 rounded-full bg-free px-6 text-white hover:bg-free/90">
+                      <a href={stripeCheckoutUrl} target="_blank" rel="noopener noreferrer">
+                        <CreditCard className="h-4 w-4" />
+                        Concluir Pagamento ({selectedPlan.priceLabel.pt}/ano)
+                      </a>
+                    </Button>
+                  ) : null}
+                  <Button asChild variant="outline" className="gap-2 rounded-full">
+                    <a href={`https://wa.me{ADMIN_WHATSAPP}?text=${encodeURIComponent(summaryText)}`} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="h-4 w-4" />
+                      WhatsApp
+                    </a>
+                  </Button>
+                  <Button asChild variant="ghost" className="gap-2 rounded-full">
+                    <a href={`mailto:${ADMIN_EMAIL}?body=${encodeURIComponent(summaryText)}`}>
+                      <Mail className="h-4 w-4" />
+                      Email
+                    </a>
+                  </Button>
+                </div>
+                <Button asChild variant="link" className="px-0 text-primary">
+                  <Link to="/">Voltar à página inicial</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-10 space-y-8">
+            <BusinessPlanSelector
+              selectedPlan={form.plan}
+              onSelectPlan={(plan) => setForm((prev) => ({ ...prev, plan }))}
+            />
+
+            <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
+              <h2 className="font-display text-2xl font-bold">
+                Dados do Negócio ({selectedPlan.name.pt} — {selectedPlan.priceLabel.pt})
+              </h2>
+
+              {error ? (
+                <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive">{error}</p>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <p className="space-y-2">
+                  <Label htmlFor="biz-name">Nome do negócio *</Label>
+                  <Input id="biz-name" required value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
                 </p>
 
+                <p className="space-y-2">
+                  <Label>Área *</Label>
+                  <Select value={form.area} onValueChange={(v) => setForm((p) => ({ ...p, area: v as EmpresaFormValues["area"] }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {EMPRESA_AREAS.map((a) => (<SelectItem key={a.id} value={a.id}>{t(a.label)}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </p>
 
+                <p className="space-y-2">
+                  <Label>Região *</Label>
+                  <Select value={form.district} onValueChange={(v) => handleDistrictChange(v as DistrictId)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </p>
+
+                <p className="space-y-2">
+                  <Label>Concelho *</Label>
+                  <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {municipalities.map((m) => (<SelectItem key={m} value={m}>{m}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </p>
+
+                <p className="space-y-2">
+                  <Label>Categoria *</Label>
+                  <Select value={form.category} onValueChange={(v) => { const c = v as CategoryId; setForm((p) => ({ ...p, category: c, area: getDefaultAreaForCategory(c) })); }}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map((c) => (<SelectItem key={c.id} value={c.id}>{t(c.label)}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </p>
+
+                <p className="space-y-2">
+                  <Label htmlFor="biz-price">Preço inicial (€) *</Label>
+                  <Input id="biz-price" type="number" min={0} required value={form.priceFrom} onChange={(e) => setForm((p) => ({ ...p, priceFrom: e.target.value }))} />
+                </p>
+
+                <p className="space-y-2">
+                  <Label htmlFor="biz-whatsapp">WhatsApp / Telefone *</Label>
+                  <Input id="biz-whatsapp" required value={form.whatsapp} onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))} />
+                </p>
+
+                <p className="space-y-2">
+                  <Label htmlFor="biz-email">Email *</Label>
+                  <Input id="biz-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
+                </p>
+
+                <p className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="biz-website">Website (opcional — https://...)</Label>
+                  <Input id="biz-website" value={form.website} onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))} />
+                </p>
+
+                <p className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="biz-desc">Descrição e horários *</Label>
+                  <Textarea id="biz-desc" rows={3} required value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+                </p>
+              </div>
+
+              <Button type="submit" size="lg" disabled={submitting} className="rounded-full px-8">
+                {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {selectedPlan.priceEuro > 0 ? `Continuar para Pagamento (${selectedPlan.priceLabel.pt}/ano)` : "Enviar Pedido Gratuito"}
+              </Button>
+            </form>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
