@@ -180,7 +180,6 @@ function ForBusinessesPage() {
       <SiteHeader currentPath="/empresas" />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-        {/* Banner automático quando o fundador clica no e-mail dos 5 meses e meio */}
         {renovar ? (
           <div className="mb-8 rounded-2xl border border-primary/40 bg-primary/5 p-6 shadow-xs">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -254,4 +253,6 @@ function ForBusinessesPage() {
                 <p className="text-sm leading-relaxed text-foreground/85">
                   {stripeCheckoutUrl
                     ? `O perfil "${savedRecord.nome}" (${savedRecord.concelho}) já está gravado no sistema. Clica no botão abaixo para ativar o ${selectedPlan.name.pt} (${selectedPlan.priceLabel.pt}/ano) via Stripe.`
+                    : `O perfil "${savedRecord.nome}" (${savedRecord.concelho}) ficou registado no Plano Base gratuito e aguarda validação pela nossa equipa.`}
+                </p>
 
