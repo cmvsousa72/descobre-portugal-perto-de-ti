@@ -9,7 +9,7 @@ import {
   Trees,
   Waves,
 } from "lucide-react";
-import { Suspense, lazy, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import heroPortugal from "@/assets/hero-portugal.jpg";
 import { FilterBar } from "@/components/FilterBar";
 import { PlaceCard } from "@/components/PlaceCard";
@@ -17,6 +17,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { WeatherTodaySection } from "@/components/WeatherTodaySection";
 import { Button } from "@/components/ui/button";
 import { DISTRICTS, PLACES, type DistrictId, type Place, type QuickTag } from "@/data/places";
+import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
@@ -54,9 +55,21 @@ function HomePage() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [dbEmpresas, setDbEmpresas] = useState<Place[]>([]);
 
+  useEffect(() => {
+    let active = true;
+    void fetchActiveEmpresasAsPlaces().then((items) => {
+      if (active) setDbEmpresas(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allPlaces = useMemo(() => [...dbEmpresas, ...PLACES], [dbEmpresas]);
   const lisbonDate = useMemo(() => getLisbonDateInfo(), []);
-  const visiblePlaces = useMemo(() => filterPlaces(PLACES, filters), [filters]);
+  const visiblePlaces = useMemo(() => filterPlaces(allPlaces, filters), [allPlaces, filters]);
 
   const resultsLabel =
     visiblePlaces.length === 1
@@ -88,6 +101,11 @@ function HomePage() {
   };
 
   const handleSelectPlace = (place: Place) => {
+    if (place.id.startsWith("empresa:")) {
+      const slug = place.id.replace("empresa:", "");
+      void navigate({ to: "/empresas/$slug", params: { slug } });
+      return;
+    }
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
   };
 
@@ -214,153 +232,7 @@ function HomePage() {
             </button>
           </div>
 
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               aria-pressed={filters.district === "all"}
-              onClick={() =>
-                setFilters((prev) => ({ ...prev, district: "all", municipality: "all" }))
-              }
-              className={`h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                filters.district === "all"
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:border-primary/50"
-              }`}
-            >
-              {t(UI_COPY.quickFilterAllRegions)}
-            </button>
-            {DISTRICTS.map((region) => {
-              const active = filters.district === region.id;
-              return (
-                <button
-                  key={region.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    setFilters((prev) => ({
-                      ...prev,
-                      district: region.id as DistrictId,
-                      municipality: "all",
-                    }))
-                  }
-                  className={`h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-foreground hover:border-primary/50"
-                  }`}
-                >
-                  {t(region.label)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Automatic Happening Today / This Weekend + Open-Meteo Weather Widget */}
-        <WeatherTodaySection
-          places={PLACES}
-          selectedDistrict={filters.district}
-          lisbonDate={lisbonDate}
-          onApplyWeatherFilter={handleApplyWeatherFilter}
-          onSeeAllToday={handleSeeAllToday}
-        />
-
-        <div
-          id="explorador"
-          className="mb-6 flex flex-col gap-3 scroll-mt-20 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <h2 className="font-display text-xl font-semibold text-foreground sm:text-2xl">
-            {resultsLabel}
-          </h2>
-
-          <div
-            role="group"
-            aria-label="Modo de visualização"
-            className="grid h-11 w-full grid-cols-2 rounded-xl border border-border bg-sand p-1 sm:w-auto sm:min-w-[290px]"
-          >
-            <button
-              type="button"
-              aria-pressed={viewMode === "list"}
-              onClick={() => setViewMode("list")}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                viewMode === "list"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-              {t(UI_COPY.listView)}
-            </button>
-            <button
-              type="button"
-              aria-pressed={viewMode === "map"}
-              onClick={() => setViewMode("map")}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                viewMode === "map"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <MapIcon className="h-4 w-4" aria-hidden="true" />
-              {t(UI_COPY.mapView)}
-            </button>
-          </div>
-        </div>
-
-        {visiblePlaces.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
-            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">
-              {t(UI_COPY.emptyTitle)}
-            </h3>
-            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              {t(UI_COPY.emptySubtitle)}
-            </p>
-            <Button
-              type="button"
-              variant="default"
-              onClick={() => setFilters(DEFAULT_FILTERS)}
-              className="mt-5 h-10 rounded-full px-6"
-            >
-              {t(UI_COPY.clearFilters)}
-            </Button>
-          </div>
-        ) : viewMode === "list" ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-            {visiblePlaces.map((place) => (
-              <PlaceCard
-                key={place.id}
-                place={place}
-                isOpenToday={isPlaceOpenOnDay(place, lisbonDate.dayIndex)}
-              />
-            ))}
-          </div>
-        ) : (
-          <ClientOnly
-            fallback={
-              <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
-                {t(UI_COPY.mapLoading)}
-              </div>
-            }
-          >
-            <Suspense
-              fallback={
-                <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
-                  {t(UI_COPY.mapLoading)}
-                </div>
-              }
-            >
-              <InteractiveMap places={visiblePlaces} onSelectPlace={handleSelectPlace} />
-            </Suspense>
-          </ClientOnly>
-        )}
-      </main>
-
-      <footer className="border-t border-border bg-sand/70 py-6">
-        <div className="mx-auto max-w-6xl px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
-          {t(UI_COPY.footerTagline)}
-        </div>
-      </footer>
-    </div>
-  );
-}
