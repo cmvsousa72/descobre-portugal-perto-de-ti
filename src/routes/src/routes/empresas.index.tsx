@@ -9,7 +9,7 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -43,17 +43,20 @@ const ADMIN_WHATSAPP = "351910000000";
 const STRIPE_LINKS = {
   profissional: "https://stripe.com",
   destaque: "https://stripe.com",
-  renovacao_fundador: "https://stripe.com",
+  renovacaoFundador: "https://stripe.com",
 } as const;
 
 export const Route = createFileRoute("/empresas/")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    renovar: typeof search.renovar === "string" ? search.renovar : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Para Empresas — Portugal365" },
       {
         name: "description",
         content:
-          "Regista a tua atividade turística ou comércio local no Portugal365 — 0% de comissões e contacto direto.",
+          "Regista a tua atividade turística ou pede destaque no teu concelho no Portugal365 — 0% de comissões e contacto direto.",
       },
     ],
   }),
@@ -64,8 +67,8 @@ const INITIAL_FORM: EmpresaFormValues = {
   plan: "profissional",
   area: "turismo",
   name: "",
-  district: "porto",
-  municipality: "Porto",
+  district: "algarve",
+  municipality: "Lagoa",
   category: "tours",
   priceFrom: "",
   whatsapp: "",
@@ -76,20 +79,11 @@ const INITIAL_FORM: EmpresaFormValues = {
 
 function ForBusinessesPage() {
   const { lang, t } = useLanguage();
+  const { renovar } = Route.useSearch();
   const [form, setForm] = useState<EmpresaFormValues>(INITIAL_FORM);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [savedRecord, setSavedRecord] = useState<EmpresaInsert | null>(null);
-  const [renewSlug, setRenewSlug] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const renovar = params.get("renovar");
-    if (renovar) {
-      setRenewSlug(renovar);
-    }
-  }, []);
 
   const municipalities = getMunicipalitiesForDistrict(form.district);
   const selectedPlan = getPlanById(form.plan);
@@ -148,22 +142,30 @@ function ForBusinessesPage() {
     setSavedRecord(result.data);
   };
 
-  const getStripeCheckoutUrl = (record: EmpresaInsert) => {
+  const getStripeCheckoutUrl = (record: EmpresaInsert): string | null => {
     const baseUrl =
       record.plano === "destaque"
         ? STRIPE_LINKS.destaque
         : record.plano === "profissional"
           ? STRIPE_LINKS.profissional
           : null;
+
     if (!baseUrl) return null;
     const url = new URL(baseUrl);
-    if (record.email) url.searchParams.set("prefilled_email", record.email);
+    url.searchParams.set("prefilled_email", record.email);
     url.searchParams.set("client_reference_id", record.slug);
     return url.toString();
   };
 
+  const renewalCheckoutUrl = (() => {
+    const url = new URL(STRIPE_LINKS.renovacaoFundador);
+    if (renovar) {
+      url.searchParams.set("client_reference_id", renovar);
+    }
+    return url.toString();
+  })();
+
   const summaryText = savedRecord ? buildSummaryMessage(savedRecord) : "";
-  const stripeUrl = savedRecord ? getStripeCheckoutUrl(savedRecord) : null;
   const whatsappShareUrl = `https://wa.me{ADMIN_WHATSAPP}?text=${encodeURIComponent(summaryText)}`;
   const mailtoShareUrl = savedRecord
     ? `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
@@ -171,32 +173,32 @@ function ForBusinessesPage() {
       )}&body=${encodeURIComponent(summaryText)}`
     : `mailto:${ADMIN_EMAIL}`;
 
+  const stripeCheckoutUrl = savedRecord ? getStripeCheckoutUrl(savedRecord) : null;
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/empresas" />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-        {/* Banner especial de Renovação Fundadores (29€/ano) vindo do e-mail */}
-        {renewSlug ? (
-          <div className="mb-8 rounded-2xl border-2 border-primary bg-primary/5 p-6 shadow-sm">
-            <p className="text-xs font-bold tracking-wider text-primary uppercase">
-              Condição Especial Empresas Fundadoras
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-foreground">
-              Renovar perfil "{renewSlug}" por apenas 29€/ano
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Mantém a tua página pública ativa por mais 12 meses, com contacto direto por WhatsApp e 0% de comissões.
-            </p>
-            <div className="mt-4">
-              <Button asChild className="gap-2 rounded-full px-6">
-                <a
-                  href={`${STRIPE_LINKS.renovacao_fundador}?client_reference_id=${encodeURIComponent(renewSlug)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+        {/* Banner automático quando o fundador clica no e-mail dos 5 meses e meio */}
+        {renovar ? (
+          <div className="mb-8 rounded-2xl border border-primary/40 bg-primary/5 p-6 shadow-xs">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-bold tracking-wider text-primary uppercase">
+                  Condição Especial Empresa Fundadora
+                </p>
+                <h2 className="font-display text-2xl font-bold text-foreground">
+                  Renovar perfil ({renovar}) por 29€/ano
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Mantém o teu perfil ativo por mais 12 meses, contacto direto por WhatsApp e 0% de comissões.
+                </p>
+              </div>
+              <Button asChild size="lg" className="shrink-0 gap-2 rounded-full px-6">
+                <a href={renewalCheckoutUrl} target="_blank" rel="noopener noreferrer">
                   <CreditCard className="h-4 w-4" />
-                  Pagar Renovação Anual (29€) na Stripe
+                  Pagar Renovação (29€/ano)
                 </a>
               </Button>
             </div>
@@ -227,14 +229,14 @@ function ForBusinessesPage() {
             <TrendingUp className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
             <p className="text-sm font-semibold text-foreground">Tráfego Hiperlocal</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Visitantes já a pesquisar o que fazer no teu concelho.
+              Turistas já a pesquisar o que fazer no teu concelho.
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card/60 p-4">
             <Sparkles className="mb-2 h-5 w-5 text-paid" aria-hidden="true" />
             <p className="text-sm font-semibold text-foreground">Destaque no Topo</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Posição prioritária na lista e selo Recomendado.
+              Posição prioritária na lista e pin em destaque no mapa.
             </p>
           </div>
         </div>
@@ -245,15 +247,11 @@ function ForBusinessesPage() {
               <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" aria-hidden="true" />
               <div className="space-y-4">
                 <h2 className="font-display text-2xl font-bold text-foreground">
-                  Registo gravado com sucesso!
+                  {stripeCheckoutUrl
+                    ? "Dados registados! Falta apenas concluir o pagamento"
+                    : "Pedido registado com sucesso!"}
                 </h2>
                 <p className="text-sm leading-relaxed text-foreground/85">
-                  Os dados de <strong>{savedRecord.nome}</strong> foram guardados no Portugal365.
-                </p>
+                  {stripeCheckoutUrl
+                    ? `O perfil "${savedRecord.nome}" (${savedRecord.concelho}) já está gravado no sistema. Clica no botão abaixo para ativar o ${selectedPlan.name.pt} (${selectedPlan.priceLabel.pt}/ano) via Stripe.`
 
-                {stripeUrl ? (
-                  <div className="rounded-xl border border-primary/25 bg-card p-4">
-                    <p className="text-sm font-semibold text-foreground">
-                      Passo seguinte: Concluir ativação ({selectedPlan.name.pt} — {selectedPlan.priceLabel.pt}/ano)
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
