@@ -14,14 +14,12 @@ import heroPortugal from "@/assets/hero-portugal.jpg";
 import { FilterBar } from "@/components/FilterBar";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteHeader } from "@/components/SiteHeader";
-import { WeatherTodaySection } from "@/components/WeatherTodaySection";
 import { Button } from "@/components/ui/button";
-import { DISTRICTS, PLACES, type DistrictId, type Place, type QuickTag } from "@/data/places";
+import { DISTRICTS, PLACES, type Place, type QuickTag } from "@/data/places";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
-import type { RecommendationMode } from "@/lib/weather";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
@@ -34,17 +32,6 @@ export const Route = createFileRoute("/")({
         content:
           "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
       },
-      {
-        property: "og:title",
-        content: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais",
-      },
-      {
-        property: "og:description",
-        content:
-          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,
@@ -82,22 +69,6 @@ function HomePage() {
       quickTag: prev.quickTag === tag ? null : tag,
       category: tag === "market" ? "all" : prev.category,
     }));
-  };
-
-  const handleApplyWeatherFilter = (district: DistrictId, mode: RecommendationMode) => {
-    setFilters({
-      ...DEFAULT_FILTERS,
-      district,
-      outdoorsOnly: mode === "outdoors",
-      quickTag: mode === "covered-markets" ? "market" : null,
-      happeningSoonOnly: true,
-    });
-    document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const handleSeeAllToday = () => {
-    setFilters((prev) => ({ ...prev, happeningSoonOnly: true }));
-    document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleSelectPlace = (place: Place) => {
@@ -157,7 +128,7 @@ function HomePage() {
                   : "border-free/40 bg-free-soft text-free hover:bg-free/15"
               }`}
             >
-              <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+              <Tag className="h-3.5 w-3.5" />
               {t(UI_COPY.quickFilterFree)}
             </button>
 
@@ -173,7 +144,7 @@ function HomePage() {
                   : "border-border bg-outdoors text-outdoors-foreground hover:border-primary/50"
               }`}
             >
-              <Trees className="h-3.5 w-3.5" aria-hidden="true" />
+              <Trees className="h-3.5 w-3.5" />
               {t(UI_COPY.quickFilterOutdoors)}
             </button>
 
@@ -187,10 +158,7 @@ function HomePage() {
                   : "border-border bg-card text-foreground hover:border-primary/50"
               }`}
             >
-              <Waves
-                className={`h-3.5 w-3.5 ${filters.quickTag === "river-beach" ? "" : "text-primary"}`}
-                aria-hidden="true"
-              />
+              <Waves className="h-3.5 w-3.5" />
               {t(UI_COPY.quickFilterRiverBeaches)}
             </button>
 
@@ -204,10 +172,7 @@ function HomePage() {
                   : "border-border bg-card text-foreground hover:border-primary/50"
               }`}
             >
-              <Binoculars
-                className={`h-3.5 w-3.5 ${filters.quickTag === "viewpoint" ? "" : "text-primary"}`}
-                aria-hidden="true"
-              />
+              <Binoculars className="h-3.5 w-3.5" />
               {t(UI_COPY.quickFilterViewpoints)}
             </button>
 
@@ -221,10 +186,7 @@ function HomePage() {
                   : "border-border bg-card text-foreground hover:border-primary/50"
               }`}
             >
-              <Store
-                className={`h-3.5 w-3.5 ${filters.quickTag === "market" ? "" : "text-primary"}`}
-                aria-hidden="true"
-              />
+              <Store className="h-3.5 w-3.5" />
               {t(UI_COPY.quickFilterMarkets)}
             </button>
           </div>
@@ -234,3 +196,39 @@ function HomePage() {
               type="button"
               aria-pressed={filters.district === "all"}
               onClick={() => setFilters((prev) => ({ ...prev, district: "all" }))}
+              className={`h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                filters.district === "all"
+                  ? "bg-foreground text-background"
+                  : "bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {t(UI_COPY.districtAll)}
+            </button>
+            {DISTRICTS.map((district) => {
+              const active = filters.district === district.id;
+              return (
+                <button
+                  key={district.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilters((prev) => ({ ...prev, district: district.id }))}
+                  className={`h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {t(district.label)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div id="explorador" className="mb-5 flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
+          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
+
+          <div className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
