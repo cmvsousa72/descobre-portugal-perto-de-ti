@@ -18,6 +18,6 @@ describe("App routing", () => {
     expect(detailMatches.at(-1)?.routeId).toBe("/locais/$placeId");
 
     const bizMatches = router.matchRoutes("/empresas");
-    expect(bizMatches.at(-1)?.routeId).toBe("/empresas");
+    expect(bizMatches.at(-1)?.routeId).toBe("/empresas/");
   });
 });

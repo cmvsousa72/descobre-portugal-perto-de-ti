@@ -4,6 +4,15 @@ import type { BilingualText, Language } from "@/lib/i18n";
 
 export type EmpresaPlanId = "base" | "profissional" | "destaque";
 
+/** Values the "empresas.plano" column accepts, per form plan. "gratuito" is confirmed by the table. */
+export const EMPRESA_PLANO_DB_VALUE = {
+  base: "gratuito",
+  profissional: "profissional",
+  destaque: "destaque",
+} as const satisfies Record<EmpresaPlanId, string>;
+
+export type EmpresaPlanoDbValue = (typeof EMPRESA_PLANO_DB_VALUE)[EmpresaPlanId];
+
 export type EmpresaAreaId = "turismo" | "comercio_local";
 
 export interface BusinessArea {
@@ -115,7 +124,7 @@ export interface EmpresaInsert {
   email: string;
   website: string | null;
   descricao: string;
-  plano: EmpresaPlanId;
+  plano: EmpresaPlanoDbValue;
   origem: "organica";
   estado: "pendente";
 }
@@ -204,7 +213,7 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?
     email: form.email.trim(),
     website: website ? website : null,
     descricao: form.description.trim(),
-    plano: form.plan,
+    plano: EMPRESA_PLANO_DB_VALUE[form.plan],
     origem: "organica",
     estado: "pendente",
   };

@@ -202,7 +202,7 @@ function HomePage() {
                   : "bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t(UI_COPY.districtAll)}
+              {t(UI_COPY.quickFilterAllRegions)}
             </button>
             {DISTRICTS.map((district) => {
               const active = filters.district === district.id;
@@ -232,3 +232,85 @@ function HomePage() {
             <button
               type="button"
               onClick={() => setViewMode("list")}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                viewMode === "list"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+              {t(UI_COPY.listView)}
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "map"}
+              onClick={() => setViewMode("map")}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
+                viewMode === "map"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <MapIcon className="h-4 w-4" aria-hidden="true" />
+              {t(UI_COPY.mapView)}
+            </button>
+          </div>
+        </div>
+
+        {visiblePlaces.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">
+              {t(UI_COPY.emptyTitle)}
+            </h3>
+            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+              {t(UI_COPY.emptySubtitle)}
+            </p>
+            <Button
+              type="button"
+              variant="default"
+              onClick={() => setFilters(DEFAULT_FILTERS)}
+              className="mt-5 h-10 rounded-full px-6"
+            >
+              {t(UI_COPY.clearFilters)}
+            </Button>
+          </div>
+        ) : viewMode === "list" ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {visiblePlaces.map((place) => (
+              <PlaceCard
+                key={place.id}
+                place={place}
+                isOpenToday={isPlaceOpenOnDay(place, lisbonDate.dayIndex)}
+              />
+            ))}
+          </div>
+        ) : (
+          <ClientOnly
+            fallback={
+              <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+                {t(UI_COPY.mapLoading)}
+              </div>
+            }
+          >
+            <Suspense
+              fallback={
+                <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+                  {t(UI_COPY.mapLoading)}
+                </div>
+              }
+            >
+              <InteractiveMap places={visiblePlaces} onSelectPlace={handleSelectPlace} />
+            </Suspense>
+          </ClientOnly>
+        )}
+      </main>
+
+      <footer className="border-t border-border bg-sand/70 py-6">
+        <div className="mx-auto max-w-6xl px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
+          {t(UI_COPY.footerTagline)}
+        </div>
+      </footer>
+    </div>
+  );
+}

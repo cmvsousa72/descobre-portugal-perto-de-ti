@@ -61,6 +61,10 @@ describe("Business plans and empresas submission rules", () => {
     });
   });
 
+  it("saves the free Base plan as plano='gratuito'", () => {
+    expect(buildEmpresaInsertPayload({ ...VALID_FORM, plan: "base" }).plano).toBe("gratuito");
+  });
+
   it("validates empty, negative, non-numeric, email and website inputs", () => {
     expect(validateEmpresaForm(VALID_FORM, "pt")).toBeNull();
     expect(validateEmpresaForm({ ...VALID_FORM, priceFrom: "0" }, "pt")).toBeNull();

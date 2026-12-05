@@ -10,7 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as EmpresasRouteImport } from './routes/empresas'
+import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
+import { Route as EmpresasSlugRouteImport } from './routes/empresas.$slug'
 import { Route as LocaisPlaceIdRouteImport } from './routes/locais.$placeId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -18,9 +19,14 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EmpresasRoute = EmpresasRouteImport.update({
-  id: '/empresas',
-  path: '/empresas',
+const EmpresasIndexRoute = EmpresasIndexRouteImport.update({
+  id: '/empresas/',
+  path: '/empresas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmpresasSlugRoute = EmpresasSlugRouteImport.update({
+  id: '/empresas/$slug',
+  path: '/empresas/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocaisPlaceIdRoute = LocaisPlaceIdRouteImport.update({
@@ -31,32 +37,36 @@ const LocaisPlaceIdRoute = LocaisPlaceIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/empresas': typeof EmpresasRoute
+  '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
+  '/empresas/': typeof EmpresasIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/empresas': typeof EmpresasRoute
+  '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
+  '/empresas': typeof EmpresasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/empresas': typeof EmpresasRoute
+  '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
+  '/empresas/': typeof EmpresasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/empresas' | '/locais/$placeId'
+  fullPaths: '/' | '/empresas/$slug' | '/locais/$placeId' | '/empresas/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/empresas' | '/locais/$placeId'
-  id: '__root__' | '/' | '/empresas' | '/locais/$placeId'
+  to: '/' | '/empresas/$slug' | '/locais/$placeId' | '/empresas'
+  id: '__root__' | '/' | '/empresas/$slug' | '/locais/$placeId' | '/empresas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  EmpresasRoute: typeof EmpresasRoute
+  EmpresasSlugRoute: typeof EmpresasSlugRoute
   LocaisPlaceIdRoute: typeof LocaisPlaceIdRoute
+  EmpresasIndexRoute: typeof EmpresasIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -68,11 +78,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/empresas': {
-      id: '/empresas'
+    '/empresas/': {
+      id: '/empresas/'
       path: '/empresas'
-      fullPath: '/empresas'
-      preLoaderRoute: typeof EmpresasRouteImport
+      fullPath: '/empresas/'
+      preLoaderRoute: typeof EmpresasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/empresas/$slug': {
+      id: '/empresas/$slug'
+      path: '/empresas/$slug'
+      fullPath: '/empresas/$slug'
+      preLoaderRoute: typeof EmpresasSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/locais/$placeId': {
@@ -87,8 +104,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  EmpresasRoute: EmpresasRoute,
+  EmpresasSlugRoute: EmpresasSlugRoute,
   LocaisPlaceIdRoute: LocaisPlaceIdRoute,
+  EmpresasIndexRoute: EmpresasIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

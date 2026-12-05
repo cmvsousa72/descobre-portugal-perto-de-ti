@@ -31,7 +31,7 @@ const PLAN_PRIORITY: Record<string, number> = {
 };
 
 const DEFAULT_IMAGE =
-  "https://unsplash.com";
+  "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=1200&q=80";
 
 const DISTRICT_COORDS: Record<DistrictId, { lat: number; lng: number }> = {
   porto: { lat: 41.1579, lng: -8.6291 },
@@ -122,8 +122,8 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       lat: row.latitude ?? fallbackCoords.lat,
       lng: row.longitude ?? fallbackCoords.lng,
       image: row.foto_capa || DEFAULT_IMAGE,
-      whatsapp: isProOrHigher ? (row.whatsapp ?? undefined) : undefined,
-      website: isProOrHigher ? (row.website ?? undefined) : undefined,
+      ...(isProOrHigher && row.whatsapp ? { whatsapp: row.whatsapp } : {}),
+      ...(isProOrHigher && row.website ? { website: row.website } : {}),
     };
   });
 }

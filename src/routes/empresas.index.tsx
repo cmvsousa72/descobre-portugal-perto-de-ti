@@ -47,9 +47,8 @@ const STRIPE_LINKS = {
 } as const;
 
 export const Route = createFileRoute("/empresas/")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    renovar: typeof search.renovar === "string" ? search.renovar : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { renovar?: string } =>
+    typeof search["renovar"] === "string" ? { renovar: search["renovar"] } : {},
   head: () => ({
     meta: [
       { title: "Para Empresas — Portugal365" },

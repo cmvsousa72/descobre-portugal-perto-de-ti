@@ -45,7 +45,7 @@ interface EmpresaRecord {
 }
 
 const DEFAULT_COVER =
-  "https://unsplash.com";
+  "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=1200&q=80";
 
 export const Route = createFileRoute("/empresas/$slug")({
   loader: async ({ params }) => {
@@ -117,14 +117,14 @@ function EmpresaDetailPage() {
   const rawWa = (empresa.whatsapp || empresa.telefone || "").replace(/\D/g, "");
   const waNum = rawWa.length === 9 ? `351${rawWa}` : rawWa;
   const waMsg = `Olá! Encontrei "${empresa.nome}" no Portugal365 e gostaria de mais informações.`;
-  const whatsappUrl = isPro && waNum ? `https://wa.me{waNum}?text=${encodeURIComponent(waMsg)}` : "";
+  const whatsappUrl = isPro && waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}` : "";
   const phoneNumber = empresa.telefone || empresa.whatsapp || "";
 
   const mapsQuery =
     empresa.latitude && empresa.longitude
       ? `${empresa.latitude},${empresa.longitude}`
       : encodeURIComponent(`${empresa.nome} ${empresa.morada || ""} ${empresa.concelho}`);
-  const googleMapsUrl = `https://google.com{mapsQuery}`;
+  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
 
   const handleShare = async () => {
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -220,7 +220,7 @@ function EmpresaDetailPage() {
               ) : null}
               {isPro && empresa.instagram ? (
                 <Button asChild variant="outline" className="gap-2 rounded-full px-5">
-                  <a href={empresa.instagram.startsWith("http") ? empresa.instagram : `https://instagram.com{empresa.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer">
+                  <a href={empresa.instagram.startsWith("http") ? empresa.instagram : `https://instagram.com/${empresa.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer">
                     <Instagram className="h-4 w-4" />
                     Instagram
                   </a>
@@ -241,3 +241,19 @@ function EmpresaDetailPage() {
             {allPhotos.length > 1 ? (
               <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
                 {allPhotos.slice(1).map((photoUrl, idx) => (
+                  <img
+                    key={photoUrl}
+                    src={photoUrl}
+                    alt={`${empresa.nome} — foto ${idx + 2}`}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full rounded-xl object-cover"
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </article>
+      </main>
+    </div>
+  );
+}
