@@ -2,9 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import {
   BUSINESS_PLANS,
+  EMPRESA_PLAN_IDS,
   buildEmpresaInsertPayload,
   generateEmpresaSlug,
   getDefaultAreaForCategory,
+  getEmpresaPlanPriority,
+  hasProfessionalFeatures,
   submitEmpresa,
   validateEmpresaForm,
   type EmpresaAreaId,
@@ -26,9 +29,10 @@ const VALID_FORM: EmpresaFormValues = {
 };
 
 describe("Business plans and empresas submission rules", () => {
-  it("defines the 3 requested plans with exact prices and photo limits", () => {
+  it("uses the exact Supabase plan values with the requested prices and photo limits", () => {
+    expect(EMPRESA_PLAN_IDS).toEqual(["gratuito", "profissional", "destaque"]);
     expect(BUSINESS_PLANS.map((p) => ({ id: p.id, price: p.priceEuro, photos: p.maxPhotos }))).toEqual([
-      { id: "base", price: 0, photos: 1 },
+      { id: "gratuito", price: 0, photos: 1 },
       { id: "profissional", price: 39, photos: 6 },
       { id: "destaque", price: 79, photos: 15 },
     ]);
@@ -61,8 +65,22 @@ describe("Business plans and empresas submission rules", () => {
     });
   });
 
-  it("saves the free Base plan as plano='gratuito'", () => {
-    expect(buildEmpresaInsertPayload({ ...VALID_FORM, plan: "base" }).plano).toBe("gratuito");
+  it.each(["gratuito", "profissional", "destaque"] as const)(
+    "saves the selected plano='%s' without translating it",
+    (plan) => {
+      expect(buildEmpresaInsertPayload({ ...VALID_FORM, plan }).plano).toBe(plan);
+    },
+  );
+
+  it("orders destaque first, profissional second and gratuito last", () => {
+    expect(getEmpresaPlanPriority("destaque")).toBeLessThan(getEmpresaPlanPriority("profissional"));
+    expect(getEmpresaPlanPriority("profissional")).toBeLessThan(getEmpresaPlanPriority("gratuito"));
+  });
+
+  it("enables professional contact features only for profissional and destaque", () => {
+    expect(hasProfessionalFeatures("gratuito")).toBe(false);
+    expect(hasProfessionalFeatures("profissional")).toBe(true);
+    expect(hasProfessionalFeatures("destaque")).toBe(true);
   });
 
   it("validates empty, negative, non-numeric, email and website inputs", () => {

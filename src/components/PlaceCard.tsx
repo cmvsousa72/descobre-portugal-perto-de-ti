@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import {
   Baby,
   CheckCircle2,
@@ -17,6 +18,32 @@ import { UI_COPY, useLanguage } from "@/lib/i18n";
 interface PlaceCardProps {
   place: Place;
   isOpenToday?: boolean;
+}
+
+interface PlaceDetailLinkProps {
+  place: Place;
+  className: string;
+  children: ReactNode;
+}
+
+function PlaceDetailLink({ place, className, children }: PlaceDetailLinkProps) {
+  if (place.id.startsWith("empresa:")) {
+    return (
+      <Link
+        to="/empresas/$slug"
+        params={{ slug: place.id.replace("empresa:", "") }}
+        className={className}
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <Link to="/locais/$placeId" params={{ placeId: place.id }} className={className}>
+      {children}
+    </Link>
+  );
 }
 
 export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
@@ -38,9 +65,8 @@ export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
 
   return (
     <article className="discovery-card group flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
-      <Link
-        to="/locais/$placeId"
-        params={{ placeId: place.id }}
+      <PlaceDetailLink
+        place={place}
         className="flex flex-1 w-full flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
@@ -129,16 +155,15 @@ export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
             <span>{t(place.schedule)}</span>
           </p>
         </div>
-      </Link>
+      </PlaceDetailLink>
 
       <div className="flex items-center justify-between border-t border-border/60 bg-sand/40 px-4 py-2.5 sm:px-5">
-        <Link
-          to="/locais/$placeId"
-          params={{ placeId: place.id }}
+        <PlaceDetailLink
+          place={place}
           className="text-xs font-semibold text-primary hover:underline cursor-pointer"
         >
           {t(UI_COPY.mapOpenDetail)}
-        </Link>
+        </PlaceDetailLink>
         <a
           href={googleMapsUrl}
           target="_blank"

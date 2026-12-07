@@ -1,4 +1,9 @@
 import type { CategoryId, DistrictId, Place } from "@/data/place-types";
+import {
+  getEmpresaPlanPriority,
+  hasProfessionalFeatures,
+  type EmpresaPlanoDbValue,
+} from "@/lib/empresas";
 import { supabase } from "@/lib/supabase";
 
 export interface EmpresaPublicRow {
@@ -17,18 +22,11 @@ export interface EmpresaPublicRow {
   website: string | null;
   horario: string | null;
   foto_capa: string | null;
-  plano: "base" | "profissional" | "destaque" | "fundador";
+  plano: EmpresaPlanoDbValue;
   estado: string;
   data_expiracao: string | null;
   descricao: string | null;
 }
-
-const PLAN_PRIORITY: Record<string, number> = {
-  destaque: 1,
-  profissional: 2,
-  fundador: 3,
-  base: 4,
-};
 
 const DEFAULT_IMAGE =
   "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=1200&q=80";
@@ -66,11 +64,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       if (!row.data_expiracao) return true;
       return new Date(row.data_expiracao) > now;
     })
-    .sort((a, b) => {
-      const pA = PLAN_PRIORITY[a.plano] ?? 99;
-      const pB = PLAN_PRIORITY[b.plano] ?? 99;
-      return pA - pB;
-    });
+    .sort((a, b) => getEmpresaPlanPriority(a.plano) - getEmpresaPlanPriority(b.plano));
 
   return validRows.map((row): Place => {
     const district: DistrictId = VALID_DISTRICTS.includes(row.distrito as DistrictId)
@@ -82,8 +76,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       : "tours";
 
     const fallbackCoords = DISTRICT_COORDS[district];
-    const isProOrHigher =
-      row.plano === "destaque" || row.plano === "profissional" || row.plano === "fundador";
+    const isProOrHigher = hasProfessionalFeatures(row.plano);
 
     const scheduleText =
       row.horario?.trim() || "Contacto direto • 0% comissões";

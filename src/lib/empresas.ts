@@ -2,16 +2,29 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CategoryId, DistrictId } from "@/data/place-types";
 import type { BilingualText, Language } from "@/lib/i18n";
 
-export type EmpresaPlanId = "base" | "profissional" | "destaque";
+export const EMPRESA_PLAN_IDS = ["gratuito", "profissional", "destaque"] as const;
 
-/** Values the "empresas.plano" column accepts, per form plan. "gratuito" is confirmed by the table. */
-export const EMPRESA_PLANO_DB_VALUE = {
-  base: "gratuito",
-  profissional: "profissional",
-  destaque: "destaque",
-} as const satisfies Record<EmpresaPlanId, string>;
+/** Single source of truth for the values accepted by empresas.plano. */
+export type EmpresaPlanId = (typeof EMPRESA_PLAN_IDS)[number];
+export type EmpresaPlanoDbValue = EmpresaPlanId;
 
-export type EmpresaPlanoDbValue = (typeof EMPRESA_PLANO_DB_VALUE)[EmpresaPlanId];
+const EMPRESA_PLAN_PRIORITY: Record<EmpresaPlanId, number> = {
+  destaque: 1,
+  profissional: 2,
+  gratuito: 3,
+};
+
+export function isEmpresaPlan(value: unknown): value is EmpresaPlanId {
+  return typeof value === "string" && EMPRESA_PLAN_IDS.includes(value as EmpresaPlanId);
+}
+
+export function getEmpresaPlanPriority(plan: string): number {
+  return isEmpresaPlan(plan) ? EMPRESA_PLAN_PRIORITY[plan] : 99;
+}
+
+export function hasProfessionalFeatures(plan: string): boolean {
+  return plan === "profissional" || plan === "destaque";
+}
 
 export type EmpresaAreaId = "turismo" | "comercio_local";
 
@@ -53,7 +66,7 @@ export interface BusinessPlan {
 
 export const BUSINESS_PLANS: readonly BusinessPlan[] = [
   {
-    id: "base",
+    id: "gratuito",
     name: { pt: "Plano Base", en: "Base Plan" },
     priceEuro: 0,
     priceLabel: { pt: "0€", en: "€0" },
@@ -213,7 +226,7 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?
     email: form.email.trim(),
     website: website ? website : null,
     descricao: form.description.trim(),
-    plano: EMPRESA_PLANO_DB_VALUE[form.plan],
+    plano: form.plan,
     origem: "organica",
     estado: "pendente",
   };

@@ -18,6 +18,11 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getCategoryLabel, getDistrictLabel, type CategoryId, type DistrictId } from "@/data/places";
+import {
+  getPlanById,
+  hasProfessionalFeatures,
+  type EmpresaPlanoDbValue,
+} from "@/lib/empresas";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
@@ -38,7 +43,7 @@ interface EmpresaRecord {
   horario: string | null;
   foto_capa: string | null;
   galeria: string[] | null;
-  plano: "base" | "profissional" | "destaque" | "fundador";
+  plano: EmpresaPlanoDbValue;
   estado: string;
   data_expiracao: string | null;
   descricao: string | null;
@@ -98,11 +103,8 @@ function EmpresaDetailPage() {
   const { empresa } = Route.useLoaderData();
   const { t } = useLanguage();
 
-  const isPro =
-    empresa.plano === "profissional" ||
-    empresa.plano === "destaque" ||
-    empresa.plano === "fundador";
-  const maxPhotos = empresa.plano === "destaque" ? 15 : isPro ? 6 : 1;
+  const isPro = hasProfessionalFeatures(empresa.plano);
+  const maxPhotos = getPlanById(empresa.plano).maxPhotos;
 
   const allPhotos = [
     empresa.foto_capa || DEFAULT_COVER,
