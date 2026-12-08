@@ -1,6 +1,6 @@
 import {
   DISTRICTS,
-  type DayOfWeek,
+  getFilterCategory,
   type Place,
   type PlaceCategoryId,
   type PlaceDistrictId,
@@ -11,11 +11,6 @@ import {
   getNationalDistrictForMunicipality,
   NATIONAL_DISTRICTS,
 } from "@/data/distritos";
-import {
-  getLisbonDateInfo,
-  isPlaceOpenOnDay,
-  isPlaceOpenThisWeekend,
-} from "@/lib/lisbon-time";
 
 export interface PlaceFilterState {
   district: PlaceDistrictId | "all";
@@ -24,7 +19,6 @@ export interface PlaceFilterState {
   outdoorsOnly: boolean;
   quickTag: QuickTag | null;
   category: PlaceCategoryId | "all";
-  happeningSoonOnly: boolean;
 }
 
 export const DEFAULT_FILTERS: PlaceFilterState = {
@@ -34,7 +28,6 @@ export const DEFAULT_FILTERS: PlaceFilterState = {
   outdoorsOnly: false,
   quickTag: null,
   category: "all",
-  happeningSoonOnly: false,
 };
 
 export function getMunicipalitiesForDistrict(district: PlaceDistrictId | "all"): string[] {
@@ -84,10 +77,7 @@ function matchesDistrict(place: Place, selectedDistrict: PlaceDistrictId): boole
 export function filterPlaces(
   places: readonly Place[],
   filters: PlaceFilterState,
-  now?: Date,
 ): Place[] {
-  const todayIndex: DayOfWeek = getLisbonDateInfo(now).dayIndex;
-
   const matching = places.filter((place) => {
     if (filters.district !== "all" && !matchesDistrict(place, filters.district)) return false;
     if (filters.municipality !== "all" && place.municipality !== filters.municipality) return false;
@@ -102,11 +92,11 @@ export function filterPlaces(
         return false;
       }
     }
-    if (filters.category !== "all" && place.category !== filters.category) return false;
-    if (filters.happeningSoonOnly) {
-      const openToday = isPlaceOpenOnDay(place, todayIndex);
-      const openWeekend = isPlaceOpenThisWeekend(place);
-      if (!openToday && !openWeekend) return false;
+    if (
+      filters.category !== "all" &&
+      getFilterCategory(place.category) !== getFilterCategory(filters.category)
+    ) {
+      return false;
     }
     return true;
   });

@@ -175,10 +175,10 @@ export const RECURSO_CATEGORIES: ReadonlyArray<{
   id: RecursoCategoryId;
   label: BilingualText;
 }> = [
-  { id: "passadicos", label: { pt: "Passadiços", en: "Boardwalks" } },
+  { id: "passadicos", label: { pt: "Passadiços & Trilhos", en: "Boardwalks & Trails" } },
   { id: "museus", label: { pt: "Museus", en: "Museums" } },
-  { id: "jardins", label: { pt: "Jardins Públicos", en: "Public Gardens" } },
-  { id: "mercados_feiras", label: { pt: "Mercados e Feiras", en: "Markets & Fairs" } },
+  { id: "jardins", label: { pt: "Jardins & Natureza", en: "Gardens & Nature" } },
+  { id: "mercados_feiras", label: { pt: "Feiras & Mercados", en: "Fairs & Markets" } },
 ];
 
 export function getNationalDistrictForMunicipality(

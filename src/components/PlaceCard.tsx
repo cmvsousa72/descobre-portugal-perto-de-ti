@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
   Baby,
-  CheckCircle2,
   Clock,
   ExternalLink,
   Footprints,
@@ -19,7 +18,6 @@ import { formatRecursoPrice } from "@/lib/recursos-turisticos";
 
 interface PlaceCardProps {
   place: Place;
-  isOpenToday?: boolean;
 }
 
 interface PlaceDetailLinkProps {
@@ -48,7 +46,7 @@ function PlaceDetailLink({ place, className, children }: PlaceDetailLinkProps) {
   );
 }
 
-export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
+export function PlaceCard({ place }: PlaceCardProps) {
   const { lang, t } = useLanguage();
   const districtName = t(getDistrictLabel(place.district));
   const difficultyText = t(getDifficultyLabel(place.difficulty));
@@ -114,14 +112,6 @@ export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
               </Badge>
             ) : null}
           </div>
-          {isOpenToday ? (
-            <div className="absolute bottom-3 left-3">
-              <span className="inline-flex items-center gap-1 rounded-full border border-free/30 bg-card/95 px-2.5 py-1 text-[11px] font-bold text-free shadow-sm backdrop-blur-xs">
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                {t(UI_COPY.badgeOpenToday)}
-              </span>
-            </div>
-          ) : null}
         </div>
 
         <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">

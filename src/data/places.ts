@@ -100,6 +100,24 @@ export const EXPLORER_CATEGORIES: ReadonlyArray<{
   label: BilingualText;
 }> = [...CATEGORIES, ...RECURSO_CATEGORIES];
 
+/**
+ * Inventory categories that share one filter with an editorial category, so the filter bar
+ * shows a single "Jardins & Natureza" and a single "Feiras & Mercados".
+ */
+const MERGED_FILTER_CATEGORY: Partial<Record<PlaceCategoryId, PlaceCategoryId>> = {
+  jardins: "gardens",
+  mercados_feiras: "markets",
+};
+
+/** The filter a category belongs to (itself, unless it is merged into another one). */
+export function getFilterCategory(categoryId: PlaceCategoryId): PlaceCategoryId {
+  return MERGED_FILTER_CATEGORY[categoryId] ?? categoryId;
+}
+
+/** Categories offered as filters: one entry per filter, without merged duplicates. */
+export const FILTER_CATEGORIES: ReadonlyArray<{ id: PlaceCategoryId; label: BilingualText }> =
+  EXPLORER_CATEGORIES.filter((category) => getFilterCategory(category.id) === category.id);
+
 export const DIFFICULTY_LABELS: Record<DifficultyLevel, BilingualText> = {
   easy: { pt: "Fácil", en: "Easy" },
   moderate: { pt: "Moderado", en: "Moderate" },

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,9 +36,10 @@ import {
 } from "@/lib/empresas";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { supabase } from "@/lib/supabase";
 
-const ADMIN_EMAIL = "geral@portugal365.pt";
+const ADMIN_EMAIL = CONTACT_EMAIL;
 const ADMIN_WHATSAPP = "351910000000";
 
 const STRIPE_LINKS = {
@@ -212,7 +214,7 @@ function ForBusinessesPage() {
                     </Button>
                   ) : null}
                   <Button asChild variant="outline" className="gap-2 rounded-full">
-                    <a href={`https://wa.me{ADMIN_WHATSAPP}?text=${encodeURIComponent(summaryText)}`} target="_blank" rel="noopener noreferrer">
+                    <a href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(summaryText)}`} target="_blank" rel="noopener noreferrer">
                       <MessageCircle className="h-4 w-4" />
                       WhatsApp
                     </a>
@@ -326,6 +328,7 @@ function ForBusinessesPage() {
           </div>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

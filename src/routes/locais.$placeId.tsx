@@ -4,7 +4,6 @@ import {
   Baby,
   Backpack,
   CalendarDays,
-  CheckCircle2,
   Clock,
   Compass,
   ExternalLink,
@@ -21,6 +20,7 @@ import {
   Trees,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ import {
   getPlaceById,
 } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { formatOpenDays, getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
+import { formatOpenDays } from "@/lib/lisbon-time";
 import { RecursoFacts } from "@/components/RecursoFacts";
 import { fetchRecursoTuristicoBySlug, formatRecursoPrice } from "@/lib/recursos-turisticos";
 
@@ -97,8 +97,6 @@ function PlaceDetailPage() {
   const { place } = Route.useLoaderData();
   const { lang, t } = useLanguage();
 
-  const lisbonDate = getLisbonDateInfo();
-  const openToday = isPlaceOpenOnDay(place, lisbonDate.dayIndex);
   const title = t(place.name);
   const districtName = t(getDistrictLabel(place.district));
   const categoryName = t(getCategoryLabel(place.category));
@@ -185,12 +183,6 @@ function PlaceDetailPage() {
                     {t(UI_COPY.badgeOutdoors)}
                   </Badge>
                 ) : null}
-                {openToday ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-free/30 bg-card/95 px-3 py-1 text-xs font-bold text-free shadow-sm">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t(UI_COPY.badgeOpenToday)}
-                  </span>
-                ) : null}
               </div>
               {place.featured ? (
                 <Badge
@@ -218,7 +210,8 @@ function PlaceDetailPage() {
               </p>
             </header>
 
-            {/* Key JSON metrics: Duration, Difficulty, Distance */}
+            {/* Key metrics (inventory resources list these in their own facts block) */}
+            {place.inventory ? null : (
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-sand/55 p-3.5 text-center sm:p-4">
               <div>
                 <p className="flex items-center justify-center gap-1 text-[10px] font-semibold text-muted-foreground uppercase sm:text-[11px]">
@@ -248,6 +241,7 @@ function PlaceDetailPage() {
                 </p>
               </div>
             </div>
+            )}
 
             {/* Pet-Friendly & Family-Friendly indicators */}
             <div className="flex flex-wrap gap-2">
@@ -439,11 +433,7 @@ function PlaceDetailPage() {
         </article>
       </main>
 
-      <footer className="border-t border-border bg-sand/70 py-6">
-        <div className="mx-auto max-w-6xl px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
-          {t(UI_COPY.footerTagline)}
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

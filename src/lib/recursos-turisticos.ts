@@ -261,7 +261,7 @@ export function formatRecursoDays(days: number[] | null, lang: Lang): string | n
 
 export type RecursoFactKey =
   | "morada" | "horarios" | "preco" | "periodicidade" | "dias" | "extensao" | "duracao"
-  | "dificuldade" | "acessibilidade" | "estacionamento" | "contactos" | "website" | "fonte";
+  | "dificuldade" | "acessibilidade" | "estacionamento" | "estado" | "contactos" | "website" | "fonte";
 
 export interface RecursoFact {
   key: RecursoFactKey;
@@ -281,6 +281,7 @@ const FACT_LABELS: Record<RecursoFactKey, Record<Lang, string>> = {
   dificuldade: { pt: "Dificuldade", en: "Difficulty" },
   acessibilidade: { pt: "Acessibilidade", en: "Accessibility" },
   estacionamento: { pt: "Estacionamento", en: "Parking" },
+  estado: { pt: "Estado de funcionamento", en: "Operating status" },
   contactos: { pt: "Contactos", en: "Contacts" },
   website: { pt: "Website", en: "Website" },
   fonte: { pt: "Fonte oficial", en: "Official source" },
@@ -319,6 +320,7 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
   add("dificuldade", row.dificuldade);
   add("acessibilidade", row.acessibilidade);
   add("estacionamento", row.estacionamento);
+  add("estado", getRecursoEstadoLabel(row.estado_funcionamento, lang));
   add("contactos", row.contactos);
   add("website", row.website, true);
   add("fonte", row.fonte_oficial, true);

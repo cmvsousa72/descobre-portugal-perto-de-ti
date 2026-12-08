@@ -37,3 +37,6 @@ use the editor.
 - Connect external Supabase via `src/lib/supabase.ts` reading `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (with SSR-safe null guard when unset), and keep plan definitions, slug generation, validation, and insert logic in `src/lib/empresas.ts` so routes and Vitest share them.
 - Keep national administrative lists in `src/data/distritos.ts` and national inventory access in `src/lib/recursos-turisticos.ts`; preserve legacy regional IDs through compatibility mapping rather than rewriting existing place or business records.
 - Fetch national inventory rows with stable paginated queries and retain raw rows on adapted places; numeric visit minutes and coordinates must survive adaptation for future itinerary planning.
+- Merge duplicate filter categories through `getFilterCategory`/`FILTER_CATEGORIES` in `src/data/places.ts` and keep database category IDs unchanged, so labels and filters change without touching Supabase rows.
+- Read the contact address from `src/lib/contact.ts` and render the shared `src/components/SiteFooter.tsx` on every page, so the official email lives in one place.
+- Resolve the Supabase URL through `resolveSupabaseUrl` in `src/lib/supabase.ts`; a misconfigured env value must fall back to the project URL instead of breaking every request.

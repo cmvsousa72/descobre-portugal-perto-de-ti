@@ -107,15 +107,12 @@ describe("Portugal365 filtering and sorting rules", () => {
     expect(silves.map((p) => p.id)).toContain("feira-de-silves");
   });
 
-  it("supports all 5 top quick filters: Free, Outdoors, River Beaches, Viewpoints, Markets & Fairs", () => {
-    const riverBeaches = filterPlaces(PLACES, {
-      ...DEFAULT_FILTERS,
-      quickTag: "river-beach",
-    });
-    expect(riverBeaches.length).toBeGreaterThanOrEqual(5);
-    expect(riverBeaches.map((p) => p.id)).toContain("passadicos-do-alamal");
-    expect(riverBeaches.map((p) => p.id)).toContain("praia-fluvial-lomba-gondomar");
-    expect(riverBeaches.map((p) => p.id)).toContain("praia-fluvial-pego-fundo-alcoutim");
+  it("merges river beaches into the single Jardins & Natureza category and keeps the other quick filters", () => {
+    const nature = filterPlaces(PLACES, { ...DEFAULT_FILTERS, category: "gardens" });
+    expect(nature.map((p) => p.id)).toContain("passadicos-do-alamal");
+    expect(nature.map((p) => p.id)).toContain("praia-fluvial-lomba-gondomar");
+    expect(nature.map((p) => p.id)).toContain("praia-fluvial-pego-fundo-alcoutim");
+    expect(PLACES.filter((p) => p.tags.includes("river-beach")).every((p) => nature.includes(p))).toBe(true);
 
     const viewpoints = filterPlaces(PLACES, {
       ...DEFAULT_FILTERS,
@@ -135,7 +132,7 @@ describe("Portugal365 filtering and sorting rules", () => {
     expect(markets.map((p) => p.id)).toContain("mercado-municipal-evora");
   });
 
-  it("syncs Happening Today / This Weekend with Europe/Lisbon timezone and openDays (0=Sun..6=Sat)", () => {
+  it("reads openDays against the Europe/Lisbon weekday (0=Sun..6=Sat)", () => {
     // 2026-07-04T23:30:00Z is Saturday in UTC, but Sunday (0) in Europe/Lisbon (WEST, UTC+1)
     const lisbonSunday = getLisbonDateInfo(new Date("2026-07-04T23:30:00Z"));
     expect(lisbonSunday.dayIndex).toBe(0);
@@ -153,15 +150,6 @@ describe("Portugal365 filtering and sorting rules", () => {
     expect(isPlaceOpenOnDay(feiraSilves, 6)).toBe(true);
     expect(isPlaceOpenThisWeekend(feiraSilves)).toBe(true);
     expect(isPlaceOpenTodayOrWeekend(feiraSilves, tuesdayDate)).toBe(true);
-
-    // Synthetic Wednesday-only place is excluded on Tuesday's Today/Weekend filter
-    const wednesdayOnly = { ...feiraSilves, id: "wed-only", openDays: [3] as const };
-    const filtered = filterPlaces(
-      [feiraSilves, wednesdayOnly],
-      { ...DEFAULT_FILTERS, happeningSoonOnly: true },
-      tuesdayDate,
-    );
-    expect(filtered.map((p) => p.id)).toEqual(["feira-de-silves"]);
   });
 
   it("recommends outdoor activities when sunny and covered markets when rainy for all 4 regions", () => {

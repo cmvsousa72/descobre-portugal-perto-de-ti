@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
-import { PLACES } from "@/data/places";
+import { FILTER_CATEGORIES, getCategoryLabel, PLACES } from "@/data/places";
 import { DEFAULT_FILTERS, filterPlaces, getMunicipalitiesForDistrict } from "@/lib/places-filter";
 
 const { from, result } = vi.hoisted(() => ({ from: vi.fn(), result: vi.fn() }));
@@ -163,5 +163,33 @@ describe("National tourism inventory", () => {
     expect(byKey["fonte"]?.href).toBe("https://www.cm-gaia.pt");
     expect(byKey["horarios"]).toBeUndefined();
     expect(byKey["contactos"]).toBeUndefined();
+  });
+
+  it("names the categories Passadiços & Trilhos and Jardins & Natureza, with one filter each", () => {
+    expect(getCategoryLabel("passadicos").pt).toBe("Passadiços & Trilhos");
+    expect(getCategoryLabel("jardins").pt).toBe("Jardins & Natureza");
+    expect(getCategoryLabel("gardens").pt).toBe("Jardins & Natureza");
+    const labels = FILTER_CATEGORIES.map((category) => category.label.pt);
+    expect(labels.filter((label) => label === "Jardins & Natureza")).toHaveLength(1);
+    expect(labels).toContain("Passadiços & Trilhos");
+    expect(labels).not.toContain("Jardins Públicos");
+    expect(labels).not.toContain("Praias Fluviais");
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it("shows public gardens from the inventory under the Jardins & Natureza filter", () => {
+    const garden = mapRecursoTuristicoToPlace({ ...row, categoria: "jardins" });
+    const museum = mapRecursoTuristicoToPlace({ ...row, slug: "museu", categoria: "museus" });
+    expect(filterPlaces([garden, museum], { ...DEFAULT_FILTERS, category: "gardens" })).toEqual([garden]);
+  });
+
+  it("has no Happening Today / This Weekend filter", () => {
+    expect(Object.keys(DEFAULT_FILTERS)).not.toContain("happeningSoonOnly");
+  });
+
+  it("lists the operating status among a resource's details", () => {
+    const facts = getRecursoFacts({ ...row, estado_funcionamento: "condicionado" }, "pt");
+    expect(facts.find((fact) => fact.key === "estado")?.value).toBe("Acesso condicionado");
+    expect(getRecursoFacts({ ...row, estado_funcionamento: "ativo" }, "pt").find((fact) => fact.key === "estado")?.value).toBe("Em funcionamento");
   });
 });

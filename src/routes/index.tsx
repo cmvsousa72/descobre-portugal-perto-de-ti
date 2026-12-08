@@ -7,12 +7,12 @@ import {
   Store,
   Tag,
   Trees,
-  Waves,
 } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import heroPortugal from "@/assets/hero-portugal.jpg";
 import { FilterBar } from "@/components/FilterBar";
 import { PlaceCard } from "@/components/PlaceCard";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { PLACES, type Place, type QuickTag } from "@/data/places";
@@ -20,7 +20,6 @@ import { NATIONAL_DISTRICTS } from "@/data/distritos";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import { fetchRecursosTuristicosAsPlaces } from "@/lib/recursos-turisticos";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
@@ -69,7 +68,6 @@ function HomePage() {
     () => [...dbEmpresas, ...dbRecursos, ...PLACES],
     [dbEmpresas, dbRecursos],
   );
-  const lisbonDate = useMemo(() => getLisbonDateInfo(), []);
   const visiblePlaces = useMemo(() => filterPlaces(allPlaces, filters), [allPlaces, filters]);
 
   const resultsLabel =
@@ -160,20 +158,6 @@ function HomePage() {
             >
               <Trees className="h-3.5 w-3.5" />
               {t(UI_COPY.quickFilterOutdoors)}
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={filters.quickTag === "river-beach"}
-              onClick={() => toggleQuickTag("river-beach")}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                filters.quickTag === "river-beach"
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-border bg-card text-foreground hover:border-primary/50"
-              }`}
-            >
-              <Waves className="h-3.5 w-3.5" />
-              {t(UI_COPY.quickFilterRiverBeaches)}
             </button>
 
             <button
@@ -292,11 +276,7 @@ function HomePage() {
         ) : viewMode === "list" ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {visiblePlaces.map((place) => (
-              <PlaceCard
-                key={place.id}
-                place={place}
-                isOpenToday={isPlaceOpenOnDay(place, lisbonDate.dayIndex)}
-              />
+              <PlaceCard key={place.id} place={place} />
             ))}
           </div>
         ) : (
@@ -320,11 +300,7 @@ function HomePage() {
         )}
       </main>
 
-      <footer className="border-t border-border bg-sand/70 py-6">
-        <div className="mx-auto max-w-6xl px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
-          {t(UI_COPY.footerTagline)}
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

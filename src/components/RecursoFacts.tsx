@@ -1,5 +1,6 @@
 import {
   Accessibility,
+  Activity,
   BadgeCheck,
   CalendarDays,
   Clock,
@@ -35,6 +36,7 @@ const ICONS: Record<RecursoFactKey, LucideIcon> = {
   dificuldade: Compass,
   acessibilidade: Accessibility,
   estacionamento: ParkingCircle,
+  estado: Activity,
   contactos: Phone,
   website: Globe,
   fonte: Landmark,

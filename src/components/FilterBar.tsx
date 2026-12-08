@@ -1,4 +1,4 @@
-import { CalendarClock, MapPin, RotateCcw } from "lucide-react";
+import { MapPin, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  EXPLORER_CATEGORIES,
+  FILTER_CATEGORIES,
   type PlaceCategoryId,
   type PlaceType,
 } from "@/data/places";
@@ -36,8 +36,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
     filters.type !== "all" ||
     filters.outdoorsOnly ||
     filters.quickTag !== null ||
-    filters.category !== "all" ||
-    filters.happeningSoonOnly;
+    filters.category !== "all";
 
   const handleDistrictChange = (value: string) => {
     const nextDistrict = value as NationalDistrictId | "all";
@@ -150,7 +149,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
           </div>
         </div>
 
-        {/* Categories + Happening Today / Weekend quick filter */}
+        {/* Categories */}
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
           <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             <button
@@ -165,7 +164,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
             >
               {t(UI_COPY.all)}
             </button>
-            {EXPLORER_CATEGORIES.map((category) => {
+            {FILTER_CATEGORIES.map((category) => {
               const active = filters.category === category.id;
               return (
                 <button
@@ -186,22 +185,6 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={filters.happeningSoonOnly}
-              onClick={() =>
-                onChange({ ...filters, happeningSoonOnly: !filters.happeningSoonOnly })
-              }
-              className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer sm:text-sm ${
-                filters.happeningSoonOnly
-                  ? "border-free bg-free text-free-foreground shadow-xs"
-                  : "border-free/40 bg-free-soft text-free hover:bg-free/15"
-              }`}
-            >
-              <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t(UI_COPY.happeningSoon)}</span>
-            </button>
-
             {hasActiveFilters ? (
               <Button
                 type="button"

@@ -29,7 +29,7 @@ export type PlaceCategoryId = CategoryId | RecursoCategoryId;
 export type DifficultyLevel = "easy" | "moderate" | "challenging" | "unspecified";
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type PlaceTag = "river-beach" | "viewpoint" | "market" | "covered-market";
-export type QuickTag = "river-beach" | "viewpoint" | "market";
+export type QuickTag = "viewpoint" | "market";
 
 export interface Place {
   id: string;
