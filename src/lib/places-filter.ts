@@ -52,6 +52,11 @@ export function getMunicipalitiesForDistrict(district: PlaceDistrictId | "all"):
 }
 
 function matchesDistrict(place: Place, selectedDistrict: PlaceDistrictId): boolean {
+  const isNationalSelection = NATIONAL_DISTRICTS.some((district) => district.id === selectedDistrict);
+  if (isNationalSelection && !place.inventory && DISTRICTS.some((district) => district.id === place.district)) {
+    const actualDistrict = getNationalDistrictForMunicipality(place.municipality);
+    if (actualDistrict) return actualDistrict === selectedDistrict;
+  }
   if (place.district === selectedDistrict) return true;
 
   // Compatibilidade com os registos editoriais regionais anteriores ao inventário nacional.

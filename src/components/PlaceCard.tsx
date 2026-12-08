@@ -76,12 +76,12 @@ export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
         className="flex flex-1 w-full flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-          <img
+          {place.image ? <img
             src={place.image}
             alt={t(place.name)}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
+          /> : <MapPin className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />}
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge

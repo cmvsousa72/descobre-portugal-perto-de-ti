@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import rawPlacesJson from "@/data/places.json";
 import { getPlaceById, PLACES } from "@/data/places";
+import { getNationalDistrictForMunicipality } from "@/data/distritos";
 import {
   getLisbonDateInfo,
   isPlaceOpenOnDay,
@@ -64,7 +65,11 @@ describe("Portugal365 filtering and sorting rules", () => {
       expect(place.lng).toBeGreaterThan(-10);
       expect(place.lng).toBeLessThan(-6);
       expect(place.image.startsWith("https://images.unsplash.com/")).toBe(true);
-      expect(getMunicipalitiesForDistrict(place.district)).toContain(place.municipality);
+      const administrativeDistrict = getNationalDistrictForMunicipality(place.municipality);
+      expect(administrativeDistrict).toBeDefined();
+      if (administrativeDistrict) {
+        expect(getMunicipalitiesForDistrict(administrativeDistrict)).toContain(place.municipality);
+      }
     }
   });
 

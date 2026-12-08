@@ -1,0 +1,109 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
+import { PLACES } from "@/data/places";
+import { DEFAULT_FILTERS, filterPlaces, getMunicipalitiesForDistrict } from "@/lib/places-filter";
+
+const { from, result } = vi.hoisted(() => ({ from: vi.fn(), result: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ supabase: { from } }));
+
+import {
+  fetchRecursosTuristicos,
+  mapRecursoTuristicoToPlace,
+  RECURSO_TURISTICO_FIELDS,
+  type RecursoTuristicoRow,
+} from "@/lib/recursos-turisticos";
+
+// Unit-test fixture only: never inserted or displayed by the application.
+const row: RecursoTuristicoRow = {
+  id: "fixture", slug: "jardim-do-morro", nome: "Jardim do Morro", categoria: "jardins",
+  distrito: "porto", concelho: "Vila Nova de Gaia", freguesia: null, morada: null,
+  latitude: 41.138, longitude: -8.609, descricao: null, horarios: null,
+  preco_entrada: 0, periodicidade: null, dias_semana: [0, 1, 2, 3, 4, 5, 6],
+  extensao_km: null, duracao_estimada: 60, dificuldade: null, acessibilidade: null,
+  estacionamento: null, contactos: null, website: null, fonte_oficial: null,
+  estado_funcionamento: "pendente_confirmacao", verificado: false, created_at: "2026-12-07T00:00:00Z",
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  const builder = {
+    select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+    range: vi.fn().mockReturnThis(), returns: result,
+  };
+  from.mockReturnValue(builder);
+});
+
+describe("National tourism inventory", () => {
+  it("covers exactly the 18 mainland districts and 278 unique municipalities", () => {
+    expect(NATIONAL_DISTRICTS).toHaveLength(18);
+    const municipalities = NATIONAL_DISTRICTS.flatMap((district) => [...district.municipalities]);
+    expect(municipalities).toHaveLength(278);
+    expect(new Set(municipalities).size).toBe(278);
+    expect(getMunicipalitiesForDistrict("faro")).toHaveLength(16);
+    expect(getMunicipalitiesForDistrict("lisboa")).not.toContain("Setúbal");
+    expect(getMunicipalitiesForDistrict("setubal")).toContain("Setúbal");
+  });
+
+  it("supports each of the four exact inventory categories", () => {
+    expect(RECURSO_CATEGORIES.map((category) => category.id)).toEqual([
+      "passadicos", "museus", "jardins", "mercados_feiras",
+    ]);
+    for (const category of RECURSO_CATEGORIES) {
+      const place = mapRecursoTuristicoToPlace({ ...row, categoria: category.id });
+      expect(filterPlaces([place], { ...DEFAULT_FILTERS, category: category.id })).toEqual([place]);
+    }
+  });
+
+  it("filters a resource by its national district and dynamic municipality", () => {
+    const place = mapRecursoTuristicoToPlace(row);
+    expect(filterPlaces([place], { ...DEFAULT_FILTERS, district: "porto", municipality: "Vila Nova de Gaia" })).toHaveLength(1);
+    expect(filterPlaces([place], { ...DEFAULT_FILTERS, district: "braga" })).toHaveLength(0);
+    expect(filterPlaces([place], { ...DEFAULT_FILTERS, municipality: "Matosinhos" })).toHaveLength(0);
+  });
+
+  it("preserves coordinates, numeric visit minutes and municipality for 4h–5h itineraries", () => {
+    expect(RECURSO_TURISTICO_FIELDS).toEqual(expect.arrayContaining([
+      "latitude", "longitude", "duracao_estimada", "concelho",
+    ]));
+    const place = mapRecursoTuristicoToPlace(row);
+    expect(place.inventory).toMatchObject({ latitude: 41.138, longitude: -8.609, duracao_estimada: 60, concelho: "Vila Nova de Gaia" });
+    expect(place.lat).toBe(41.138);
+    expect(place.lng).toBe(-8.609);
+  });
+
+  it("does not classify an unknown entry price as free", () => {
+    const place = mapRecursoTuristicoToPlace({ ...row, preco_entrada: null });
+    expect(place.type).toBe("unknown");
+    expect(filterPlaces([place], { ...DEFAULT_FILTERS, type: "free" })).toHaveLength(0);
+    expect(place.priceFrom).toBeUndefined();
+  });
+
+  it("keeps legacy free places accessible through canonical districts and preserves featured priority", () => {
+    const resource = mapRecursoTuristicoToPlace(row);
+    const all = filterPlaces([...PLACES, resource], DEFAULT_FILTERS);
+    expect(all).toHaveLength(PLACES.length + 1);
+    expect(all[0]?.featured).toBe(true);
+    const faro = filterPlaces(PLACES, { ...DEFAULT_FILTERS, district: "faro" });
+    expect(faro.length).toBeGreaterThan(0);
+    expect(faro.every((place) => place.district === "algarve")).toBe(true);
+    const portalegre = filterPlaces(PLACES, { ...DEFAULT_FILTERS, district: "portalegre" });
+    expect(portalegre.map((place) => place.id)).toContain("passadicos-do-alamal");
+  });
+
+  it("fetches all pages rather than silently truncating the national inventory", async () => {
+    result.mockResolvedValueOnce({ data: Array.from({ length: 500 }, () => row), error: null });
+    result.mockResolvedValueOnce({ data: [row], error: null });
+    expect(await fetchRecursosTuristicos()).toHaveLength(501);
+    expect(from).toHaveBeenCalledTimes(2);
+    expect(from).toHaveBeenCalledWith("recursos_turisticos");
+    const builder = from.mock.results[0]?.value;
+    expect(builder.range).toHaveBeenNthCalledWith(1, 0, 499);
+    expect(builder.range).toHaveBeenNthCalledWith(2, 500, 999);
+  });
+
+  it("keeps the existing catalogue available before the new table is created", async () => {
+    result.mockResolvedValueOnce({ data: null, error: { code: "PGRST205" } });
+    expect(await fetchRecursosTuristicos()).toEqual([]);
+    expect(filterPlaces(PLACES, DEFAULT_FILTERS)).toHaveLength(PLACES.length);
+  });
+});

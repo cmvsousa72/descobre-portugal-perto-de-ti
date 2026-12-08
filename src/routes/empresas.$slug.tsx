@@ -75,6 +75,12 @@ export const Route = createFileRoute("/empresas/$slug")({
       meta: [
         { title: emp ? `${emp.nome} (${emp.concelho}) — Portugal365` : "Portugal365" },
         { name: "description", content: emp?.descricao || "Contacto direto — 0% comissões." },
+        { property: "og:title", content: emp ? `${emp.nome} (${emp.concelho}) — Portugal365` : "Empresa não encontrada — Portugal365" },
+        { property: "og:description", content: emp?.descricao || "Negócios locais com contacto direto e sem comissões." },
+        { property: "og:type", content: "article" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { property: "og:image", content: emp?.foto_capa || DEFAULT_COVER },
+        { name: "twitter:image", content: emp?.foto_capa || DEFAULT_COVER },
       ],
     };
   },

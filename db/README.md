@@ -1,0 +1,27 @@
+# Inventário turístico nacional
+
+Executar `recursos_turisticos.sql` no SQL Editor do projeto externo, uma vez, para criar a nova tabela. O script executa numa transação, não insere recursos nem altera `public.empresas` ou pagamentos.
+
+- `distrito` usa identificadores sem acentos: `aveiro`, `beja`, `braga`, `braganca`, `castelo_branco`, `coimbra`, `evora`, `faro`, `guarda`, `leiria`, `lisboa`, `portalegre`, `porto`, `santarem`, `setubal`, `viana_do_castelo`, `vila_real`, `viseu`.
+- `categoria`: `passadicos`, `museus`, `jardins`, `mercados_feiras`.
+- `duracao_estimada`: minutos inteiros; latitude, longitude e duração são obrigatórias, sem valores geográficos fictícios por defeito.
+- `dias_semana`: 0=domingo até 6=sábado; `NULL` significa desconhecido.
+- `preco_entrada`: euros; 0 significa gratuito, `NULL` significa desconhecido.
+- Leitura pública com GRANT e RLS; escrita não autorizada a visitantes ou utilizadores comuns.
+
+O feed lê todas as páginas da tabela e preserva os campos originais para futuros roteiros de 4h–5h. Sem a tabela, mantém os locais editoriais existentes. Não existe criação automática de registos ou alteração da tabela ao abrir uma página.
+
+Nomes e descrições provenientes da fonte oficial são preservados, sem traduções inventadas. A interface e os filtros mantêm PT/EN. Como a tabela não inclui fotografias, os recursos usam um símbolo neutro em vez de uma fotografia de outro local.
+
+Após executar o script, confirmar a leitura pública no SQL Editor:
+
+```sql
+BEGIN;
+SET LOCAL ROLE anon;
+SELECT id, slug, latitude, longitude, duracao_estimada, concelho
+FROM public.recursos_turisticos
+LIMIT 5;
+ROLLBACK;
+```
+
+Uma tabela vazia devolve zero linhas, sem erro de permissões. A navegação real de um novo recurso só pode ser verificada depois de existir um recurso real na tabela.

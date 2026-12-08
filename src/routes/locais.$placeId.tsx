@@ -164,7 +164,7 @@ function PlaceDetailPage() {
         <article className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           {/* Hero photo */}
           <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-muted">
-            <img src={place.image} alt={title} className="h-full w-full object-cover" />
+            {place.image ? <img src={place.image} alt={title} className="h-full w-full object-cover" /> : <MapPin className="absolute inset-0 m-auto h-12 w-12 text-muted-foreground" aria-hidden="true" />}
             <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge

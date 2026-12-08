@@ -1,4 +1,5 @@
 import type { BilingualText } from "@/lib/i18n";
+import type { RecursoTuristicoRow } from "@/lib/recursos-turisticos";
 
 export type DistrictId = "porto" | "lisboa" | "algarve" | "alentejo";
 export type NationalDistrictId =
@@ -60,4 +61,5 @@ export interface Place {
   image: string;
   whatsapp?: string;
   website?: string;
+  inventory?: RecursoTuristicoRow;
 }

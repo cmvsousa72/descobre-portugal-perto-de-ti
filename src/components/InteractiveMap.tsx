@@ -109,7 +109,7 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
       const popupEl = document.createElement("div");
       popupEl.innerHTML = `
         <div style="font-family: var(--font-sans);">
-          <img src="${escapeHtml(place.image)}" alt="${escapeHtml(placeName)}" style="width:100%;height:112px;object-fit:cover;display:block;" />
+          ${place.image ? `<img src="${escapeHtml(place.image)}" alt="${escapeHtml(placeName)}" style="width:100%;height:112px;object-fit:cover;display:block;" />` : ""}
           <div style="padding:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
               <span style="background:${badgeBg};color:${badgeFg};font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;">${escapeHtml(badgeText)}</span>

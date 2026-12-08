@@ -34,6 +34,10 @@ export const Route = createFileRoute("/")({
         content:
           "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
       },
+      { property: "og:title", content: "Portugal365 — Inventário Turístico de Portugal" },
+      { property: "og:description", content: "Descobre locais, museus, passadiços, jardins e mercados nos 18 distritos de Portugal Continental." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,

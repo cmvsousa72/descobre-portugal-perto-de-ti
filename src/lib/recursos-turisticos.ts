@@ -39,6 +39,13 @@ export interface RecursoTuristicoRow {
   created_at: string;
 }
 
+export interface RecursosTuristicosTable {
+  Row: RecursoTuristicoRow;
+  Insert: Pick<RecursoTuristicoRow, "slug" | "nome" | "categoria" | "distrito" | "concelho" | "latitude" | "longitude" | "duracao_estimada"> & Partial<RecursoTuristicoRow>;
+  Update: Partial<RecursoTuristicoRow>;
+  Relationships: [];
+}
+
 /** Campos necessários ao inventário e ao futuro agrupamento em roteiros de 4h–5h. */
 export const RECURSO_TURISTICO_FIELDS = [
   "id",
@@ -70,9 +77,6 @@ export const RECURSO_TURISTICO_FIELDS = [
 ] as const;
 
 export const RECURSO_TURISTICO_SELECT: string = RECURSO_TURISTICO_FIELDS.join(", ");
-
-const DEFAULT_RESOURCE_IMAGE =
-  "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=1200&q=80";
 
 function bilingual(value: string): { pt: string; en: string } {
   return { pt: value, en: value };
@@ -125,34 +129,49 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     happeningSoon: false,
     openDays: validOpenDays(row.dias_semana),
     tags,
-    schedule: bilingual(row.horarios || row.periodicidade || "Consultar fonte oficial"),
-    description: bilingual(row.descricao || "Informação disponível na fonte oficial."),
+    schedule: row.horarios || row.periodicidade
+      ? bilingual(row.horarios || row.periodicidade || "")
+      : { pt: "Horário não indicado", en: "Schedule not provided" },
+    description: row.descricao ? bilingual(row.descricao) : { pt: "Descrição não indicada", en: "Description not provided" },
     address: bilingual(address || row.concelho),
     distanceKm: row.extensao_km ?? 0,
     duration: formatRecursoDuration(row.duracao_estimada),
     difficulty: normalizeDifficulty(row.dificuldade),
-    bestTime: bilingual("Consultar fonte oficial"),
-    freeParkingTip: bilingual(row.estacionamento || "Não indicado"),
+    bestTime: { pt: "Por confirmar", en: "To be confirmed" },
+    freeParkingTip: row.estacionamento ? bilingual(row.estacionamento) : { pt: "Não indicado", en: "Not provided" },
     petFriendly: null,
     familyFriendly: null,
     whatToBring: { pt: [], en: [] },
     tips: { pt: [], en: [] },
     lat: row.latitude,
     lng: row.longitude,
-    image: DEFAULT_RESOURCE_IMAGE,
+    image: "",
+    inventory: row,
     ...(website ? { website } : {}),
   };
 }
 
 export async function fetchRecursosTuristicosAsPlaces(): Promise<Place[]> {
+  return (await fetchRecursosTuristicos()).map(mapRecursoTuristicoToPlace);
+}
+
+/** Raw rows keep numeric minutes and coordinates available for future itineraries. */
+export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("recursos_turisticos")
-    .select(RECURSO_TURISTICO_SELECT)
-    .order("nome", { ascending: true })
-    .returns<RecursoTuristicoRow[]>();
-  if (error || !data) return [];
-  return data.map(mapRecursoTuristicoToPlace);
+  const rows: RecursoTuristicoRow[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("recursos_turisticos")
+      .select(RECURSO_TURISTICO_SELECT)
+      .order("nome", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1)
+      .returns<RecursoTuristicoRow[]>();
+    if (error || !data) return [];
+    rows.push(...data);
+    if (data.length < pageSize) return rows;
+  }
 }
 
 export async function fetchRecursoTuristicoBySlug(slug: string): Promise<Place | null> {

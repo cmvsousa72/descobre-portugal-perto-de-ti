@@ -57,6 +57,10 @@ export const Route = createFileRoute("/empresas/")({
         content:
           "Regista a tua atividade turística ou pede destaque no teu concelho no Portugal365 — 0% de comissões e contacto direto.",
       },
+      { property: "og:title", content: "Para Empresas — Portugal365" },
+      { property: "og:description", content: "Regista o teu negócio local no Portugal365 com contacto direto e sem comissões." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ForBusinessesPage,
