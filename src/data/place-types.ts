@@ -1,9 +1,31 @@
 import type { BilingualText } from "@/lib/i18n";
 
 export type DistrictId = "porto" | "lisboa" | "algarve" | "alentejo";
-export type PlaceType = "free" | "paid";
+export type NationalDistrictId =
+  | "aveiro"
+  | "beja"
+  | "braga"
+  | "braganca"
+  | "castelo_branco"
+  | "coimbra"
+  | "evora"
+  | "faro"
+  | "guarda"
+  | "leiria"
+  | "lisboa"
+  | "portalegre"
+  | "porto"
+  | "santarem"
+  | "setubal"
+  | "viana_do_castelo"
+  | "vila_real"
+  | "viseu";
+export type PlaceDistrictId = DistrictId | NationalDistrictId;
+export type PlaceType = "free" | "paid" | "unknown";
 export type CategoryId = "gardens" | "markets" | "events" | "tours" | "gastronomy";
-export type DifficultyLevel = "easy" | "moderate" | "challenging";
+export type RecursoCategoryId = "passadicos" | "museus" | "jardins" | "mercados_feiras";
+export type PlaceCategoryId = CategoryId | RecursoCategoryId;
+export type DifficultyLevel = "easy" | "moderate" | "challenging" | "unspecified";
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type PlaceTag = "river-beach" | "viewpoint" | "market" | "covered-market";
 export type QuickTag = "river-beach" | "viewpoint" | "market";
@@ -11,11 +33,11 @@ export type QuickTag = "river-beach" | "viewpoint" | "market";
 export interface Place {
   id: string;
   name: BilingualText;
-  district: DistrictId;
+  district: PlaceDistrictId;
   municipality: string;
   type: PlaceType;
   outdoors: boolean;
-  category: CategoryId;
+  category: PlaceCategoryId;
   priceFrom?: number;
   featured?: boolean;
   happeningSoon: boolean;
@@ -29,8 +51,8 @@ export interface Place {
   difficulty: DifficultyLevel;
   bestTime: BilingualText;
   freeParkingTip: BilingualText;
-  petFriendly: boolean;
-  familyFriendly: boolean;
+  petFriendly: boolean | null;
+  familyFriendly: boolean | null;
   whatToBring: { pt: string[]; en: string[] };
   tips: { pt: string[]; en: string[] };
   lat: number;

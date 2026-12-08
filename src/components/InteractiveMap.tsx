@@ -77,7 +77,9 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
           ? lang === "pt"
             ? "0€"
             : "€0"
-          : `${place.priceFrom ?? 0}€`;
+          : place.type === "unknown"
+            ? "?"
+            : `${place.priceFrom ?? 0}€`;
 
       const icon = L.divIcon({
         className: "descobre-pin",
@@ -93,9 +95,13 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
       const badgeText =
         place.type === "free"
           ? UI_COPY.badgeFree[lang]
-          : lang === "pt"
-            ? `desde ${place.priceFrom ?? 0}€`
-            : `from €${place.priceFrom ?? 0}`;
+          : place.type === "unknown"
+            ? lang === "pt"
+              ? "Preço sob consulta"
+              : "Price on request"
+            : lang === "pt"
+              ? `desde ${place.priceFrom ?? 0}€`
+              : `from €${place.priceFrom ?? 0}`;
       const openDetailLabel = UI_COPY.mapOpenDetail[lang];
       const badgeBg = place.type === "free" ? "var(--free)" : "var(--paid)";
       const badgeFg = place.type === "free" ? "var(--free-foreground)" : "var(--paid-foreground)";

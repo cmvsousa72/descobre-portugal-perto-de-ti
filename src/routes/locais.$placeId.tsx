@@ -32,14 +32,21 @@ import {
 } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { formatOpenDays, getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
+import { fetchRecursoTuristicoBySlug } from "@/lib/recursos-turisticos";
 
 export const Route = createFileRoute("/locais/$placeId")({
-  loader: ({ params }) => {
-    const place = getPlaceById(params.placeId);
-    if (!place) {
-      throw notFound();
+  loader: async ({ params }) => {
+    const staticPlace = getPlaceById(params.placeId);
+    if (staticPlace) return { place: staticPlace };
+
+    if (params.placeId.startsWith("recurso:")) {
+      const resourcePlace = await fetchRecursoTuristicoBySlug(
+        params.placeId.replace("recurso:", ""),
+      );
+      if (resourcePlace) return { place: resourcePlace };
     }
-    return { place };
+
+    throw notFound();
   },
   head: ({ loaderData }) => {
     const place = loaderData?.place;
@@ -97,9 +104,11 @@ function PlaceDetailPage() {
   const difficultyName = t(getDifficultyLabel(place.difficulty));
   const openDaysText = t(formatOpenDays(place.openDays));
   const formattedDistance =
-    lang === "pt"
-      ? `${place.distanceKm.toFixed(1).replace(".", ",")} km`
-      : `${place.distanceKm.toFixed(1)} km`;
+    place.distanceKm > 0
+      ? lang === "pt"
+        ? `${place.distanceKm.toFixed(1).replace(".", ",")} km`
+        : `${place.distanceKm.toFixed(1)} km`
+      : "—";
   const formattedCoords = `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`;
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
 
@@ -114,9 +123,13 @@ function PlaceDetailPage() {
   const priceBadgeText =
     place.type === "free"
       ? t(UI_COPY.badgeFree)
-      : lang === "pt"
-        ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
-        : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
+      : place.type === "unknown"
+        ? lang === "pt"
+          ? "Preço sob consulta"
+          : "Price on request"
+        : lang === "pt"
+          ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
+          : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
 
   const handleShare = async () => {
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -235,26 +248,30 @@ function PlaceDetailPage() {
 
             {/* Pet-Friendly & Family-Friendly indicators */}
             <div className="flex flex-wrap gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                  place.petFriendly
-                    ? "bg-free-soft text-free"
-                    : "border border-border bg-muted text-muted-foreground"
-                }`}
-              >
-                <PawPrint className="h-3.5 w-3.5" aria-hidden="true" />
-                {place.petFriendly ? t(UI_COPY.petFriendly) : t(UI_COPY.notPetFriendly)}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                  place.familyFriendly
-                    ? "bg-outdoors text-outdoors-foreground"
-                    : "border border-border bg-muted text-muted-foreground"
-                }`}
-              >
-                <Baby className="h-3.5 w-3.5" aria-hidden="true" />
-                {place.familyFriendly ? t(UI_COPY.familyFriendly) : t(UI_COPY.notFamilyFriendly)}
-              </span>
+              {place.petFriendly !== null ? (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                    place.petFriendly
+                      ? "bg-free-soft text-free"
+                      : "border border-border bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <PawPrint className="h-3.5 w-3.5" aria-hidden="true" />
+                  {place.petFriendly ? t(UI_COPY.petFriendly) : t(UI_COPY.notPetFriendly)}
+                </span>
+              ) : null}
+              {place.familyFriendly !== null ? (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                    place.familyFriendly
+                      ? "bg-outdoors text-outdoors-foreground"
+                      : "border border-border bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <Baby className="h-3.5 w-3.5" aria-hidden="true" />
+                  {place.familyFriendly ? t(UI_COPY.familyFriendly) : t(UI_COPY.notFamilyFriendly)}
+                </span>
+              ) : null}
             </div>
 
             {/* Practical Details: Best time, Free parking, Schedule/Open days, Address & Coordinates */}

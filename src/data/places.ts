@@ -1,14 +1,26 @@
 import type { BilingualText } from "@/lib/i18n";
 import rawPlaces from "@/data/places.json";
-import type { CategoryId, DifficultyLevel, DistrictId, Place } from "@/data/place-types";
+import { NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
+import type {
+  CategoryId,
+  DifficultyLevel,
+  DistrictId,
+  Place,
+  PlaceCategoryId,
+  PlaceDistrictId,
+} from "@/data/place-types";
 
 export type {
   CategoryId,
   DayOfWeek,
   DifficultyLevel,
   DistrictId,
+  NationalDistrictId,
   Place,
+  PlaceCategoryId,
+  PlaceDistrictId,
   PlaceTag,
+  RecursoCategoryId,
   PlaceType,
   QuickTag,
 } from "@/data/place-types";
@@ -83,18 +95,26 @@ export const CATEGORIES: ReadonlyArray<{ id: CategoryId; label: BilingualText }>
   { id: "gastronomy", label: { pt: "Gastronomia & Vinhos", en: "Food & Wine" } },
 ];
 
+export const EXPLORER_CATEGORIES: ReadonlyArray<{
+  id: PlaceCategoryId;
+  label: BilingualText;
+}> = [...CATEGORIES, ...RECURSO_CATEGORIES];
+
 export const DIFFICULTY_LABELS: Record<DifficultyLevel, BilingualText> = {
   easy: { pt: "Fácil", en: "Easy" },
   moderate: { pt: "Moderado", en: "Moderate" },
   challenging: { pt: "Exigente", en: "Challenging" },
+  unspecified: { pt: "Por confirmar", en: "To be confirmed" },
 };
 
-export function getDistrictLabel(districtId: DistrictId): BilingualText {
-  return DISTRICTS.find((d) => d.id === districtId)?.label ?? { pt: districtId, en: districtId };
+export function getDistrictLabel(districtId: PlaceDistrictId): BilingualText {
+  const district = [...DISTRICTS, ...NATIONAL_DISTRICTS].find((d) => d.id === districtId);
+  return district?.label ?? { pt: districtId, en: districtId };
 }
 
-export function getCategoryLabel(categoryId: CategoryId): BilingualText {
-  return CATEGORIES.find((c) => c.id === categoryId)?.label ?? { pt: categoryId, en: categoryId };
+export function getCategoryLabel(categoryId: PlaceCategoryId): BilingualText {
+  const category = EXPLORER_CATEGORIES.find((c) => c.id === categoryId);
+  return category?.label ?? { pt: categoryId, en: categoryId };
 }
 
 export function getDifficultyLabel(level: DifficultyLevel): BilingualText {

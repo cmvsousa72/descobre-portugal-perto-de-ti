@@ -7,7 +7,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CATEGORIES, DISTRICTS, type CategoryId, type DistrictId, type PlaceType } from "@/data/places";
+import {
+  EXPLORER_CATEGORIES,
+  type PlaceCategoryId,
+  type PlaceType,
+} from "@/data/places";
+import { NATIONAL_DISTRICTS } from "@/data/distritos";
+import type { NationalDistrictId } from "@/data/place-types";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import {
   DEFAULT_FILTERS,
@@ -34,7 +40,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
     filters.happeningSoonOnly;
 
   const handleDistrictChange = (value: string) => {
-    const nextDistrict = value as DistrictId | "all";
+    const nextDistrict = value as NationalDistrictId | "all";
     onChange({ ...filters, district: nextDistrict, municipality: "all" });
   };
 
@@ -42,7 +48,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
     onChange({ ...filters, type });
   };
 
-  const handleCategoryChange = (category: CategoryId | "all") => {
+  const handleCategoryChange = (category: PlaceCategoryId | "all") => {
     onChange({ ...filters, category });
   };
 
@@ -68,7 +74,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t(UI_COPY.all)}</SelectItem>
-                {DISTRICTS.map((district) => (
+                {NATIONAL_DISTRICTS.map((district) => (
                   <SelectItem key={district.id} value={district.id}>
                     {t(district.label)}
                   </SelectItem>
@@ -159,7 +165,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
             >
               {t(UI_COPY.all)}
             </button>
-            {CATEGORIES.map((category) => {
+            {EXPLORER_CATEGORIES.map((category) => {
               const active = filters.category === category.id;
               return (
                 <button

@@ -35,3 +35,4 @@ use the editor.
 - Load `src/components/InteractiveMap.tsx` (Leaflet) only via `React.lazy` inside `<ClientOnly>` so SSR never imports Leaflet.
 - Store PT/EN language state in `src/lib/i18n.tsx` (`LanguageProvider` mounted in `__root.tsx`) and read `localStorage` inside `useEffect` to prevent hydration mismatches.
 - Connect external Supabase via `src/lib/supabase.ts` reading `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (with SSR-safe null guard when unset), and keep plan definitions, slug generation, validation, and insert logic in `src/lib/empresas.ts` so routes and Vitest share them.
+- Keep national administrative lists in `src/data/distritos.ts` and national inventory access in `src/lib/recursos-turisticos.ts`; preserve legacy regional IDs through compatibility mapping rather than rewriting existing place or business records.

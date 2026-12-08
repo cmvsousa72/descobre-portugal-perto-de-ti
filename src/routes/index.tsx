@@ -15,8 +15,10 @@ import { FilterBar } from "@/components/FilterBar";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
-import { DISTRICTS, PLACES, type Place, type QuickTag } from "@/data/places";
+import { PLACES, type Place, type QuickTag } from "@/data/places";
+import { NATIONAL_DISTRICTS } from "@/data/distritos";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
+import { fetchRecursosTuristicosAsPlaces } from "@/lib/recursos-turisticos";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
@@ -43,18 +45,26 @@ function HomePage() {
   const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [dbEmpresas, setDbEmpresas] = useState<Place[]>([]);
+  const [dbRecursos, setDbRecursos] = useState<Place[]>([]);
 
   useEffect(() => {
     let active = true;
-    void fetchActiveEmpresasAsPlaces().then((items) => {
-      if (active) setDbEmpresas(items);
-    });
+    void Promise.all([fetchActiveEmpresasAsPlaces(), fetchRecursosTuristicosAsPlaces()]).then(
+      ([empresas, recursos]) => {
+        if (!active) return;
+        setDbEmpresas(empresas);
+        setDbRecursos(recursos);
+      },
+    );
     return () => {
       active = false;
     };
   }, []);
 
-  const allPlaces = useMemo(() => [...dbEmpresas, ...PLACES], [dbEmpresas]);
+  const allPlaces = useMemo(
+    () => [...dbEmpresas, ...dbRecursos, ...PLACES],
+    [dbEmpresas, dbRecursos],
+  );
   const lisbonDate = useMemo(() => getLisbonDateInfo(), []);
   const visiblePlaces = useMemo(() => filterPlaces(allPlaces, filters), [allPlaces, filters]);
 
@@ -204,7 +214,7 @@ function HomePage() {
             >
               {t(UI_COPY.quickFilterAllRegions)}
             </button>
-            {DISTRICTS.map((district) => {
+            {NATIONAL_DISTRICTS.map((district) => {
               const active = filters.district === district.id;
               return (
                 <button

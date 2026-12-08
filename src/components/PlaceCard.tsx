@@ -51,17 +51,23 @@ export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
   const districtName = t(getDistrictLabel(place.district));
   const difficultyText = t(getDifficultyLabel(place.difficulty));
   const formattedDistance =
-    lang === "pt"
-      ? `${place.distanceKm.toFixed(1).replace(".", ",")} km`
-      : `${place.distanceKm.toFixed(1)} km`;
+    place.distanceKm > 0
+      ? lang === "pt"
+        ? `${place.distanceKm.toFixed(1).replace(".", ",")} km`
+        : `${place.distanceKm.toFixed(1)} km`
+      : "—";
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
 
   const priceBadgeText =
     place.type === "free"
       ? t(UI_COPY.badgeFree)
-      : lang === "pt"
-        ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
-        : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
+      : place.type === "unknown"
+        ? lang === "pt"
+          ? "Preço sob consulta"
+          : "Price on request"
+        : lang === "pt"
+          ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
+          : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
 
   return (
     <article className="discovery-card group flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
