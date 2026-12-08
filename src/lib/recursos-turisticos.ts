@@ -6,6 +6,7 @@ import type {
   PlaceTag,
   RecursoCategoryId,
 } from "@/data/place-types";
+import { NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
 import { supabase } from "@/lib/supabase";
 
 export type EstadoFuncionamento = "ativo" | "condicionado" | "encerrado" | "pendente_confirmacao";
@@ -83,7 +84,8 @@ function bilingual(value: string): { pt: string; en: string } {
 }
 
 export function formatRecursoDuration(minutes: number): { pt: string; en: string } {
-  const safeMinutes = Math.max(0, Math.round(minutes));
+  const safeMinutes = Number.isFinite(minutes) ? Math.max(0, Math.round(minutes)) : 0;
+  if (safeMinutes === 0) return { pt: "—", en: "—" };
   const hours = Math.floor(safeMinutes / 60);
   const remainder = safeMinutes % 60;
   const value = hours
@@ -129,9 +131,11 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     happeningSoon: false,
     openDays: validOpenDays(row.dias_semana),
     tags,
-    schedule: row.horarios || row.periodicidade
-      ? bilingual(row.horarios || row.periodicidade || "")
-      : { pt: "Horário não indicado", en: "Schedule not provided" },
+    schedule: row.horarios
+      ? bilingual(row.horarios)
+      : row.periodicidade
+        ? bilingual(row.periodicidade)
+        : { pt: "Horário não indicado", en: "Schedule not provided" },
     description: row.descricao ? bilingual(row.descricao) : { pt: "Descrição não indicada", en: "Description not provided" },
     address: bilingual(address || row.concelho),
     distanceKm: row.extensao_km ?? 0,
@@ -151,11 +155,198 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
   };
 }
 
+type Lang = "pt" | "en";
+type RawRow = Record<string, unknown>;
+
+const ESTADOS: readonly EstadoFuncionamento[] = ["ativo", "condicionado", "encerrado", "pendente_confirmacao"];
+
+function slugKey(value: unknown): string {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function text(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  const result = (typeof value === "string" ? value : typeof value === "object" ? JSON.stringify(value) : String(value)).trim();
+  return result ? result : null;
+}
+
+function numberOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(String(value).replace(",", "."));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function daysOrNull(value: unknown): number[] | null {
+  if (value === null || value === undefined) return null;
+  const list = Array.isArray(value) ? value : String(value).replace(/[{}[\]]/g, "").split(",");
+  const days = list.map((item) => numberOrNull(item)).filter((day): day is number => day !== null);
+  return days.length ? days : Array.isArray(value) ? [] : null;
+}
+
+/**
+ * Converts one raw Supabase row into the typed shape. Tolerates numeric columns returned as
+ * strings and district/category names written with accents or spaces. Returns null when the
+ * row cannot be placed (unknown category/district or missing coordinates).
+ */
+export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
+  const categoria = RECURSO_CATEGORIES.find((item) => item.id === slugKey(raw["categoria"]))?.id;
+  const distritoKey = slugKey(raw["distrito"]);
+  const distrito = NATIONAL_DISTRICTS.find(
+    (item) => item.id === distritoKey || slugKey(item.label.pt) === distritoKey,
+  )?.id;
+  const latitude = numberOrNull(raw["latitude"]);
+  const longitude = numberOrNull(raw["longitude"]);
+  const slug = text(raw["slug"]);
+  const nome = text(raw["nome"]);
+  if (!categoria || !distrito || !slug || !nome) return null;
+  if (latitude === null || longitude === null || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+
+  const estadoKey = slugKey(raw["estado_funcionamento"]);
+  const estado = ESTADOS.find((item) => item === estadoKey) ?? "pendente_confirmacao";
+
+  return {
+    id: text(raw["id"]) ?? slug,
+    slug,
+    nome,
+    categoria,
+    distrito,
+    concelho: text(raw["concelho"]) ?? "",
+    freguesia: text(raw["freguesia"]),
+    morada: text(raw["morada"]),
+    latitude,
+    longitude,
+    descricao: text(raw["descricao"]),
+    horarios: text(raw["horarios"]),
+    preco_entrada: numberOrNull(raw["preco_entrada"]),
+    periodicidade: text(raw["periodicidade"]),
+    dias_semana: daysOrNull(raw["dias_semana"]),
+    extensao_km: numberOrNull(raw["extensao_km"]),
+    duracao_estimada: numberOrNull(raw["duracao_estimada"]) ?? 0,
+    dificuldade: text(raw["dificuldade"]),
+    acessibilidade: text(raw["acessibilidade"]),
+    estacionamento: text(raw["estacionamento"]),
+    contactos: text(raw["contactos"]),
+    website: text(raw["website"]),
+    fonte_oficial: text(raw["fonte_oficial"]),
+    estado_funcionamento: estado,
+    verificado: raw["verificado"] === true || raw["verificado"] === "true",
+    created_at: text(raw["created_at"]) ?? "",
+  };
+}
+
+export function formatRecursoPrice(price: number | null, lang: Lang): string {
+  if (price === null) return lang === "pt" ? "Por confirmar" : "To be confirmed";
+  if (price <= 0) return lang === "pt" ? "Grátis" : "Free";
+  const amount = Number.isInteger(price) ? String(price) : price.toFixed(2);
+  return lang === "pt" ? `${amount.replace(".", ",")} €` : `€${amount}`;
+}
+
+const WEEKDAYS: Record<Lang, readonly string[]> = {
+  pt: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+
+export function formatRecursoDays(days: number[] | null, lang: Lang): string | null {
+  const valid = [1, 2, 3, 4, 5, 6, 0].filter((day) => (days ?? []).includes(day));
+  if (!valid.length) return null;
+  if (valid.length === 7) return lang === "pt" ? "Todos os dias" : "Every day";
+  return valid.map((day) => WEEKDAYS[lang][day] ?? "").join(", ");
+}
+
+export type RecursoFactKey =
+  | "morada" | "horarios" | "preco" | "periodicidade" | "dias" | "extensao" | "duracao"
+  | "dificuldade" | "acessibilidade" | "estacionamento" | "contactos" | "website" | "fonte";
+
+export interface RecursoFact {
+  key: RecursoFactKey;
+  label: string;
+  value: string;
+  href?: string;
+}
+
+const FACT_LABELS: Record<RecursoFactKey, Record<Lang, string>> = {
+  morada: { pt: "Morada", en: "Address" },
+  horarios: { pt: "Horários", en: "Opening hours" },
+  preco: { pt: "Preço de entrada", en: "Entry price" },
+  periodicidade: { pt: "Periodicidade", en: "Frequency" },
+  dias: { pt: "Dias da semana", en: "Days of the week" },
+  extensao: { pt: "Extensão", en: "Length" },
+  duracao: { pt: "Duração estimada", en: "Estimated duration" },
+  dificuldade: { pt: "Dificuldade", en: "Difficulty" },
+  acessibilidade: { pt: "Acessibilidade", en: "Accessibility" },
+  estacionamento: { pt: "Estacionamento", en: "Parking" },
+  contactos: { pt: "Contactos", en: "Contacts" },
+  website: { pt: "Website", en: "Website" },
+  fonte: { pt: "Fonte oficial", en: "Official source" },
+};
+
+function asUrl(value: string): string | undefined {
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/^www\.[^\s]+$/i.test(value)) return `https://${value}`;
+  return undefined;
+}
+
+export function getRecursoGoogleMapsUrl(row: Pick<RecursoTuristicoRow, "latitude" | "longitude">): string {
+  return `https://www.google.com/maps/search/?api=1&query=${row.latitude},${row.longitude}`;
+}
+
+/** Only facts present in the row are returned; nothing is filled in with guesses. */
+export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFact[] {
+  const facts: RecursoFact[] = [];
+  const add = (key: RecursoFactKey, value: string | null, link = false) => {
+    if (!value) return;
+    const href = link ? asUrl(value) : undefined;
+    facts.push({ key, label: FACT_LABELS[key][lang], value, ...(href ? { href } : {}) });
+  };
+  add("morada", [row.morada, row.freguesia, row.concelho].filter(Boolean).join(", ") || null);
+  add("horarios", row.horarios);
+  add("preco", formatRecursoPrice(row.preco_entrada, lang));
+  add("periodicidade", row.periodicidade);
+  add("dias", formatRecursoDays(row.dias_semana, lang));
+  add(
+    "extensao",
+    row.extensao_km !== null && row.extensao_km > 0
+      ? `${lang === "pt" ? String(row.extensao_km).replace(".", ",") : row.extensao_km} km`
+      : null,
+  );
+  add("duracao", row.duracao_estimada > 0 ? formatRecursoDuration(row.duracao_estimada)[lang] : null);
+  add("dificuldade", row.dificuldade);
+  add("acessibilidade", row.acessibilidade);
+  add("estacionamento", row.estacionamento);
+  add("contactos", row.contactos);
+  add("website", row.website, true);
+  add("fonte", row.fonte_oficial, true);
+  return facts;
+}
+
+export function getRecursoEstadoLabel(estado: EstadoFuncionamento, lang: Lang): string {
+  const labels: Record<EstadoFuncionamento, Record<Lang, string>> = {
+    ativo: { pt: "Em funcionamento", en: "Open" },
+    condicionado: { pt: "Acesso condicionado", en: "Restricted access" },
+    encerrado: { pt: "Encerrado", en: "Closed" },
+    pendente_confirmacao: { pt: "Por confirmar", en: "To be confirmed" },
+  };
+  return labels[estado][lang];
+}
+
 export async function fetchRecursosTuristicosAsPlaces(): Promise<Place[]> {
   return (await fetchRecursosTuristicos()).map(mapRecursoTuristicoToPlace);
 }
 
-/** Raw rows keep numeric minutes and coordinates available for future itineraries. */
+function reportReadError(error: { message?: string; code?: string }): void {
+  console.warn(`[recursos_turisticos] leitura falhou: ${error.message ?? error.code ?? "erro desconhecido"}`);
+}
+
+/**
+ * Reads every resource that is not closed. Raw rows keep numeric minutes and coordinates
+ * available for future itineraries.
+ */
 export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> {
   if (!supabase) return [];
   const rows: RecursoTuristicoRow[] = [];
@@ -164,12 +355,19 @@ export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> 
     const { data, error } = await supabase
       .from("recursos_turisticos")
       .select(RECURSO_TURISTICO_SELECT)
+      .neq("estado_funcionamento", "encerrado")
       .order("nome", { ascending: true })
       .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1)
-      .returns<RecursoTuristicoRow[]>();
-    if (error || !data) return [];
-    rows.push(...data);
+      .returns<RawRow[]>();
+    if (error || !data) {
+      if (error) reportReadError(error);
+      return [];
+    }
+    for (const raw of data) {
+      const row = normalizeRecursoRow(raw);
+      if (row) rows.push(row);
+    }
     if (data.length < pageSize) return rows;
   }
 }
@@ -180,8 +378,13 @@ export async function fetchRecursoTuristicoBySlug(slug: string): Promise<Place |
     .from("recursos_turisticos")
     .select(RECURSO_TURISTICO_SELECT)
     .eq("slug", slug)
+    .neq("estado_funcionamento", "encerrado")
     .maybeSingle()
-    .returns<RecursoTuristicoRow>();
-  if (error || !data) return null;
-  return mapRecursoTuristicoToPlace(data);
+    .returns<RawRow>();
+  if (error || !data) {
+    if (error) reportReadError(error);
+    return null;
+  }
+  const row = normalizeRecursoRow(data);
+  return row ? mapRecursoTuristicoToPlace(row) : null;
 }

@@ -8,6 +8,9 @@ vi.mock("@/lib/supabase", () => ({ supabase: { from } }));
 
 import {
   fetchRecursosTuristicos,
+  formatRecursoPrice,
+  getRecursoFacts,
+  normalizeRecursoRow,
   mapRecursoTuristicoToPlace,
   RECURSO_TURISTICO_FIELDS,
   type RecursoTuristicoRow,
@@ -27,7 +30,7 @@ const row: RecursoTuristicoRow = {
 beforeEach(() => {
   vi.clearAllMocks();
   const builder = {
-    select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(), neq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
     range: vi.fn().mockReturnThis(), returns: result,
   };
   from.mockReturnValue(builder);
@@ -105,5 +108,60 @@ describe("National tourism inventory", () => {
     result.mockResolvedValueOnce({ data: null, error: { code: "PGRST205" } });
     expect(await fetchRecursosTuristicos()).toEqual([]);
     expect(filterPlaces(PLACES, DEFAULT_FILTERS)).toHaveLength(PLACES.length);
+  });
+
+  it("never requests closed resources", async () => {
+    result.mockResolvedValueOnce({ data: [row], error: null });
+    await fetchRecursosTuristicos();
+    const builder = from.mock.results[0]?.value;
+    expect(builder.neq).toHaveBeenCalledWith("estado_funcionamento", "encerrado");
+  });
+
+  it("maps every requested column from the table", () => {
+    for (const field of [
+      "id", "slug", "nome", "categoria", "distrito", "concelho", "freguesia", "morada", "latitude",
+      "longitude", "descricao", "horarios", "preco_entrada", "periodicidade", "dias_semana",
+      "extensao_km", "duracao_estimada", "dificuldade", "acessibilidade", "estacionamento",
+      "contactos", "website", "fonte_oficial", "estado_funcionamento", "verificado",
+    ]) {
+      expect(RECURSO_TURISTICO_FIELDS).toContain(field);
+    }
+  });
+
+  it("accepts numeric text and accented district names, and drops rows without coordinates", () => {
+    const normalized = normalizeRecursoRow({
+      ...row, distrito: "Viana do Castelo", latitude: "41.69", longitude: "-8.83",
+      preco_entrada: "2.5", duracao_estimada: "90",
+    });
+    expect(normalized).toMatchObject({
+      distrito: "viana_do_castelo", latitude: 41.69, longitude: -8.83, preco_entrada: 2.5, duracao_estimada: 90,
+    });
+    expect(normalizeRecursoRow({ ...row, latitude: null })).toBeNull();
+    expect(normalizeRecursoRow({ ...row, categoria: "praias" })).toBeNull();
+  });
+
+  it("shows free, paid and unknown entry prices distinctly", () => {
+    expect(formatRecursoPrice(0, "pt")).toBe("Grátis");
+    expect(formatRecursoPrice(2.5, "pt")).toBe("2,50 €");
+    expect(formatRecursoPrice(5, "en")).toBe("€5");
+    expect(formatRecursoPrice(null, "pt")).toBe("Por confirmar");
+  });
+
+  it("lists only the facts the row actually has", () => {
+    const facts = getRecursoFacts(
+      { ...row, morada: "Avenida da República", periodicidade: "Semanal", dias_semana: [6],
+        extensao_km: 1.5, acessibilidade: "Rampas", estacionamento: "Parque público",
+        fonte_oficial: "https://www.cm-gaia.pt" },
+      "pt",
+    );
+    const byKey = Object.fromEntries(facts.map((fact) => [fact.key, fact]));
+    expect(byKey["morada"]?.value).toBe("Avenida da República, Vila Nova de Gaia");
+    expect(byKey["dias"]?.value).toBe("Sáb");
+    expect(byKey["extensao"]?.value).toBe("1,5 km");
+    expect(byKey["duracao"]?.value).toBe("1h");
+    expect(byKey["preco"]?.value).toBe("Grátis");
+    expect(byKey["fonte"]?.href).toBe("https://www.cm-gaia.pt");
+    expect(byKey["horarios"]).toBeUndefined();
+    expect(byKey["contactos"]).toBeUndefined();
   });
 });

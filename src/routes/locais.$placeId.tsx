@@ -32,7 +32,8 @@ import {
 } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { formatOpenDays, getLisbonDateInfo, isPlaceOpenOnDay } from "@/lib/lisbon-time";
-import { fetchRecursoTuristicoBySlug } from "@/lib/recursos-turisticos";
+import { RecursoFacts } from "@/components/RecursoFacts";
+import { fetchRecursoTuristicoBySlug, formatRecursoPrice } from "@/lib/recursos-turisticos";
 
 export const Route = createFileRoute("/locais/$placeId")({
   loader: async ({ params }) => {
@@ -127,7 +128,9 @@ function PlaceDetailPage() {
         ? lang === "pt"
           ? "Preço sob consulta"
           : "Price on request"
-        : lang === "pt"
+        : place.inventory
+          ? `${lang === "pt" ? "Entrada" : "Entry"} ${formatRecursoPrice(place.inventory.preco_entrada, lang)}`
+          : lang === "pt"
           ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
           : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
 
@@ -274,6 +277,10 @@ function PlaceDetailPage() {
               ) : null}
             </div>
 
+            {place.inventory ? (
+              <RecursoFacts row={place.inventory} variant="detail" />
+            ) : (
+              <>
             {/* Practical Details: Best time, Free parking, Schedule/Open days, Address & Coordinates */}
             <div className="grid gap-4 rounded-xl bg-sand p-4 text-sm sm:grid-cols-2 sm:p-5">
               <div className="flex items-start gap-2.5">
@@ -352,9 +359,12 @@ function PlaceDetailPage() {
               </ul>
             </section>
 
+              </>
+            )}
+
             {/* Actions: Open in Google Maps with coordinates + Share / Operator booking */}
             <div className="space-y-3 border-t border-border pt-5">
-              {place.type === "paid" ? (
+              {place.type === "paid" && !place.inventory ? (
                 <div className="flex items-baseline justify-between rounded-xl border border-border bg-paid-soft px-4 py-3">
                   <span className="text-xs font-semibold tracking-wide text-paid-foreground uppercase">
                     {t(UI_COPY.modalFromPrice)}
@@ -368,7 +378,7 @@ function PlaceDetailPage() {
                 </div>
               ) : null}
 
-              {place.type === "paid" ? (
+              {place.type === "paid" && !place.inventory ? (
                 <div className="flex flex-col gap-2.5 sm:flex-row">
                   {whatsappUrl ? (
                     <Button

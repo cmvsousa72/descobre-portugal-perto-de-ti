@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getDifficultyLabel, getDistrictLabel, type Place } from "@/data/places";
+import { RecursoFacts } from "@/components/RecursoFacts";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { formatRecursoPrice } from "@/lib/recursos-turisticos";
 
 interface PlaceCardProps {
   place: Place;
@@ -65,7 +67,9 @@ export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
         ? lang === "pt"
           ? "Preço sob consulta"
           : "Price on request"
-        : lang === "pt"
+        : place.inventory
+          ? `${lang === "pt" ? "Entrada" : "Entry"} ${formatRecursoPrice(place.inventory.preco_entrada, lang)}`
+          : lang === "pt"
           ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
           : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
 
@@ -155,6 +159,8 @@ export function PlaceCard({ place, isOpenToday = false }: PlaceCardProps) {
               </span>
             ) : null}
           </div>
+
+          {place.inventory ? <RecursoFacts row={place.inventory} variant="card" /> : null}
 
           <p className="mt-auto flex items-start gap-1.5 pt-2 text-xs leading-relaxed text-muted-foreground border-t border-border/60">
             <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -2,6 +2,7 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { getDistrictLabel, type Place } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { formatRecursoPrice, getRecursoGoogleMapsUrl } from "@/lib/recursos-turisticos";
 
 interface InteractiveMapProps {
   places: readonly Place[];
@@ -65,6 +66,7 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
     const bounds = L.latLngBounds([]);
 
     for (const place of places) {
+      if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) continue;
       const pinClass =
         place.type === "free"
           ? "descobre-pin-free"
@@ -99,7 +101,9 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
             ? lang === "pt"
               ? "Preço sob consulta"
               : "Price on request"
-            : lang === "pt"
+            : place.inventory
+              ? `${lang === "pt" ? "Entrada" : "Entry"} ${formatRecursoPrice(place.inventory.preco_entrada, lang)}`
+              : lang === "pt"
               ? `desde ${place.priceFrom ?? 0}€`
               : `from €${place.priceFrom ?? 0}`;
       const openDetailLabel = UI_COPY.mapOpenDetail[lang];
@@ -117,6 +121,7 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
             </div>
             <p style="font-family:var(--font-display);font-size:15px;font-weight:700;margin:0 0 4px;color:var(--foreground);line-height:1.25;">${escapeHtml(placeName)}</p>
             <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 10px;">${escapeHtml(schedule)}</p>
+            ${place.inventory ? `<p style="font-size:11px;color:var(--muted-foreground);margin:0 0 10px;">${escapeHtml(place.address[lang])}<br /><a href="${escapeHtml(getRecursoGoogleMapsUrl(place.inventory))}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-weight:600;">${escapeHtml(UI_COPY.viewOnGoogleMaps[lang])} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>` : ""}
             <button type="button" data-open-place style="width:100%;background:var(--primary);color:var(--primary-foreground);border:0;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(openDetailLabel)}</button>
           </div>
         </div>
