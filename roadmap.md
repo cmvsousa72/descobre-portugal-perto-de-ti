@@ -5,4 +5,6 @@
 - [x] Ligar o feed nacional à página inicial, filtros, mapa e detalhes compatíveis.
 - [x] Expor coordenadas, duração e concelho na query de roteiros.
 - [x] Testar regras, compilação e navegação sem inserir dados fictícios.
-- [ ] Executar `db/recursos_turisticos.sql` no projeto externo e validar leitura de recursos reais — aguarda execução pelo utilizador e recursos reais.
+- [x] Tabela criada no projeto externo e leitura pública validada.
+- [ ] Executar `db/recursos_turisticos_lote_14_distritos.sql` no SQL Editor — aguarda o utilizador (a chave pública não grava).
+- [ ] Confirmar horário/preço dos 27 recursos marcados POR CONFIRMAR — aguarda decisão do utilizador.

@@ -25,3 +25,6 @@ ROLLBACK;
 ```
 
 Uma tabela vazia devolve zero linhas, sem erro de permissões. A navegação real de um novo recurso só pode ser verificada depois de existir um recurso real na tabela.
+## Lote de 14 distritos
+
+`recursos_turisticos_lote_14_distritos.sql` insere 60 recursos (ON CONFLICT (slug) DO UPDATE, pode ser repetido). A tabela real guarda `distrito` com acentos e `preco_entrada`, `duracao_estimada` e `dias_semana` como texto; o site interpreta esses textos. Registos cujo horário ou preço não consta de uma fonte oficial ficam com `verificado = false` e um comentário `POR CONFIRMAR`.
