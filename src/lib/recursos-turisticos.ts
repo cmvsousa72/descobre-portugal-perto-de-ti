@@ -1,3 +1,4 @@
+import { getRecursoCover } from "@/lib/recurso-covers";
 import type {
   DayOfWeek,
   DifficultyLevel,
@@ -153,7 +154,7 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     tips: { pt: [], en: [] },
     lat: row.latitude,
     lng: row.longitude,
-    image: "",
+    image: getRecursoCover(row.slug, row.categoria),
     inventory: row,
     ...(website ? { website } : {}),
   };

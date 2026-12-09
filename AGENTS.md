@@ -41,3 +41,4 @@ use the editor.
 - Read the contact address from `src/lib/contact.ts` and render the shared `src/components/SiteFooter.tsx` on every page, so the official email lives in one place.
 - Resolve the Supabase URL through `resolveSupabaseUrl` in `src/lib/supabase.ts`; a misconfigured env value must fall back to the project URL instead of breaking every request.
 - Read `empresas` and `recursos_turisticos` for pages through the server functions in `src/lib/inventory.functions.ts` (route loaders), with the direct browser read only as fallback; some visitor networks cannot reach the database host.
+- Assign inventory cover photos through `getRecursoCover` in `src/lib/recurso-covers.ts`, backed by `src/data/recurso-covers.json` (slug map plus per-category reserve); the table has no image column and the anon key cannot write.

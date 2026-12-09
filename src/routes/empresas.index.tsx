@@ -43,9 +43,9 @@ const ADMIN_EMAIL = CONTACT_EMAIL;
 const ADMIN_WHATSAPP = "351910000000";
 
 const STRIPE_LINKS = {
-  profissional: "https://stripe.com",
-  destaque: "https://stripe.com",
-  renovacaoFundador: "https://stripe.com",
+  profissional: "https://buy.stripe.com/00wdR1cxQ7FK6sV6qj43S00",
+  destaque: "https://buy.stripe.com/5kQcMXeFYf8cdVnaGz43S01",
+  renovacaoFundador: "https://buy.stripe.com/fZu7sDgO6aRW04xcOH43S03",
 } as const;
 
 export const Route = createFileRoute("/empresas/")({
