@@ -38,6 +38,10 @@ export interface RecursoTuristicoRow {
   estado_funcionamento: EstadoFuncionamento;
   verificado: boolean;
   created_at: string;
+  /** Original wording when the table stores price, duration or days as free text. */
+  preco_texto?: string | null;
+  duracao_texto?: string | null;
+  dias_texto?: string | null;
 }
 
 export interface RecursosTuristicosTable {
@@ -139,7 +143,7 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     description: row.descricao ? bilingual(row.descricao) : { pt: "Descrição não indicada", en: "Description not provided" },
     address: bilingual(address || row.concelho),
     distanceKm: row.extensao_km ?? 0,
-    duration: formatRecursoDuration(row.duracao_estimada),
+    duration: row.duracao_texto ? bilingual(row.duracao_texto) : formatRecursoDuration(row.duracao_estimada),
     difficulty: normalizeDifficulty(row.dificuldade),
     bestTime: { pt: "Por confirmar", en: "To be confirmed" },
     freeParkingTip: row.estacionamento ? bilingual(row.estacionamento) : { pt: "Não indicado", en: "Not provided" },
@@ -182,6 +186,33 @@ function numberOrNull(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function isNumeric(value: unknown): boolean {
+  return typeof value === "number" || (typeof value === "string" && /^\s*-?\d+([.,]\d+)?\s*$/.test(value));
+}
+
+/** "Grátis (…)" is 0, "3€ (Grátis ao domingo)" is 3, unreadable text is unknown. */
+export function parseRecursoPrice(value: unknown): number | null {
+  if (isNumeric(value)) return numberOrNull(value);
+  const raw = text(value);
+  if (!raw) return null;
+  const leading = /^(\d+(?:[.,]\d+)?)\s*(?:€|eur)/i.exec(raw);
+  if (leading?.[1]) return Number(leading[1].replace(",", "."));
+  const plain = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /^(gratis|gratuit|entrada livre|acesso livre|free)/.test(plain) ? 0 : null;
+}
+
+/** Minutes from a number or from text such as "2h30 – 3h" (average of the range). */
+export function parseRecursoDurationMinutes(value: unknown): number {
+  if (isNumeric(value)) return numberOrNull(value) ?? 0;
+  const raw = (text(value) ?? "").split("(")[0] ?? "";
+  const found: number[] = [];
+  for (const match of raw.matchAll(/(\d+)\s*h\s*(\d+)?|(\d+)\s*min/gi)) {
+    found.push(match[3] ? Number(match[3]) : Number(match[1]) * 60 + Number(match[2] ?? 0));
+  }
+  const range = found.slice(0, 2);
+  return range.length ? Math.round(range.reduce((sum, item) => sum + item, 0) / range.length) : 0;
+}
+
 function daysOrNull(value: unknown): number[] | null {
   if (value === null || value === undefined) return null;
   const list = Array.isArray(value) ? value : String(value).replace(/[{}[\]]/g, "").split(",");
@@ -207,6 +238,8 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
   if (!categoria || !distrito || !slug || !nome) return null;
   if (latitude === null || longitude === null || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
 
+  const freeText = (value: unknown) => (isNumeric(value) ? null : text(value));
+  const dias = daysOrNull(raw["dias_semana"]);
   const estadoKey = slugKey(raw["estado_funcionamento"]);
   const estado = ESTADOS.find((item) => item === estadoKey) ?? "pendente_confirmacao";
 
@@ -223,11 +256,11 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
     longitude,
     descricao: text(raw["descricao"]),
     horarios: text(raw["horarios"]),
-    preco_entrada: numberOrNull(raw["preco_entrada"]),
+    preco_entrada: parseRecursoPrice(raw["preco_entrada"]),
     periodicidade: text(raw["periodicidade"]),
-    dias_semana: daysOrNull(raw["dias_semana"]),
+    dias_semana: dias,
     extensao_km: numberOrNull(raw["extensao_km"]),
-    duracao_estimada: numberOrNull(raw["duracao_estimada"]) ?? 0,
+    duracao_estimada: parseRecursoDurationMinutes(raw["duracao_estimada"]),
     dificuldade: text(raw["dificuldade"]),
     acessibilidade: text(raw["acessibilidade"]),
     estacionamento: text(raw["estacionamento"]),
@@ -237,6 +270,9 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
     estado_funcionamento: estado,
     verificado: raw["verificado"] === true || raw["verificado"] === "true",
     created_at: text(raw["created_at"]) ?? "",
+    preco_texto: freeText(raw["preco_entrada"]),
+    duracao_texto: freeText(raw["duracao_estimada"]),
+    dias_texto: dias?.length || Array.isArray(raw["dias_semana"]) ? null : text(raw["dias_semana"]),
   };
 }
 
@@ -289,7 +325,7 @@ const FACT_LABELS: Record<RecursoFactKey, Record<Lang, string>> = {
 
 function asUrl(value: string): string | undefined {
   if (/^https?:\/\//i.test(value)) return value;
-  if (/^www\.[^\s]+$/i.test(value)) return `https://${value}`;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(value)) return `https://${value}`;
   return undefined;
 }
 
@@ -307,16 +343,16 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
   };
   add("morada", [row.morada, row.freguesia, row.concelho].filter(Boolean).join(", ") || null);
   add("horarios", row.horarios);
-  add("preco", formatRecursoPrice(row.preco_entrada, lang));
+  add("preco", row.preco_texto ?? formatRecursoPrice(row.preco_entrada, lang));
   add("periodicidade", row.periodicidade);
-  add("dias", formatRecursoDays(row.dias_semana, lang));
+  add("dias", formatRecursoDays(row.dias_semana, lang) ?? row.dias_texto ?? null);
   add(
     "extensao",
     row.extensao_km !== null && row.extensao_km > 0
       ? `${lang === "pt" ? String(row.extensao_km).replace(".", ",") : row.extensao_km} km`
       : null,
   );
-  add("duracao", row.duracao_estimada > 0 ? formatRecursoDuration(row.duracao_estimada)[lang] : null);
+  add("duracao", row.duracao_texto ?? (row.duracao_estimada > 0 ? formatRecursoDuration(row.duracao_estimada)[lang] : null));
   add("dificuldade", row.dificuldade);
   add("acessibilidade", row.acessibilidade);
   add("estacionamento", row.estacionamento);

@@ -192,4 +192,21 @@ describe("National tourism inventory", () => {
     expect(facts.find((fact) => fact.key === "estado")?.value).toBe("Acesso condicionado");
     expect(getRecursoFacts({ ...row, estado_funcionamento: "ativo" }, "pt").find((fact) => fact.key === "estado")?.value).toBe("Em funcionamento");
   });
+
+  it("reads price, duration and days written as text in the table", () => {
+    const free = normalizeRecursoRow({ ...row, preco_entrada: "Grátis (Elevador hidráulico pago à parte)", duracao_estimada: "2h30 – 3h", dias_semana: "Terça a Domingo", website: "passadicosdopaiva.pt" });
+    expect(free).toMatchObject({ preco_entrada: 0, duracao_estimada: 165, dias_semana: null, dias_texto: "Terça a Domingo" });
+    const place = mapRecursoTuristicoToPlace(free!);
+    expect(place.type).toBe("free");
+    expect(place.duration.pt).toBe("2h30 – 3h");
+    const facts = Object.fromEntries(getRecursoFacts(free!, "pt").map((fact) => [fact.key, fact]));
+    expect(facts["preco"]?.value).toBe("Grátis (Elevador hidráulico pago à parte)");
+    expect(facts["dias"]?.value).toBe("Terça a Domingo");
+    expect(facts["website"]?.href).toBe("https://passadicosdopaiva.pt");
+
+    const paid = normalizeRecursoRow({ ...row, preco_entrada: "3€ (Grátis domingos e feriados até às 14:00)", duracao_estimada: "45 min – 1h15" });
+    expect(paid).toMatchObject({ preco_entrada: 3, duracao_estimada: 60 });
+    expect(mapRecursoTuristicoToPlace(paid!).type).toBe("paid");
+    expect(normalizeRecursoRow({ ...row, preco_entrada: "Sob consulta" })?.preco_entrada).toBeNull();
+  });
 });
