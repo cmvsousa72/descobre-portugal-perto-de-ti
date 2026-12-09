@@ -30,7 +30,7 @@ const row: RecursoTuristicoRow = {
 beforeEach(() => {
   vi.clearAllMocks();
   const builder = {
-    select: vi.fn().mockReturnThis(), neq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
     range: vi.fn().mockReturnThis(), returns: result,
   };
   from.mockReturnValue(builder);
@@ -114,7 +114,7 @@ describe("National tourism inventory", () => {
     result.mockResolvedValueOnce({ data: [row], error: null });
     await fetchRecursosTuristicos();
     const builder = from.mock.results[0]?.value;
-    expect(builder.neq).toHaveBeenCalledWith("estado_funcionamento", "encerrado");
+    expect(builder.eq).toHaveBeenCalledWith("estado_funcionamento", "ativo");
   });
 
   it("maps every requested column from the table", () => {

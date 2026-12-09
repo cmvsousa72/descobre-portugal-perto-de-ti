@@ -28,6 +28,26 @@ export interface EmpresaPublicRow {
   descricao: string | null;
 }
 
+export interface EmpresaDetailRow extends EmpresaPublicRow {
+  instagram: string | null;
+  galeria: string[] | null;
+}
+
+/** Active, non-expired business by slug, or null. */
+export async function fetchActiveEmpresaBySlug(slug: string): Promise<EmpresaDetailRow | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("empresas")
+    .select("*")
+    .eq("slug", slug)
+    .eq("estado", "ativo")
+    .maybeSingle();
+  if (error || !data) return null;
+  const empresa = data as EmpresaDetailRow;
+  if (empresa.data_expiracao && new Date(empresa.data_expiracao) < new Date()) return null;
+  return empresa;
+}
+
 const DEFAULT_IMAGE =
   "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=1200&q=80";
 

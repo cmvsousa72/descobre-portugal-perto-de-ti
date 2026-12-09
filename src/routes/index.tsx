@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { PLACES, type Place, type QuickTag } from "@/data/places";
 import { NATIONAL_DISTRICTS } from "@/data/distritos";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
+import { getHomeInventory, type HomeInventory } from "@/lib/inventory.functions";
 import { fetchRecursosTuristicosAsPlaces } from "@/lib/recursos-turisticos";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
@@ -25,6 +26,10 @@ import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/plac
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
 export const Route = createFileRoute("/")({
+  // Server read, so the inventory is in the first render and never depends on the visitor's
+  // network reaching the database host. Never throws: the static guide still renders.
+  loader: async (): Promise<HomeInventory> =>
+    getHomeInventory().catch(() => ({ empresas: [], recursos: [] })),
   head: () => ({
     meta: [
       { title: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais" },
@@ -47,22 +52,27 @@ function HomePage() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
-  const [dbEmpresas, setDbEmpresas] = useState<Place[]>([]);
-  const [dbRecursos, setDbRecursos] = useState<Place[]>([]);
+  const initial = Route.useLoaderData();
+  const [dbEmpresas, setDbEmpresas] = useState<Place[]>(initial.empresas);
+  const [dbRecursos, setDbRecursos] = useState<Place[]>(initial.recursos);
 
   useEffect(() => {
+    setDbEmpresas(initial.empresas);
+    setDbRecursos(initial.recursos);
+    if (initial.empresas.length > 0 || initial.recursos.length > 0) return;
+    // The server read came back empty: try a direct read from the browser as fallback.
     let active = true;
-    void Promise.all([fetchActiveEmpresasAsPlaces(), fetchRecursosTuristicosAsPlaces()]).then(
-      ([empresas, recursos]) => {
+    void Promise.all([fetchActiveEmpresasAsPlaces(), fetchRecursosTuristicosAsPlaces()])
+      .then(([empresas, recursos]) => {
         if (!active) return;
         setDbEmpresas(empresas);
         setDbRecursos(recursos);
-      },
-    );
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, []);
+  }, [initial]);
 
   const allPlaces = useMemo(
     () => [...dbEmpresas, ...dbRecursos, ...PLACES],

@@ -382,7 +382,7 @@ function reportReadError(error: { message?: string; code?: string }): void {
 }
 
 /**
- * Reads every resource that is not closed. Raw rows keep numeric minutes and coordinates
+ * Reads every active resource, verified or not. Raw rows keep numeric minutes and coordinates
  * available for future itineraries.
  */
 export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> {
@@ -393,7 +393,7 @@ export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> 
     const { data, error } = await supabase
       .from("recursos_turisticos")
       .select(RECURSO_TURISTICO_SELECT)
-      .neq("estado_funcionamento", "encerrado")
+      .eq("estado_funcionamento", "ativo")
       .order("nome", { ascending: true })
       .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1)
@@ -416,7 +416,7 @@ export async function fetchRecursoTuristicoBySlug(slug: string): Promise<Place |
     .from("recursos_turisticos")
     .select(RECURSO_TURISTICO_SELECT)
     .eq("slug", slug)
-    .neq("estado_funcionamento", "encerrado")
+    .eq("estado_funcionamento", "ativo")
     .maybeSingle()
     .returns<RawRow>();
   if (error || !data) {

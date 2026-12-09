@@ -40,3 +40,4 @@ use the editor.
 - Merge duplicate filter categories through `getFilterCategory`/`FILTER_CATEGORIES` in `src/data/places.ts` and keep database category IDs unchanged, so labels and filters change without touching Supabase rows.
 - Read the contact address from `src/lib/contact.ts` and render the shared `src/components/SiteFooter.tsx` on every page, so the official email lives in one place.
 - Resolve the Supabase URL through `resolveSupabaseUrl` in `src/lib/supabase.ts`; a misconfigured env value must fall back to the project URL instead of breaking every request.
+- Read `empresas` and `recursos_turisticos` for pages through the server functions in `src/lib/inventory.functions.ts` (route loaders), with the direct browser read only as fallback; some visitor networks cannot reach the database host.

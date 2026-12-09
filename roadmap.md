@@ -6,5 +6,5 @@
 - [x] Expor coordenadas, duração e concelho na query de roteiros.
 - [x] Testar regras, compilação e navegação sem inserir dados fictícios.
 - [x] Tabela criada no projeto externo e leitura pública validada.
-- [ ] Executar `db/recursos_turisticos_lote_14_distritos.sql` no SQL Editor — aguarda o utilizador (a chave pública não grava).
+- [x] Lote de 14 distritos executado pelo utilizador (114 registos ativos na tabela).
 - [ ] Confirmar horário/preço dos 27 recursos marcados POR CONFIRMAR — aguarda decisão do utilizador.

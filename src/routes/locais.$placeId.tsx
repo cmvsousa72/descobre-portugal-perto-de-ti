@@ -33,6 +33,7 @@ import {
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { formatOpenDays } from "@/lib/lisbon-time";
 import { RecursoFacts } from "@/components/RecursoFacts";
+import { getRecursoPlaceBySlug } from "@/lib/inventory.functions";
 import { fetchRecursoTuristicoBySlug, formatRecursoPrice } from "@/lib/recursos-turisticos";
 
 export const Route = createFileRoute("/locais/$placeId")({
@@ -41,8 +42,10 @@ export const Route = createFileRoute("/locais/$placeId")({
     if (staticPlace) return { place: staticPlace };
 
     if (params.placeId.startsWith("recurso:")) {
-      const resourcePlace = await fetchRecursoTuristicoBySlug(
-        params.placeId.replace("recurso:", ""),
+      const slug = params.placeId.replace("recurso:", "");
+      // Server read first; direct read as fallback if the server call fails.
+      const resourcePlace = await getRecursoPlaceBySlug({ data: { slug } }).catch(() =>
+        fetchRecursoTuristicoBySlug(slug),
       );
       if (resourcePlace) return { place: resourcePlace };
     }

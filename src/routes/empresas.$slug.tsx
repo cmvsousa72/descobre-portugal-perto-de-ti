@@ -25,7 +25,8 @@ import {
   type EmpresaPlanoDbValue,
 } from "@/lib/empresas";
 import { useLanguage } from "@/lib/i18n";
-import { supabase } from "@/lib/supabase";
+import { fetchActiveEmpresaBySlug } from "@/lib/empresas-feed";
+import { getEmpresaBySlug } from "@/lib/inventory.functions";
 
 interface EmpresaRecord {
   id: string;
@@ -55,19 +56,11 @@ const DEFAULT_COVER =
 
 export const Route = createFileRoute("/empresas/$slug")({
   loader: async ({ params }) => {
-    if (!supabase) throw notFound();
-    const { data, error } = await supabase
-      .from("empresas")
-      .select("*")
-      .eq("slug", params.slug)
-      .eq("estado", "ativo")
-      .maybeSingle();
-
-    if (error || !data) throw notFound();
-    const empresa = data as EmpresaRecord;
-    if (empresa.data_expiracao && new Date(empresa.data_expiracao) < new Date()) {
-      throw notFound();
-    }
+    // Server read first; direct read as fallback if the server call fails.
+    const empresa: EmpresaRecord | null = await getEmpresaBySlug({ data: { slug: params.slug } }).catch(
+      () => fetchActiveEmpresaBySlug(params.slug),
+    );
+    if (!empresa) throw notFound();
     return { empresa };
   },
   head: ({ loaderData }) => {
