@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
 import { Route as EmpresasSlugRouteImport } from './routes/empresas.$slug'
 import { Route as LocaisPlaceIdRouteImport } from './routes/locais.$placeId'
+import { Route as ApiPublicAprovarEmpresaRouteImport } from './routes/api/public/aprovar-empresa'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const LocaisPlaceIdRoute = LocaisPlaceIdRouteImport.update({
   path: '/locais/$placeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAprovarEmpresaRoute = ApiPublicAprovarEmpresaRouteImport.update({
+  id: '/api/public/aprovar-empresa',
+  path: '/api/public/aprovar-empresa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
   '/empresas/': typeof EmpresasIndexRoute
+  '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
   '/empresas': typeof EmpresasIndexRoute
+  '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,30 @@ export interface FileRoutesById {
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
   '/empresas/': typeof EmpresasIndexRoute
+  '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/empresas/$slug' | '/locais/$placeId' | '/empresas/'
+  fullPaths:
+    | '/'
+    | '/empresas/$slug'
+    | '/locais/$placeId'
+    | '/empresas/'
+    | '/api/public/aprovar-empresa'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/empresas/$slug' | '/locais/$placeId' | '/empresas'
-  id: '__root__' | '/' | '/empresas/$slug' | '/locais/$placeId' | '/empresas/'
+  to:
+    | '/'
+    | '/empresas/$slug'
+    | '/locais/$placeId'
+    | '/empresas'
+    | '/api/public/aprovar-empresa'
+  id:
+    | '__root__'
+    | '/'
+    | '/empresas/$slug'
+    | '/locais/$placeId'
+    | '/empresas/'
+    | '/api/public/aprovar-empresa'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +92,7 @@ export interface RootRouteChildren {
   EmpresasSlugRoute: typeof EmpresasSlugRoute
   LocaisPlaceIdRoute: typeof LocaisPlaceIdRoute
   EmpresasIndexRoute: typeof EmpresasIndexRoute
+  ApiPublicAprovarEmpresaRoute: typeof ApiPublicAprovarEmpresaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaisPlaceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/aprovar-empresa': {
+      id: '/api/public/aprovar-empresa'
+      path: '/api/public/aprovar-empresa'
+      fullPath: '/api/public/aprovar-empresa'
+      preLoaderRoute: typeof ApiPublicAprovarEmpresaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmpresasSlugRoute: EmpresasSlugRoute,
   LocaisPlaceIdRoute: LocaisPlaceIdRoute,
   EmpresasIndexRoute: EmpresasIndexRoute,
+  ApiPublicAprovarEmpresaRoute: ApiPublicAprovarEmpresaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

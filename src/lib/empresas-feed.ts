@@ -111,6 +111,8 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       category,
       priceFrom: 0,
       featured: row.plano === "destaque",
+      partner: true,
+      theme: row.area === "comercio_local" ? "comercio" : "atividades",
       happeningSoon: true,
       openDays: [0, 1, 2, 3, 4, 5, 6],
       tags: [],

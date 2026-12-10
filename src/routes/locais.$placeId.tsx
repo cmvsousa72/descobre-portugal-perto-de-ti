@@ -25,32 +25,54 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  getCategoryLabel,
   getDifficultyLabel,
   getDistrictLabel,
   getPlaceById,
 } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { formatOpenDays } from "@/lib/lisbon-time";
+import { useEffect, useState } from "react";
+import { OpenNowLabel } from "@/components/OpenNowLabel";
+import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
+import { BADGE_TONE_CLASS, PlaceDetailLink } from "@/components/PlaceCard";
 import { RecursoFacts } from "@/components/RecursoFacts";
-import { getRecursoPlaceBySlug } from "@/lib/inventory.functions";
-import { fetchRecursoTuristicoBySlug, formatRecursoPrice } from "@/lib/recursos-turisticos";
+import { PLACES, getThemeLabel, getPlaceTheme } from "@/data/places";
+import type { Place } from "@/data/place-types";
+import { CONTACT_EMAIL } from "@/lib/contact";
+import {
+  getComercioPlaceBySlug,
+  getPartnerInventory,
+  getRecursoPlaceBySlug,
+  type PartnerInventory,
+} from "@/lib/inventory.functions";
+import { getNearbyPartners, getPriceBadge, isFreeAccess, isPartner } from "@/lib/place-meta";
+import { fetchRecursoTuristicoBySlug } from "@/lib/recursos-turisticos";
+import { useNow } from "@/lib/visitor";
+
+const NO_PARTNERS: PartnerInventory = { partners: [], recommendations: {} };
+
+async function loadPlace(placeId: string): Promise<Place | null> {
+  const staticPlace = getPlaceById(placeId);
+  if (staticPlace) return staticPlace;
+  if (placeId.startsWith("recurso:")) {
+    const slug = placeId.replace("recurso:", "");
+    // Server read first; direct read as fallback if the server call fails.
+    return getRecursoPlaceBySlug({ data: { slug } }).catch(() => fetchRecursoTuristicoBySlug(slug));
+  }
+  if (placeId.startsWith("comercio:")) {
+    return getComercioPlaceBySlug({ data: { slug: placeId.replace("comercio:", "") } }).catch(() => null);
+  }
+  return null;
+}
 
 export const Route = createFileRoute("/locais/$placeId")({
   loader: async ({ params }) => {
-    const staticPlace = getPlaceById(params.placeId);
-    if (staticPlace) return { place: staticPlace };
-
-    if (params.placeId.startsWith("recurso:")) {
-      const slug = params.placeId.replace("recurso:", "");
-      // Server read first; direct read as fallback if the server call fails.
-      const resourcePlace = await getRecursoPlaceBySlug({ data: { slug } }).catch(() =>
-        fetchRecursoTuristicoBySlug(slug),
-      );
-      if (resourcePlace) return { place: resourcePlace };
-    }
-
-    throw notFound();
+    const [place, extras] = await Promise.all([
+      loadPlace(params.placeId),
+      getPartnerInventory().catch(() => NO_PARTNERS),
+    ]);
+    if (!place) throw notFound();
+    return { place, partners: extras.partners, recommendations: extras.recommendations };
   },
   head: ({ loaderData }) => {
     const place = loaderData?.place;
@@ -97,12 +119,21 @@ function PlaceNotFound() {
 }
 
 function PlaceDetailPage() {
-  const { place } = Route.useLoaderData();
+  const { place, partners, recommendations } = Route.useLoaderData();
+  const now = useNow();
+  // Fair rotation: a new order of nearby partners on each visit, set after hydration.
+  const [seed, setSeed] = useState(0);
+  useEffect(() => {
+    setSeed(Math.floor(Math.random() * 1_000_000) + 1);
+  }, []);
+  const nearbyPartners = isFreeAccess(place)
+    ? getNearbyPartners(place, [...partners, ...PLACES.filter(isPartner)], seed)
+    : [];
   const { lang, t } = useLanguage();
 
   const title = t(place.name);
   const districtName = t(getDistrictLabel(place.district));
-  const categoryName = t(getCategoryLabel(place.category));
+  const categoryName = t(getThemeLabel(getPlaceTheme(place)));
   const difficultyName = t(getDifficultyLabel(place.difficulty));
   const openDaysText = t(formatOpenDays(place.openDays));
   const formattedDistance =
@@ -122,18 +153,11 @@ function PlaceDetailPage() {
     ? `https://wa.me/${place.whatsapp}?text=${encodeURIComponent(whatsappMessage)}`
     : "";
 
-  const priceBadgeText =
-    place.type === "free"
-      ? t(UI_COPY.badgeFree)
-      : place.type === "unknown"
-        ? lang === "pt"
-          ? "Preço sob consulta"
-          : "Price on request"
-        : place.inventory
-          ? `${lang === "pt" ? "Entrada" : "Entry"} ${formatRecursoPrice(place.inventory.preco_entrada, lang)}`
-          : lang === "pt"
-          ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
-          : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
+  const badge = getPriceBadge(place, lang);
+  const priceBadgeText = badge.text;
+  const correctionHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+    `Sugestão de correção: ${place.name.pt}`,
+  )}&body=${encodeURIComponent(`Local: ${place.name.pt} (${place.id})\n\nO que deve ser corrigido:\n`)}`;
 
   const handleShare = async () => {
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -172,8 +196,7 @@ function PlaceDetailPage() {
             <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
-                  variant={place.type === "free" ? "free" : "paid"}
-                  className="rounded-full px-3 py-1 text-xs font-bold uppercase"
+                  className={`rounded-full border-transparent px-3 py-1 text-xs font-bold uppercase shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`}
                 >
                   {priceBadgeText}
                 </Badge>
@@ -211,10 +234,27 @@ function PlaceDetailPage() {
               <p className="text-sm leading-relaxed text-foreground/85 sm:text-base">
                 {t(place.description)}
               </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <OpenNowLabel place={place} now={now} />
+                <RecommendationSummary place={place} count={recommendations[place.id]} />
+              </div>
             </header>
 
+            <PlaceActions place={place} />
+            {place.editorial ? (
+              <div className="rounded-xl border border-paid/40 bg-paid-soft p-4 text-sm">
+                <p className="font-semibold text-foreground">
+                  {lang === "pt" ? "Sugestão Editorial do Portugal365" : "Portugal365 Editor's Pick"}
+                </p>
+                <p className="mt-1 text-foreground/80">{t(place.address)}</p>
+                <Link to="/empresas" className="mt-2 inline-block font-semibold text-paid-ink hover:underline">
+                  {lang === "pt" ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}
+                </Link>
+              </div>
+            ) : null}
+
             {/* Key metrics (inventory resources list these in their own facts block) */}
-            {place.inventory ? null : (
+            {place.inventory || place.editorial ? null : (
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-sand/55 p-3.5 text-center sm:p-4">
               <div>
                 <p className="flex items-center justify-center gap-1 text-[10px] font-semibold text-muted-foreground uppercase sm:text-[11px]">
@@ -276,7 +316,7 @@ function PlaceDetailPage() {
 
             {place.inventory ? (
               <RecursoFacts row={place.inventory} variant="detail" />
-            ) : (
+            ) : place.editorial ? null : (
               <>
             {/* Practical Details: Best time, Free parking, Schedule/Open days, Address & Coordinates */}
             <div className="grid gap-4 rounded-xl bg-sand p-4 text-sm sm:grid-cols-2 sm:p-5">
@@ -361,9 +401,9 @@ function PlaceDetailPage() {
 
             {/* Actions: Open in Google Maps with coordinates + Share / Operator booking */}
             <div className="space-y-3 border-t border-border pt-5">
-              {place.type === "paid" && !place.inventory ? (
+              {place.type === "paid" && !place.inventory && (place.priceFrom ?? 0) > 0 ? (
                 <div className="flex items-baseline justify-between rounded-xl border border-border bg-paid-soft px-4 py-3">
-                  <span className="text-xs font-semibold tracking-wide text-paid-foreground uppercase">
+                  <span className="text-xs font-semibold tracking-wide text-paid-ink uppercase">
                     {t(UI_COPY.modalFromPrice)}
                   </span>
                   <span className="font-display text-2xl font-bold text-foreground tabular-nums">
@@ -375,7 +415,7 @@ function PlaceDetailPage() {
                 </div>
               ) : null}
 
-              {place.type === "paid" && !place.inventory ? (
+              {isPartner(place) ? (
                 <div className="flex flex-col gap-2.5 sm:flex-row">
                   {whatsappUrl ? (
                     <Button
@@ -409,7 +449,7 @@ function PlaceDetailPage() {
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Button
                   asChild
-                  variant={place.type === "free" ? "free" : "secondary"}
+                  variant={isFreeAccess(place) ? "free" : "secondary"}
                   size="lg"
                   className="h-12 w-full rounded-xl sm:flex-1"
                 >
@@ -431,9 +471,51 @@ function PlaceDetailPage() {
                   {t(UI_COPY.modalShare)}
                 </Button>
               </div>
+              <a href={correctionHref} className="inline-block text-xs font-medium text-muted-foreground underline-offset-2 hover:text-primary hover:underline">
+                {lang === "pt" ? "Sugerir correção" : "Suggest a correction"}
+              </a>
             </div>
           </div>
         </article>
+
+        {nearbyPartners.length > 0 ? (
+          <section className="mt-8">
+            <h2 className="font-display text-xl font-bold text-foreground">
+              {lang === "pt" ? "Perto daqui, sem comissões" : "Nearby, commission-free"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {lang === "pt"
+                ? "Operadores e comércio local do mesmo concelho ou distrito, em rotação justa."
+                : "Operators and local businesses from the same municipality or district, in fair rotation."}
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {nearbyPartners.map((partner) => (
+                <PlaceDetailLink
+                  key={partner.id}
+                  place={partner}
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-paid"
+                >
+                  {partner.image ? (
+                    <img src={partner.image} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                  ) : (
+                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-paid-soft">
+                      <MapPin className="h-6 w-6 text-paid-ink" aria-hidden="true" />
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-bold tracking-wide text-paid-ink uppercase">
+                      {getPriceBadge(partner, lang).text}
+                    </span>
+                    <span className="block truncate font-display text-base font-semibold text-foreground">
+                      {t(partner.name)}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">{partner.municipality}</span>
+                  </span>
+                </PlaceDetailLink>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </main>
 
       <SiteFooter />

@@ -335,6 +335,13 @@ export function getRecursoGoogleMapsUrl(row: Pick<RecursoTuristicoRow, "latitude
 }
 
 /** Only facts present in the row are returned; nothing is filled in with guesses. */
+/** Drops "not published by the managing body" placeholders: only confirmed information is shown. */
+export function publishedOnly(value: string | null): string | null {
+  if (!value) return null;
+  const plain = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /nao publicad|nao indicad|sem informacao|por confirmar/.test(plain) ? null : value;
+}
+
 export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFact[] {
   const facts: RecursoFact[] = [];
   const add = (key: RecursoFactKey, value: string | null, link = false) => {
@@ -343,8 +350,16 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
     facts.push({ key, label: FACT_LABELS[key][lang], value, ...(href ? { href } : {}) });
   };
   add("morada", [row.morada, row.freguesia, row.concelho].filter(Boolean).join(", ") || null);
-  add("horarios", row.horarios);
-  add("preco", row.preco_texto ?? formatRecursoPrice(row.preco_entrada, lang));
+  add("horarios", publishedOnly(row.horarios));
+  const openAccess = row.preco_entrada === null && row.categoria !== "museus";
+  add(
+    "preco",
+    openAccess
+      ? lang === "pt"
+        ? "Acesso livre"
+        : "Free access"
+      : (row.preco_texto ?? formatRecursoPrice(row.preco_entrada, lang)),
+  );
   add("periodicidade", row.periodicidade);
   add("dias", formatRecursoDays(row.dias_semana, lang) ?? row.dias_texto ?? null);
   add(
@@ -355,8 +370,8 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
   );
   add("duracao", row.duracao_texto ?? (row.duracao_estimada > 0 ? formatRecursoDuration(row.duracao_estimada)[lang] : null));
   add("dificuldade", row.dificuldade);
-  add("acessibilidade", row.acessibilidade);
-  add("estacionamento", row.estacionamento);
+  add("acessibilidade", publishedOnly(row.acessibilidade));
+  add("estacionamento", publishedOnly(row.estacionamento));
   add("estado", getRecursoEstadoLabel(row.estado_funcionamento, lang));
   add("contactos", row.contactos);
   add("website", row.website, true);

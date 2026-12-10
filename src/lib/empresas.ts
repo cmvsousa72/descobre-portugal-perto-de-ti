@@ -2,28 +2,50 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CategoryId, DistrictId } from "@/data/place-types";
 import type { BilingualText, Language } from "@/lib/i18n";
 
-export const EMPRESA_PLAN_IDS = ["gratuito", "profissional", "destaque"] as const;
+/** Plans sold today. Single source of truth for the values written to empresas.plano. */
+export const EMPRESA_PLAN_IDS = ["comercio_local", "operador_turistico", "multi_experiencia"] as const;
+/** Plans of businesses registered before December 2026; still read, no longer sold. */
+export const LEGACY_PLAN_IDS = ["gratuito", "profissional", "destaque"] as const;
 
-/** Single source of truth for the values accepted by empresas.plano. */
 export type EmpresaPlanId = (typeof EMPRESA_PLAN_IDS)[number];
-export type EmpresaPlanoDbValue = EmpresaPlanId;
+export type LegacyPlanId = (typeof LEGACY_PLAN_IDS)[number];
+export type EmpresaPlanoDbValue = EmpresaPlanId | LegacyPlanId;
 
-const EMPRESA_PLAN_PRIORITY: Record<EmpresaPlanId, number> = {
-  destaque: 1,
-  profissional: 2,
-  gratuito: 3,
-};
+export const BILLING_PERIODS = ["anual", "semestral"] as const;
+export type BillingPeriod = (typeof BILLING_PERIODS)[number];
 
 export function isEmpresaPlan(value: unknown): value is EmpresaPlanId {
   return typeof value === "string" && EMPRESA_PLAN_IDS.includes(value as EmpresaPlanId);
 }
 
+export function isBillingPeriod(value: unknown): value is BillingPeriod {
+  return value === "anual" || value === "semestral";
+}
+
+/** Paying plans share one rank (fair rotation decides the order); the old free plan comes last. */
 export function getEmpresaPlanPriority(plan: string): number {
-  return isEmpresaPlan(plan) ? EMPRESA_PLAN_PRIORITY[plan] : 99;
+  if (isEmpresaPlan(plan) || plan === "destaque") return 1;
+  if (plan === "profissional") return 2;
+  return plan === "gratuito" ? 3 : 99;
 }
 
 export function hasProfessionalFeatures(plan: string): boolean {
-  return plan === "profissional" || plan === "destaque";
+  return isEmpresaPlan(plan) || plan === "profissional" || plan === "destaque";
+}
+
+export function getMaxPhotos(plan: string): number {
+  if (plan === "gratuito") return 1;
+  if (plan === "profissional") return 6;
+  return 15;
+}
+
+/** Founding partner code: free full access for the first invited businesses. */
+export const FOUNDER_CODE = "FUNDADOR2026";
+export const FOUNDER_CODE_LIMIT = 20;
+export const FOUNDER_FREE_MONTHS = 6;
+
+export function normalizeFounderCode(value: string): string {
+  return value.trim().toUpperCase();
 }
 
 export type EmpresaAreaId = "turismo" | "comercio_local";
@@ -53,67 +75,79 @@ export const EMPRESA_AREAS: readonly BusinessArea[] = [
   },
 ];
 
+export interface PlanPrice {
+  /** Charged once per period, in euros. */
+  total: number;
+  /** Monthly equivalent shown on the plan card, in euros. */
+  monthly: number;
+}
+
 export interface BusinessPlan {
   id: EmpresaPlanId;
   name: BilingualText;
-  priceEuro: number;
-  priceLabel: BilingualText;
-  billingPeriod: BilingualText;
-  badge?: BilingualText;
-  maxPhotos: number;
+  area: EmpresaAreaId;
+  prices: Record<BillingPeriod, PlanPrice>;
+  /** Listings included in the plan. */
+  listings: number;
   features: readonly BilingualText[];
 }
 
 export const BUSINESS_PLANS: readonly BusinessPlan[] = [
   {
-    id: "gratuito",
-    name: { pt: "Plano Base", en: "Base Plan" },
-    priceEuro: 0,
-    priceLabel: { pt: "0€", en: "€0" },
-    billingPeriod: { pt: "Gratuito", en: "Free" },
-    maxPhotos: 1,
+    id: "comercio_local",
+    name: { pt: "Comércio Local", en: "Local Commerce" },
+    area: "comercio_local",
+    prices: { anual: { total: 99, monthly: 8.25 }, semestral: { total: 59, monthly: 9.8 } },
+    listings: 1,
     features: [
-      { pt: "Presença no diretório", en: "Presence in the directory" },
-      { pt: "Morada e telefone", en: "Address and phone number" },
-      { pt: "1 foto incluída", en: "1 photo included" },
+      { pt: "1 ficha completa", en: "1 complete listing" },
+      { pt: "Rotação justa perto de locais grátis", en: "Fair rotation next to free places" },
+      { pt: "Contacto direto: WhatsApp e morada", en: "Direct contact: WhatsApp and address" },
     ],
   },
   {
-    id: "profissional",
-    name: { pt: "Plano Profissional", en: "Professional Plan" },
-    priceEuro: 39,
-    priceLabel: { pt: "39€", en: "€39" },
-    billingPeriod: { pt: "/ano", en: "/year" },
-    badge: { pt: "Mais popular", en: "Most popular" },
-    maxPhotos: 6,
+    id: "operador_turistico",
+    name: { pt: "Operador Turístico", en: "Tour Operator" },
+    area: "turismo",
+    prices: { anual: { total: 199, monthly: 16.5 }, semestral: { total: 119, monthly: 19.8 } },
+    listings: 1,
     features: [
-      { pt: "Tudo do Plano Base", en: "Everything in Base Plan" },
-      { pt: "Botão WhatsApp direto", en: "Direct WhatsApp button" },
-      { pt: "Website, redes sociais e horário", en: "Website, social media & schedule" },
-      { pt: "Até 6 fotos", en: "Up to 6 photos" },
-      { pt: "Prioridade nas listas", en: "Priority placement in lists" },
+      { pt: "1 experiência em Atividades Turísticas", en: "1 experience in Tourist Activities" },
+      { pt: "0% de comissões", en: "0% commissions" },
+      { pt: "Rotação justa", en: "Fair rotation" },
     ],
   },
   {
-    id: "destaque",
-    name: { pt: "Plano Destaque Turismo", en: "Tourism Spotlight Plan" },
-    priceEuro: 79,
-    priceLabel: { pt: "79€", en: "€79" },
-    billingPeriod: { pt: "/ano", en: "/year" },
-    badge: { pt: "Recomendado Portugal365", en: "Portugal365 Recommended" },
-    maxPhotos: 15,
+    id: "multi_experiencia",
+    name: { pt: "Multi-Experiência", en: "Multi-Experience" },
+    area: "turismo",
+    prices: { anual: { total: 349, monthly: 29 }, semestral: { total: 199, monthly: 33.15 } },
+    listings: 4,
     features: [
-      { pt: "Tudo do Plano Profissional", en: "Everything in Professional Plan" },
-      { pt: "1.º lugar na categoria/concelho", en: "#1 spot in category/municipality" },
-      { pt: "Até 15 fotos", en: "Up to 15 photos" },
-      { pt: 'Selo "Recomendado Portugal365"', en: '"Recommended Portugal365" badge' },
-      { pt: "Destaque na página inicial", en: "Homepage spotlight" },
+      { pt: "Até 4 fichas ou atividades distintas", en: "Up to 4 separate listings or activities" },
+      { pt: "0% de comissões", en: "0% commissions" },
+      { pt: "Rotação justa em todas as fichas", en: "Fair rotation on every listing" },
     ],
   },
 ];
 
+/** Stripe Payment Links per plan and period. Placeholders until the real links are created. */
+export const STRIPE_PLAN_LINKS: Record<EmpresaPlanId, Record<BillingPeriod, string>> = {
+  comercio_local: { anual: "#stripe-placeholder", semestral: "#stripe-placeholder" },
+  operador_turistico: { anual: "#stripe-placeholder", semestral: "#stripe-placeholder" },
+  multi_experiencia: { anual: "#stripe-placeholder", semestral: "#stripe-placeholder" },
+};
+
+export function formatEuro(value: number, lang: Language): string {
+  const text = Number.isInteger(value) ? String(value) : value.toFixed(2);
+  return lang === "pt" ? `${text.replace(".", ",")}€` : `€${text}`;
+}
+
 export interface EmpresaFormValues {
   plan: EmpresaPlanId;
+  period: BillingPeriod;
+  /** Founding partner code typed by the business, or "". */
+  founderCode: string;
   area: EmpresaAreaId;
   name: string;
   district: DistrictId;
@@ -140,19 +174,27 @@ export interface EmpresaInsert {
   plano: EmpresaPlanoDbValue;
   origem: "organica";
   estado: "pendente";
+  periodo?: BillingPeriod;
+  codigo_fundador?: string | null;
+  token_aprovacao?: string;
 }
 
 export type SubmitEmpresaResult =
-  | { ok: true; data: EmpresaInsert }
+  | { ok: true; data: EmpresaInsert; legacy: boolean }
   | { ok: false; reason: "not_configured" | "insert_failed"; message: string };
 
-export function getPlanById(planId: EmpresaPlanId): BusinessPlan {
+export function getPlanById(planId: string): BusinessPlan {
   const match = BUSINESS_PLANS.find((plan) => plan.id === planId);
   return match ?? BUSINESS_PLANS[0]!;
 }
 
 export function isEmpresaArea(value: unknown): value is EmpresaAreaId {
   return value === "turismo" || value === "comercio_local";
+}
+
+/** The area a plan belongs to: the Comércio Local plan is local commerce, the others tourism. */
+export function getAreaForPlan(planId: EmpresaPlanId): EmpresaAreaId {
+  return getPlanById(planId).area;
 }
 
 export function getDefaultAreaForCategory(category: CategoryId): EmpresaAreaId {
@@ -212,12 +254,20 @@ export function validateEmpresaForm(form: EmpresaFormValues, lang: Language): st
   return null;
 }
 
-export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?: string): EmpresaInsert {
+export interface EmpresaInsertExtras {
+  slug?: string;
+  /** One-time token that the approval link must present. */
+  approvalToken?: string;
+}
+
+/** Every submitted listing is saved as pending: nothing is public before approval. */
+export function buildEmpresaInsertPayload(form: EmpresaFormValues, extras: EmpresaInsertExtras = {}): EmpresaInsert {
   const nome = form.name.trim();
   const website = form.website.trim();
+  const founderCode = normalizeFounderCode(form.founderCode);
   return {
     nome,
-    slug: slugOverride ?? generateEmpresaSlug(nome),
+    slug: extras.slug ?? generateEmpresaSlug(nome),
     area: form.area,
     categoria: form.category,
     distrito: form.district,
@@ -229,7 +279,19 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, slugOverride?
     plano: form.plan,
     origem: "organica",
     estado: "pendente",
+    periodo: form.period,
+    codigo_fundador: founderCode ? founderCode : null,
+    ...(extras.approvalToken ? { token_aprovacao: extras.approvalToken } : {}),
   };
+}
+
+/**
+ * The same listing in the columns and plan values the table had before the December 2026
+ * update, used when that update has not been run yet so registrations are never lost.
+ */
+export function toLegacyPayload(payload: EmpresaInsert): EmpresaInsert {
+  const { periodo: _periodo, codigo_fundador: _codigo, token_aprovacao: _token, ...rest } = payload;
+  return { ...rest, plano: payload.plano === "multi_experiencia" ? "destaque" : "profissional" };
 }
 
 export function formatSupabaseError(error: {
@@ -258,9 +320,12 @@ function makeSlugSuffix(): string {
   return Math.random().toString(36).slice(2, 6);
 }
 
+const SCHEMA_ERROR_CODES = ["23514", "42703", "PGRST204"];
+
 export async function submitEmpresa(
   client: SupabaseClient | null,
   form: EmpresaFormValues,
+  extras: EmpresaInsertExtras = {},
 ): Promise<SubmitEmpresaResult> {
   if (!client) {
     return {
@@ -270,21 +335,18 @@ export async function submitEmpresa(
     };
   }
 
-  const payload = buildEmpresaInsertPayload(form);
-  const error = await safeInsert(client, payload);
-
-  if (!error) {
-    return { ok: true, data: payload };
-  }
-
-  if (error.code === "23505") {
-    const retryPayload = buildEmpresaInsertPayload(form, `${payload.slug}-${makeSlugSuffix()}`);
-    const retryError = await safeInsert(client, retryPayload);
-    if (!retryError) {
-      return { ok: true, data: retryPayload };
+  let payload = buildEmpresaInsertPayload(form, extras);
+  let legacy = false;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const error = await safeInsert(client, legacy ? toLegacyPayload(payload) : payload);
+    if (!error) return { ok: true, data: payload, legacy };
+    if (error.code === "23505" && !payload.slug.match(/-[a-z0-9]{4}$/)) {
+      payload = { ...payload, slug: `${payload.slug}-${makeSlugSuffix()}` };
+    } else if (!legacy && SCHEMA_ERROR_CODES.includes(error.code ?? "")) {
+      legacy = true;
+    } else {
+      return { ok: false, reason: "insert_failed", message: formatSupabaseError(error) };
     }
-    return { ok: false, reason: "insert_failed", message: formatSupabaseError(retryError) };
   }
-
-  return { ok: false, reason: "insert_failed", message: formatSupabaseError(error) };
+  return { ok: false, reason: "insert_failed", message: "Não foi possível gravar o registo." };
 }

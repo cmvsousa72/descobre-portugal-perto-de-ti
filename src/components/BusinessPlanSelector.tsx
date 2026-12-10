@@ -1,120 +1,98 @@
-import { Check, Crown, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { BUSINESS_PLANS, type EmpresaPlanId } from "@/lib/empresas";
+import { Check, CreditCard } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  BUSINESS_PLANS,
+  STRIPE_PLAN_LINKS,
+  formatEuro,
+  type BillingPeriod,
+  type EmpresaPlanId,
+} from "@/lib/empresas";
 import { useLanguage } from "@/lib/i18n";
 
 interface BusinessPlanSelectorProps {
   selectedPlan: EmpresaPlanId;
+  period: BillingPeriod;
   onSelectPlan: (plan: EmpresaPlanId) => void;
+  onChangePeriod: (period: BillingPeriod) => void;
 }
 
-export function BusinessPlanSelector({ selectedPlan, onSelectPlan }: BusinessPlanSelectorProps) {
+export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onChangePeriod }: BusinessPlanSelectorProps) {
   const { lang, t } = useLanguage();
+  const pt = lang === "pt";
 
   return (
-    <section aria-labelledby="plan-selector-heading" className="mt-8 space-y-4">
-      <div className="space-y-1">
-        <h2 id="plan-selector-heading" className="font-display text-2xl font-bold text-foreground">
-          {lang === "pt" ? "Escolhe o teu plano" : "Choose your plan"}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {lang === "pt"
-            ? "Seleciona o plano ideal para o teu negócio antes de preencheres os dados."
-            : "Select the plan that best fits your business before submitting your details."}
-        </p>
+    <section aria-labelledby="plan-selector-heading" className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h2 id="plan-selector-heading" className="font-display text-2xl font-bold text-foreground">
+            {pt ? "Escolhe o teu plano" : "Choose your plan"}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {pt
+              ? "Subscreve primeiro; depois do pagamento preenches a tua ficha."
+              : "Subscribe first; after payment you fill in your listing."}
+          </p>
+        </div>
+        <div role="group" aria-label={pt ? "Período de faturação" : "Billing period"} className="inline-flex h-11 rounded-full border border-border bg-card p-1">
+          {(
+            [
+              { id: "anual", label: pt ? "Anual (Poupa 2 meses)" : "Yearly (Save 2 months)" },
+              { id: "semestral", label: pt ? "Semestral" : "Half-yearly" },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={period === option.id}
+              onClick={() => onChangePeriod(option.id)}
+              className={`cursor-pointer rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm ${
+                period === option.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {BUSINESS_PLANS.map((plan) => {
           const isSelected = selectedPlan === plan.id;
-          const isSpotlight = plan.id === "destaque";
-          const isPro = plan.id === "profissional";
-
-          const cardClasses = isSelected
-            ? isSpotlight
-              ? "border-paid bg-paid-soft/45 ring-2 ring-paid/35 shadow-sm"
-              : "border-primary bg-accent/45 ring-2 ring-primary/25 shadow-sm"
-            : "border-border bg-card hover:border-primary/45";
-
+          const price = plan.prices[period];
           return (
-            <button
+            <div
               key={plan.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelectPlan(plan.id)}
-              className={`group flex h-full cursor-pointer flex-col justify-between rounded-2xl border p-5 text-left transition-all ${cardClasses}`}
+              className={`flex h-full flex-col justify-between rounded-2xl border p-5 transition-all ${
+                isSelected ? "border-primary bg-accent/50 ring-2 ring-primary/25" : "border-border bg-card"
+              }`}
             >
-              <div className="space-y-4">
-                <div className="space-y-2.5">
-                  <div className="flex min-h-6 items-center">
-                    {plan.badge ? (
-                      <Badge
-                        className={
-                          isSpotlight
-                            ? "bg-featured text-featured-foreground hover:bg-featured"
-                            : "bg-primary text-primary-foreground hover:bg-primary"
-                        }
-                      >
-                        {t(plan.badge)}
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">{t(plan.billingPeriod)}</Badge>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {isSpotlight ? (
-                      <Crown className="h-4 w-4 shrink-0 text-paid" aria-hidden="true" />
-                    ) : isPro ? (
-                      <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    ) : null}
-                    <h3 className="font-display text-lg leading-snug font-bold text-foreground">
-                      {t(plan.name)}
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="flex items-baseline gap-1.5 border-b border-border/70 pb-3">
-                  <span className="font-display text-3xl font-bold tracking-tight text-foreground">
-                    {t(plan.priceLabel)}
+              <button type="button" aria-pressed={isSelected} onClick={() => onSelectPlan(plan.id)} className="cursor-pointer space-y-4 text-left">
+                <h3 className="font-display text-xl font-bold text-foreground">{t(plan.name)}</h3>
+                <p>
+                  <span className="font-display text-4xl font-bold text-primary tabular-nums">{formatEuro(price.monthly, lang)}</span>
+                  <span className="text-sm text-muted-foreground">{pt ? "/mês" : "/month"}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {pt ? "Cobrado" : "Billed"} {formatEuro(price.total, lang)}
+                    {period === "anual" ? (pt ? " por ano" : " per year") : pt ? " por semestre" : " every 6 months"}
+                    {pt ? ", renovação automática" : ", renews automatically"}
                   </span>
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {t(plan.billingPeriod)}
-                  </span>
-                </div>
-
-                <ul className="space-y-2">
+                </p>
+                <ul className="space-y-2 text-sm text-foreground/85">
                   {plan.features.map((feature) => (
-                    <li
-                      key={feature.pt}
-                      className="flex items-start gap-2 text-sm leading-snug text-foreground/90"
-                    >
+                    <li key={feature.pt} className="flex items-start gap-2">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-free" aria-hidden="true" />
-                      <span>{t(feature)}</span>
+                      {t(feature)}
                     </li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="mt-5 pt-2">
-                <span
-                  className={`flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold transition-colors ${
-                    isSelected
-                      ? isSpotlight
-                        ? "bg-featured text-featured-foreground"
-                        : "bg-primary text-primary-foreground"
-                      : "border border-border bg-background text-foreground group-hover:bg-muted"
-                  }`}
-                >
-                  {isSelected
-                    ? lang === "pt"
-                      ? "Plano selecionado"
-                      : "Selected plan"
-                    : lang === "pt"
-                      ? "Escolher este plano"
-                      : "Choose this plan"}
-                </span>
-              </div>
-            </button>
+              </button>
+              <Button asChild className="mt-5 h-11 gap-2 rounded-full">
+                <a href={STRIPE_PLAN_LINKS[plan.id][period]} onClick={() => onSelectPlan(plan.id)}>
+                  <CreditCard className="h-4 w-4" aria-hidden="true" />
+                  {pt ? "Subscrever" : "Subscribe"} {t(plan.name)}
+                </a>
+              </Button>
+            </div>
           );
         })}
       </div>

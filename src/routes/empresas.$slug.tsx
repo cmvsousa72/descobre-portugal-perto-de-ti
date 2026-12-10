@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getCategoryLabel, getDistrictLabel, type CategoryId, type DistrictId } from "@/data/places";
 import {
-  getPlanById,
+  getMaxPhotos,
   hasProfessionalFeatures,
   type EmpresaPlanoDbValue,
 } from "@/lib/empresas";
@@ -104,7 +104,7 @@ function EmpresaDetailPage() {
   const { t } = useLanguage();
 
   const isPro = hasProfessionalFeatures(empresa.plano);
-  const maxPhotos = getPlanById(empresa.plano).maxPhotos;
+  const maxPhotos = getMaxPhotos(empresa.plano);
 
   const allPhotos = [
     empresa.foto_capa || DEFAULT_COVER,

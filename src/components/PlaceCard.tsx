@@ -1,23 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import {
-  Baby,
-  Clock,
-  ExternalLink,
-  Footprints,
-  MapPin,
-  PawPrint,
-  Sparkles,
-  Trees,
-} from "lucide-react";
+import { Clock, ExternalLink, MapPin, Navigation, PawPrint, Baby, Trees } from "lucide-react";
+import { OpenNowLabel } from "@/components/OpenNowLabel";
+import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
 import { Badge } from "@/components/ui/badge";
-import { getDifficultyLabel, getDistrictLabel, type Place } from "@/data/places";
+import { getDistrictLabel, getPlaceTheme, getThemeLabel, type Place } from "@/data/places";
 import { RecursoFacts } from "@/components/RecursoFacts";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { formatRecursoPrice } from "@/lib/recursos-turisticos";
+import { getPriceBadge, getScheduleText, type BadgeTone } from "@/lib/place-meta";
+import { publishedOnly } from "@/lib/recursos-turisticos";
+import type { RecommendationCount } from "@/lib/recomendacoes";
 
 interface PlaceCardProps {
   place: Place;
+  now?: Date | null;
+  /** Distance from the visitor, when "Perto de Mim" is on. */
+  distanceFromUserKm?: number | null;
+  count?: RecommendationCount | undefined;
 }
 
 interface PlaceDetailLinkProps {
@@ -26,19 +25,14 @@ interface PlaceDetailLinkProps {
   children: ReactNode;
 }
 
-function PlaceDetailLink({ place, className, children }: PlaceDetailLinkProps) {
+export function PlaceDetailLink({ place, className, children }: PlaceDetailLinkProps) {
   if (place.id.startsWith("empresa:")) {
     return (
-      <Link
-        to="/empresas/$slug"
-        params={{ slug: place.id.replace("empresa:", "") }}
-        className={className}
-      >
+      <Link to="/empresas/$slug" params={{ slug: place.id.replace("empresa:", "") }} className={className}>
         {children}
       </Link>
     );
   }
-
   return (
     <Link to="/locais/$placeId" params={{ placeId: place.id }} className={className}>
       {children}
@@ -46,93 +40,74 @@ function PlaceDetailLink({ place, className, children }: PlaceDetailLinkProps) {
   );
 }
 
-export function PlaceCard({ place }: PlaceCardProps) {
-  const { lang, t } = useLanguage();
-  const districtName = t(getDistrictLabel(place.district));
-  const difficultyText = t(getDifficultyLabel(place.difficulty));
-  const formattedDistance =
-    place.distanceKm > 0
-      ? lang === "pt"
-        ? `${place.distanceKm.toFixed(1).replace(".", ",")} km`
-        : `${place.distanceKm.toFixed(1)} km`
-      : "—";
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+export const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
+  free: "bg-free text-free-foreground",
+  paid: "bg-culture text-culture-foreground",
+  partner: "bg-paid text-paid-foreground",
+  neutral: "bg-card text-foreground",
+};
 
-  const priceBadgeText =
-    place.type === "free"
-      ? t(UI_COPY.badgeFree)
-      : place.type === "unknown"
-        ? lang === "pt"
-          ? "Preço sob consulta"
-          : "Price on request"
-        : place.inventory
-          ? `${lang === "pt" ? "Entrada" : "Entry"} ${formatRecursoPrice(place.inventory.preco_entrada, lang)}`
-          : lang === "pt"
-          ? `${t(UI_COPY.badgePaidPrefix)} ${place.priceFrom ?? 0}€`
-          : `${t(UI_COPY.badgePaidPrefix)} €${place.priceFrom ?? 0}`;
+export function PlaceCard({ place, now = null, distanceFromUserKm = null, count }: PlaceCardProps) {
+  const { lang, t } = useLanguage();
+  const pt = lang === "pt";
+  const badge = getPriceBadge(place, lang);
+  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+  const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
+  const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
 
   return (
     <article className="discovery-card group flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
       <PlaceDetailLink
         place={place}
-        className="flex flex-1 w-full flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full flex-1 cursor-pointer flex-col text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
       >
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-          {place.image ? <img
-            src={place.image}
-            alt={t(place.name)}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          /> : <MapPin className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />}
-          <div className="absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant={place.type === "free" ? "free" : "paid"}
-                className="rounded-full px-3 py-1 text-[11px] font-bold tracking-wide uppercase"
-              >
-                {priceBadgeText}
-              </Badge>
-              {place.outdoors ? (
-                <Badge
-                  variant="outdoors"
-                  className="gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase"
-                >
-                  <Trees className="h-3 w-3" aria-hidden="true" />
-                  {t(UI_COPY.badgeOutdoors)}
-                </Badge>
-              ) : null}
-            </div>
-            {place.featured ? (
-              <Badge
-                variant="featured"
-                className="gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase"
-              >
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                {t(UI_COPY.badgeFeatured)}
+          {place.image ? (
+            <img
+              src={place.image}
+              alt={t(place.name)}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <MapPin className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
+          )}
+          <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">
+            <Badge className={`rounded-full border-transparent px-3 py-1 text-[11px] font-bold tracking-wide uppercase shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`}>
+              {badge.text}
+            </Badge>
+            {place.outdoors ? (
+              <Badge variant="outdoors" className="gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase">
+                <Trees className="h-3 w-3" aria-hidden="true" />
+                {t(UI_COPY.badgeOutdoors)}
               </Badge>
             ) : null}
           </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
-            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              {districtName} • {place.municipality}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-primary">
+              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {t(getDistrictLabel(place.district))} • {place.municipality}
             </span>
+            <OpenNowLabel place={place} now={now} />
           </div>
 
-          <h3 className="font-display text-lg leading-snug font-semibold text-card-foreground group-hover:text-primary transition-colors">
+          <h3 className="font-display text-lg leading-snug font-semibold text-card-foreground transition-colors group-hover:text-primary">
             {t(place.name)}
           </h3>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1 font-medium text-foreground/85 tabular-nums">
-              <Footprints className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              {formattedDistance}
-            </span>
-            <span>· {t(place.duration)}</span>
-            <span>· {difficultyText}</span>
+            <span className="font-semibold text-foreground/80">{t(getThemeLabel(getPlaceTheme(place)))}</span>
+            {distanceFromUserKm !== null ? (
+              <span className="inline-flex items-center gap-1 font-medium text-foreground/85 tabular-nums">
+                <Navigation className="h-3 w-3 text-free" aria-hidden="true" />
+                {pt ? "a" : ""} {formatKm(distanceFromUserKm)}
+                {pt ? "" : " away"}
+              </span>
+            ) : null}
+            {!place.partner && place.distanceKm > 0 ? <span>· {formatKm(place.distanceKm)}</span> : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -151,30 +126,42 @@ export function PlaceCard({ place }: PlaceCardProps) {
           </div>
 
           {place.inventory ? <RecursoFacts row={place.inventory} variant="card" /> : null}
+          {place.editorial ? (
+            <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">{t(place.description)}</p>
+          ) : null}
 
-          <p className="mt-auto flex items-start gap-1.5 pt-2 text-xs leading-relaxed text-muted-foreground border-t border-border/60">
-            <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span>{t(place.schedule)}</span>
-          </p>
+          <RecommendationSummary place={place} count={count} />
+
+          {schedule ? (
+            <p className="mt-auto flex items-start gap-1.5 border-t border-border/60 pt-2 text-xs leading-relaxed text-muted-foreground">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{schedule}</span>
+            </p>
+          ) : null}
         </div>
       </PlaceDetailLink>
 
-      <div className="flex items-center justify-between border-t border-border/60 bg-sand/40 px-4 py-2.5 sm:px-5">
-        <PlaceDetailLink
-          place={place}
-          className="text-xs font-semibold text-primary hover:underline cursor-pointer"
-        >
-          {t(UI_COPY.mapOpenDetail)}
-        </PlaceDetailLink>
-        <a
-          href={googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/80 hover:text-primary transition-colors"
-        >
-          <span>{t(UI_COPY.viewOnGoogleMaps)}</span>
-          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-        </a>
+      <div className="space-y-2.5 border-t border-border/60 bg-sand/40 px-4 py-3 sm:px-5">
+        <PlaceActions place={place} />
+        {place.editorial ? (
+          <Link to="/empresas" className="block text-xs font-semibold text-paid-ink hover:underline">
+            {pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}
+          </Link>
+        ) : null}
+        <div className="flex items-center justify-between">
+          <PlaceDetailLink place={place} className="cursor-pointer text-xs font-semibold text-primary hover:underline">
+            {t(UI_COPY.mapOpenDetail)}
+          </PlaceDetailLink>
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/80 transition-colors hover:text-primary"
+          >
+            <span>{t(UI_COPY.viewOnGoogleMaps)}</span>
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </article>
   );

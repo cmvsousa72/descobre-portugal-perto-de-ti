@@ -2,7 +2,8 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { getDistrictLabel, type Place } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { formatRecursoPrice, getRecursoGoogleMapsUrl } from "@/lib/recursos-turisticos";
+import { getPinKind, getPriceBadge } from "@/lib/place-meta";
+import { getRecursoGoogleMapsUrl } from "@/lib/recursos-turisticos";
 
 interface InteractiveMapProps {
   places: readonly Place[];
@@ -67,22 +68,10 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
 
     for (const place of places) {
       if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) continue;
-      const pinClass =
-        place.type === "free"
-          ? "descobre-pin-free"
-          : place.featured
-            ? "descobre-pin-featured"
-            : "descobre-pin-paid";
-
+      const pinKind = getPinKind(place);
+      const pinClass = `descobre-pin-${pinKind}`;
       const pinText =
-        place.type === "free"
-          ? lang === "pt"
-            ? "0€"
-            : "€0"
-          : place.type === "unknown"
-            ? "?"
-            : `${place.priceFrom ?? 0}€`;
-
+        pinKind === "free" ? (lang === "pt" ? "0€" : "€0") : place.type === "paid" && place.priceFrom ? `${place.priceFrom}€` : pinKind === "partner" ? "★" : "€";
       const icon = L.divIcon({
         className: "descobre-pin",
         html: `<div class="descobre-pin-dot ${pinClass}">${escapeHtml(pinText)}</div>`,
@@ -94,22 +83,10 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
       const districtLabel = getDistrictLabel(place.district)[lang];
       const placeName = place.name[lang];
       const schedule = place.schedule[lang];
-      const badgeText =
-        place.type === "free"
-          ? UI_COPY.badgeFree[lang]
-          : place.type === "unknown"
-            ? lang === "pt"
-              ? "Preço sob consulta"
-              : "Price on request"
-            : place.inventory
-              ? `${lang === "pt" ? "Entrada" : "Entry"} ${formatRecursoPrice(place.inventory.preco_entrada, lang)}`
-              : lang === "pt"
-              ? `desde ${place.priceFrom ?? 0}€`
-              : `from €${place.priceFrom ?? 0}`;
       const openDetailLabel = UI_COPY.mapOpenDetail[lang];
-      const badgeBg = place.type === "free" ? "var(--free)" : "var(--paid)";
-      const badgeFg = place.type === "free" ? "var(--free-foreground)" : "var(--paid-foreground)";
-
+      const badgeText = getPriceBadge(place, lang).text;
+      const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "partner" ? "var(--paid)" : "var(--culture)";
+      const badgeFg = pinKind === "free" ? "var(--free-foreground)" : pinKind === "partner" ? "var(--paid-foreground)" : "var(--culture-foreground)";
       const popupEl = document.createElement("div");
       popupEl.innerHTML = `
         <div style="font-family: var(--font-sans);">
@@ -132,7 +109,7 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
         onSelectRef.current(place);
       });
 
-      const zIndexOffset = place.featured ? 500 : place.type === "paid" ? 200 : 0;
+      const zIndexOffset = pinKind === "partner" ? 300 : 0;
       const marker = L.marker([place.lat, place.lng], { icon, zIndexOffset }).bindPopup(popupEl, {
         maxWidth: 270,
       });
@@ -158,12 +135,12 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
           {t(UI_COPY.mapLegendFree)}
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="h-3.5 w-3.5 rounded-full bg-primary ring-2 ring-card" />
-          {t(UI_COPY.mapLegendPaid)}
+          <span className="h-3.5 w-3.5 rounded-full bg-culture ring-2 ring-card" />
+          {lang === "pt" ? "Cultura paga" : "Paid culture"}
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="h-3.5 w-3.5 rounded-full bg-featured ring-2 ring-paid" />
-          {t(UI_COPY.mapLegendFeatured)}
+          <span className="h-3.5 w-3.5 rounded-full bg-paid ring-2 ring-card" />
+          {lang === "pt" ? "Operadores & Comércio Local" : "Operators & Local Commerce"}
         </span>
       </div>
       <div

@@ -1,45 +1,69 @@
 import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
-  Binoculars,
+  CloudRain,
+  Clock3,
   LayoutGrid,
+  LocateFixed,
   Map as MapIcon,
+  RotateCcw,
+  Search,
   SearchX,
-  Store,
-  Tag,
-  Trees,
+  Umbrella,
 } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import heroPortugal from "@/assets/hero-portugal.jpg";
-import { FilterBar } from "@/components/FilterBar";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
-import { PLACES, type Place, type QuickTag } from "@/data/places";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { PLACES, THEMES, type Place, type ThemeId } from "@/data/places";
 import { NATIONAL_DISTRICTS } from "@/data/distritos";
+import type { NationalDistrictId } from "@/data/place-types";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
-import { getHomeInventory, type HomeInventory } from "@/lib/inventory.functions";
+import { EMPTY_INVENTORY, getHomeInventory, type HomeInventory } from "@/lib/inventory.functions";
 import { fetchRecursosTuristicosAsPlaces } from "@/lib/recursos-turisticos";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
+import {
+  applyFairRotation,
+  distanceKm,
+  mergeDuplicatePlaces,
+  sortByProximity,
+  type ContextChip,
+  type Coordinates,
+} from "@/lib/place-meta";
+import {
+  DEFAULT_FILTERS,
+  filterPlaces,
+  getMunicipalitiesForDistrict,
+  type IntentFilter,
+  type PlaceFilterState,
+} from "@/lib/places-filter";
+import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
 export const Route = createFileRoute("/")({
   // Server read, so the inventory is in the first render and never depends on the visitor's
   // network reaching the database host. Never throws: the static guide still renders.
-  loader: async (): Promise<HomeInventory> =>
-    getHomeInventory().catch(() => ({ empresas: [], recursos: [] })),
+  loader: async (): Promise<HomeInventory> => getHomeInventory().catch(() => EMPTY_INVENTORY),
   head: () => ({
     meta: [
       { title: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais" },
       {
         name: "description",
         content:
-          "Guia hiperlocal bilingue para descobrir jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
+          "Guia bilingue para descobrir cultura, natureza, feiras e mercados gratuitos, operadores turísticos e comércio local sem comissões em Portugal Continental.",
       },
       { property: "og:title", content: "Portugal365 — Inventário Turístico de Portugal" },
-      { property: "og:description", content: "Descobre locais, museus, passadiços, jardins e mercados nos 18 distritos de Portugal Continental." },
+      { property: "og:description", content: "Descobre locais, museus, passadiços, jardins, mercados e comércio local nos 18 distritos de Portugal Continental." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -47,14 +71,64 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
+const CONTEXT_CHIPS: ReadonlyArray<{
+  id: ContextChip;
+  icon: typeof Clock3;
+  label: { pt: string; en: string };
+}> = [
+  { id: "now", icon: Clock3, label: { pt: "Atividades Agora", en: "Open Right Now" } },
+  { id: "rain", icon: CloudRain, label: { pt: "Programa para Chuva", en: "Rainy Day Plans" } },
+  { id: "shade", icon: Umbrella, label: { pt: "Sombra & Água", en: "Shade & Water" } },
+];
+
+const INTENTS: ReadonlyArray<{
+  id: IntentFilter;
+  title: { pt: string; en: string };
+  subtitle: { pt: string; en: string };
+  active: string;
+  idle: string;
+}> = [
+  {
+    id: "all",
+    title: { pt: "Todos", en: "All" },
+    subtitle: { pt: "Todas as descobertas", en: "Every discovery" },
+    active: "border-foreground bg-foreground text-background",
+    idle: "border-border bg-card text-foreground hover:border-foreground/40",
+  },
+  {
+    id: "free",
+    title: { pt: "Grátis", en: "Free" },
+    subtitle: { pt: "Acesso livre e tesouros públicos", en: "Free access and public treasures" },
+    active: "border-free bg-free text-free-foreground",
+    idle: "border-free/40 bg-free-soft text-free hover:bg-free/15",
+  },
+  {
+    id: "partners",
+    title: { pt: "Operadores & Parceiros", en: "Operators & Partners" },
+    subtitle: { pt: "Tours e experiências", en: "Tours and experiences" },
+    active: "border-primary bg-primary text-primary-foreground",
+    idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
+  },
+];
+
 function HomePage() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const pt = lang === "pt";
   const navigate = useNavigate();
+  const now = useNow();
   const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
+  // Fair rotation seed: 0 on the server and first render, then one random order per visit.
+  const [seed, setSeed] = useState(0);
   const initial = Route.useLoaderData();
   const [dbEmpresas, setDbEmpresas] = useState<Place[]>(initial.empresas);
   const [dbRecursos, setDbRecursos] = useState<Place[]>(initial.recursos);
+
+  useEffect(() => {
+    setSeed(Math.floor(Math.random() * 1_000_000) + 1);
+  }, []);
 
   useEffect(() => {
     setDbEmpresas(initial.empresas);
@@ -74,23 +148,56 @@ function HomePage() {
     };
   }, [initial]);
 
+  // The guide's own entries come first so a duplicate from the inventory merges into them.
   const allPlaces = useMemo(
-    () => [...dbEmpresas, ...dbRecursos, ...PLACES],
-    [dbEmpresas, dbRecursos],
+    () => mergeDuplicatePlaces([...dbEmpresas, ...PLACES, ...dbRecursos, ...initial.comercio]),
+    [dbEmpresas, dbRecursos, initial.comercio],
   );
-  const visiblePlaces = useMemo(() => filterPlaces(allPlaces, filters), [allPlaces, filters]);
+
+  const visiblePlaces = useMemo(() => {
+    const matching = filterPlaces(allPlaces, filters, now ?? new Date(0));
+    return userCoords ? sortByProximity(matching, userCoords) : applyFairRotation(matching, seed);
+  }, [allPlaces, filters, now, userCoords, seed]);
+
+  const municipalities = getMunicipalitiesForDistrict(filters.district);
+  const hasActiveFilters =
+    filters.query.trim() !== "" ||
+    filters.district !== "all" ||
+    filters.municipality !== "all" ||
+    filters.intent !== "all" ||
+    filters.theme !== "all" ||
+    filters.context !== null;
 
   const resultsLabel =
     visiblePlaces.length === 1
       ? `1 ${t(UI_COPY.resultsSingular)}`
       : `${visiblePlaces.length} ${t(UI_COPY.resultsPlural)}`;
 
-  const toggleQuickTag = (tag: QuickTag) => {
-    setFilters((prev) => ({
-      ...prev,
-      quickTag: prev.quickTag === tag ? null : tag,
-      category: tag === "market" ? "all" : prev.category,
-    }));
+  const handleNearMe = () => {
+    if (userCoords) {
+      setUserCoords(null);
+      return;
+    }
+    if (!("geolocation" in navigator)) {
+      toast.error(pt ? "O teu navegador não permite obter a localização." : "Your browser cannot share its location.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false);
+        setUserCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
+      },
+      () => {
+        setLocating(false);
+        toast.error(
+          pt
+            ? "Não foi possível obter a tua localização. Verifica a permissão no navegador."
+            : "Could not get your location. Check the browser permission.",
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
   };
 
   const handleSelectPlace = (place: Place) => {
@@ -102,208 +209,264 @@ function HomePage() {
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
   };
 
+  const toggleTheme = (theme: ThemeId) =>
+    setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
 
-      <section className="relative flex min-h-[340px] items-end overflow-hidden sm:min-h-[420px]">
+      <section className="relative overflow-hidden">
         <img
           src={heroPortugal}
           alt="Costa atlântica portuguesa ao nascer do sol"
+          fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div className="hero-scrim absolute inset-0" aria-hidden="true" />
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-          <p className="text-xs font-semibold tracking-[0.2em] text-hero-foreground/90 uppercase">
-            {t(UI_COPY.heroEyebrow)}
-          </p>
-          <h1 className="mt-3 max-w-3xl font-display text-4xl leading-[1.08] font-bold tracking-tight text-hero-foreground sm:text-6xl">
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-14">
+          <h1 className="max-w-3xl font-display text-3xl leading-[1.1] font-bold tracking-tight text-hero-foreground sm:text-5xl">
             {t(UI_COPY.heroTitle)}
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-hero-foreground/90 sm:text-lg">
-            {t(UI_COPY.heroSubtitle)}
-          </p>
-        </div>
-      </section>
 
-      <FilterBar filters={filters} onChange={setFilters} />
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="mt-6 grid grid-cols-1 gap-2 rounded-2xl bg-card p-2.5 shadow-lg sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+          >
+            <label className="relative block sm:col-span-2 lg:col-span-1">
+              <span className="sr-only">{pt ? "Pesquisar" : "Search"}</span>
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <input
+                type="search"
+                value={filters.query}
+                onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
+                placeholder={
+                  pt
+                    ? "O que queres explorar hoje? (ex: passadiços, museus, artesanato...)"
+                    : "What do you want to explore today? (e.g. boardwalks, museums, crafts...)"
+                }
+                className="h-12 w-full rounded-xl border border-input bg-background pr-3 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              />
+            </label>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
-        <div
-          role="region"
-          aria-label={t(UI_COPY.quickFiltersAria)}
-          className="mb-6 flex flex-col gap-3 rounded-2xl border border-border bg-sand/65 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={filters.type === "free"}
-              onClick={() =>
+            <Select
+              value={filters.district}
+              onValueChange={(value) =>
                 setFilters((prev) => ({
                   ...prev,
-                  type: prev.type === "free" ? "all" : "free",
+                  district: value as NationalDistrictId | "all",
+                  municipality: "all",
                 }))
               }
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                filters.type === "free"
-                  ? "border-free bg-free text-free-foreground shadow-xs"
-                  : "border-free/40 bg-free-soft text-free hover:bg-free/15"
-              }`}
             >
-              <Tag className="h-3.5 w-3.5" />
-              {t(UI_COPY.quickFilterFree)}
-            </button>
+              <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{pt ? "Distrito: todos" : "District: all"}</SelectItem>
+                {NATIONAL_DISTRICTS.map((district) => (
+                  <SelectItem key={district.id} value={district.id}>
+                    {t(district.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-            <button
-              type="button"
-              aria-pressed={filters.outdoorsOnly}
-              onClick={() =>
-                setFilters((prev) => ({ ...prev, outdoorsOnly: !prev.outdoorsOnly }))
-              }
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                filters.outdoorsOnly
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-border bg-outdoors text-outdoors-foreground hover:border-primary/50"
-              }`}
+            <Select
+              value={filters.municipality}
+              onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality }))}
             >
-              <Trees className="h-3.5 w-3.5" />
-              {t(UI_COPY.quickFilterOutdoors)}
-            </button>
+              <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{pt ? "Concelho: todos" : "Municipality: all"}</SelectItem>
+                {municipalities.map((municipality) => (
+                  <SelectItem key={municipality} value={municipality}>
+                    {municipality}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-            <button
+            <Button
               type="button"
-              aria-pressed={filters.quickTag === "viewpoint"}
-              onClick={() => toggleQuickTag("viewpoint")}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                filters.quickTag === "viewpoint"
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-border bg-card text-foreground hover:border-primary/50"
-              }`}
+              variant="free"
+              aria-pressed={userCoords !== null}
+              onClick={handleNearMe}
+              disabled={locating}
+              className="h-12 gap-2 rounded-xl px-5 text-sm font-semibold sm:col-span-2 lg:col-span-1"
             >
-              <Binoculars className="h-3.5 w-3.5" />
-              {t(UI_COPY.quickFilterViewpoints)}
-            </button>
+              <LocateFixed className="h-4 w-4" aria-hidden="true" />
+              {locating
+                ? pt
+                  ? "A localizar..."
+                  : "Locating..."
+                : userCoords
+                  ? pt
+                    ? "Perto de Mim ✓"
+                    : "Near Me ✓"
+                  : pt
+                    ? "Perto de Mim"
+                    : "Near Me"}
+            </Button>
+          </form>
 
-            <button
-              type="button"
-              aria-pressed={filters.quickTag === "market"}
-              onClick={() => toggleQuickTag("market")}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                filters.quickTag === "market"
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-border bg-card text-foreground hover:border-primary/50"
-              }`}
-            >
-              <Store className="h-3.5 w-3.5" />
-              {t(UI_COPY.quickFilterMarkets)}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              aria-pressed={filters.district === "all"}
-              onClick={() => setFilters((prev) => ({ ...prev, district: "all" }))}
-              className={`h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                filters.district === "all"
-                  ? "bg-foreground text-background"
-                  : "bg-card text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t(UI_COPY.quickFilterAllRegions)}
-            </button>
-            {NATIONAL_DISTRICTS.map((district) => {
-              const active = filters.district === district.id;
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CONTEXT_CHIPS.map((chip) => {
+              const active = filters.context === chip.id;
+              const Icon = chip.icon;
               return (
                 <button
-                  key={district.id}
+                  key={chip.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setFilters((prev) => ({ ...prev, district: district.id }))}
-                  className={`h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                  onClick={() => setFilters((prev) => ({ ...prev, context: active ? null : chip.id }))}
+                  className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
                     active
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-card text-foreground hover:bg-muted"
+                      ? "border-paid bg-paid text-paid-foreground"
+                      : "border-hero-foreground/50 bg-foreground/35 text-hero-foreground backdrop-blur-sm hover:bg-foreground/55"
                   }`}
                 >
-                  {t(district.label)}
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {t(chip.label)}
                 </button>
               );
             })}
           </div>
         </div>
+      </section>
 
-        <div id="explorador" className="mb-5 flex flex-wrap items-center justify-between gap-3 scroll-mt-24">
-          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
+      <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
+        <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {INTENTS.map((intent) => {
+              const active = filters.intent === intent.id;
+              return (
+                <button
+                  key={intent.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilters((prev) => ({ ...prev, intent: intent.id }))}
+                  className={`cursor-pointer rounded-2xl border-2 px-4 py-3 text-left transition-colors ${active ? intent.active : intent.idle}`}
+                >
+                  <span className="block font-display text-lg leading-tight font-bold">{t(intent.title)}</span>
+                  <span className="block text-xs opacity-85">{t(intent.subtitle)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
+            {THEMES.map((theme) => {
+              const active = filters.theme === theme.id;
+              const terracotta = theme.id === "comercio";
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleTheme(theme.id)}
+                  className={`min-h-11 shrink-0 cursor-pointer rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
+                    active
+                      ? terracotta
+                        ? "border-paid bg-paid text-paid-foreground"
+                        : "border-primary bg-primary text-primary-foreground"
+                      : terracotta
+                        ? "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
+                        : "border-border bg-card text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  {t(theme.label)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+              {userCoords
+                ? pt
+                  ? "Ordenado por Proximidade"
+                  : "Sorted by Proximity"
+                : pt
+                  ? "Ordenado por Proximidade & Rotação Justa"
+                  : "Sorted by Proximity & Fair Rotation"}
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={() => setFilters(DEFAULT_FILTERS)}
+                  className="ml-3 inline-flex cursor-pointer items-center gap-1 font-semibold text-primary hover:underline"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  {t(UI_COPY.clearFilters)}
+                </button>
+              ) : null}
+            </p>
+          </div>
 
           <div className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                viewMode === "list"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-              {t(UI_COPY.listView)}
-            </button>
-            <button
-              type="button"
-              aria-pressed={viewMode === "map"}
-              onClick={() => setViewMode("map")}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                viewMode === "map"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <MapIcon className="h-4 w-4" aria-hidden="true" />
-              {t(UI_COPY.mapView)}
-            </button>
+            {(
+              [
+                { id: "list", icon: LayoutGrid, label: pt ? "Vista Lista" : "List View" },
+                { id: "map", icon: MapIcon, label: pt ? "Mapa Interativo" : "Interactive Map" },
+              ] as const
+            ).map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={viewMode === mode.id}
+                onClick={() => setViewMode(mode.id)}
+                className={`inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  viewMode === mode.id
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <mode.icon className="h-4 w-4" aria-hidden="true" />
+                {mode.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {visiblePlaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">
-              {t(UI_COPY.emptyTitle)}
-            </h3>
+            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
             <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              {t(UI_COPY.emptySubtitle)}
+              {pt
+                ? "Experimenta outra palavra, outro concelho ou outra categoria."
+                : "Try another word, municipality or category."}
             </p>
-            <Button
-              type="button"
-              variant="default"
-              onClick={() => setFilters(DEFAULT_FILTERS)}
-              className="mt-5 h-10 rounded-full px-6"
-            >
+            <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
               {t(UI_COPY.clearFilters)}
             </Button>
           </div>
         ) : viewMode === "list" ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {visiblePlaces.map((place) => (
-              <PlaceCard key={place.id} place={place} />
+              <PlaceCard
+                key={place.id}
+                place={place}
+                now={now}
+                distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
+                count={initial.recommendations[place.id]}
+              />
             ))}
           </div>
         ) : (
-          <ClientOnly
-            fallback={
-              <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
-                {t(UI_COPY.mapLoading)}
-              </div>
-            }
-          >
-            <Suspense
-              fallback={
-                <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
-                  {t(UI_COPY.mapLoading)}
-                </div>
-              }
-            >
+          <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+            <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
               <InteractiveMap places={visiblePlaces} onSelectPlace={handleSelectPlace} />
             </Suspense>
           </ClientOnly>
@@ -311,6 +474,14 @@ function HomePage() {
       </main>
 
       <SiteFooter />
+    </div>
+  );
+}
+
+function MapPlaceholder({ label }: { label: string }) {
+  return (
+    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+      {label}
     </div>
   );
 }
