@@ -87,6 +87,9 @@
   --color-featured-foreground: var(--featured-foreground);
   --color-hero-foreground: var(--hero-foreground);
   --color-whatsapp: var(--whatsapp);
+  --color-culture: var(--culture);
+  --color-culture-foreground: var(--culture-foreground);
+  --color-paid-ink: var(--paid-ink);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
 }
 
@@ -98,47 +101,50 @@
   --card-foreground: oklch(0.21 0.032 248);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.032 248);
-  --primary: oklch(0.45 0.145 245);
+  --primary: oklch(0.333 0.077 257.7);
   --primary-foreground: oklch(0.99 0.003 245);
   --secondary: oklch(0.955 0.014 84);
   --secondary-foreground: oklch(0.24 0.036 248);
   --muted: oklch(0.955 0.01 86);
   --muted-foreground: oklch(0.47 0.025 245);
-  --accent: oklch(0.935 0.028 242);
-  --accent-foreground: oklch(0.32 0.105 245);
+  --accent: oklch(0.94 0.02 255);
+  --accent-foreground: oklch(0.333 0.077 257.7);
   --destructive: oklch(0.56 0.22 27);
   --destructive-foreground: oklch(0.99 0.003 245);
   --border: oklch(0.89 0.015 84);
   --input: oklch(0.87 0.016 84);
-  --ring: oklch(0.45 0.145 245);
+  --ring: oklch(0.333 0.077 257.7);
   --sand: oklch(0.96 0.015 84);
   --sand-foreground: oklch(0.26 0.032 248);
-  --free: oklch(0.47 0.135 152);
-  --free-soft: oklch(0.94 0.04 152);
+  --free: oklch(0.528 0.11 158.8);
+  --free-soft: oklch(0.95 0.035 158.8);
   --free-foreground: oklch(0.99 0.004 152);
   --outdoors: oklch(0.94 0.032 212);
   --outdoors-foreground: oklch(0.32 0.095 218);
-  --paid: oklch(0.68 0.15 74);
-  --paid-soft: oklch(0.96 0.045 84);
-  --paid-foreground: oklch(0.21 0.045 64);
-  --featured: oklch(0.23 0.055 248);
+  --paid: oklch(0.629 0.164 36.8);
+  --paid-soft: oklch(0.955 0.03 45);
+  --paid-foreground: oklch(0.99 0.004 45);
+  --featured: oklch(0.26 0.065 257.7);
   --featured-foreground: oklch(0.95 0.065 84);
   --hero-foreground: oklch(0.99 0.005 88);
   --whatsapp: oklch(0.52 0.155 152);
+  --culture: oklch(0.55 0.13 248);
+  --culture-foreground: oklch(0.99 0.004 248);
+  --paid-ink: oklch(0.5 0.15 36.8);
   --whatsapp-foreground: oklch(0.99 0.004 152);
-  --chart-1: oklch(0.45 0.145 245);
-  --chart-2: oklch(0.47 0.135 152);
-  --chart-3: oklch(0.68 0.15 74);
+  --chart-1: oklch(0.333 0.077 257.7);
+  --chart-2: oklch(0.528 0.11 158.8);
+  --chart-3: oklch(0.629 0.164 36.8);
   --chart-4: oklch(0.62 0.13 210);
   --chart-5: oklch(0.76 0.11 85);
   --sidebar: oklch(0.975 0.008 86);
   --sidebar-foreground: oklch(0.21 0.032 248);
-  --sidebar-primary: oklch(0.45 0.145 245);
+  --sidebar-primary: oklch(0.333 0.077 257.7);
   --sidebar-primary-foreground: oklch(0.99 0.003 245);
   --sidebar-accent: oklch(0.935 0.028 242);
   --sidebar-accent-foreground: oklch(0.32 0.105 245);
   --sidebar-border: oklch(0.89 0.015 84);
-  --sidebar-ring: oklch(0.45 0.145 245);
+  --sidebar-ring: oklch(0.333 0.077 257.7);
   --hero-scrim: linear-gradient(
     180deg,
     oklch(0.18 0.045 248 / 0.42) 0%,
@@ -253,16 +259,16 @@
   color: var(--free-foreground);
 }
 
-.descobre-pin-paid {
-  background: var(--primary);
-  color: var(--primary-foreground);
+.descobre-pin-culture {
+  background: var(--culture);
+  color: var(--culture-foreground);
 }
 
-.descobre-pin-featured {
-  background: var(--featured);
-  color: var(--featured-foreground);
-  border-color: var(--paid);
+.descobre-pin-partner {
+  background: var(--paid);
+  color: var(--paid-foreground);
 }
+
 
 .leaflet-popup-content-wrapper {
   border-radius: 0.75rem;

@@ -1,33 +1,37 @@
 import {
   DISTRICTS,
-  getFilterCategory,
+  getPlaceTheme,
   type Place,
-  type PlaceCategoryId,
   type PlaceDistrictId,
-  type PlaceType,
-  type QuickTag,
+  type ThemeId,
 } from "@/data/places";
+import { getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
 import {
-  getNationalDistrictForMunicipality,
-  NATIONAL_DISTRICTS,
-} from "@/data/distritos";
+  isFreeAccess,
+  isPartner,
+  matchesContext,
+  matchesQuery,
+  type ContextChip,
+} from "@/lib/place-meta";
+
+export type IntentFilter = "all" | "free" | "partners";
 
 export interface PlaceFilterState {
+  query: string;
   district: PlaceDistrictId | "all";
   municipality: string;
-  type: PlaceType | "all";
-  outdoorsOnly: boolean;
-  quickTag: QuickTag | null;
-  category: PlaceCategoryId | "all";
+  intent: IntentFilter;
+  theme: ThemeId | "all";
+  context: ContextChip | null;
 }
 
 export const DEFAULT_FILTERS: PlaceFilterState = {
+  query: "",
   district: "all",
   municipality: "all",
-  type: "all",
-  outdoorsOnly: false,
-  quickTag: null,
-  category: "all",
+  intent: "all",
+  theme: "all",
+  context: null,
 };
 
 export function getMunicipalitiesForDistrict(district: PlaceDistrictId | "all"): string[] {
@@ -60,7 +64,7 @@ function matchesDistrict(place: Place, selectedDistrict: PlaceDistrictId): boole
     if (["beja", "evora", "portalegre"].includes(place.district)) return true;
     return (
       place.district === "setubal" &&
-      (getNationalDistrictForMunicipality(place.municipality) === "setubal") &&
+      getNationalDistrictForMunicipality(place.municipality) === "setubal" &&
       DISTRICTS.find((district) => district.id === "alentejo")?.municipalities.includes(
         place.municipality,
       ) === true
@@ -74,34 +78,19 @@ function matchesDistrict(place: Place, selectedDistrict: PlaceDistrictId): boole
   return false;
 }
 
+/** Filters only; the caller orders the result (proximity or fair rotation). */
 export function filterPlaces(
   places: readonly Place[],
   filters: PlaceFilterState,
+  now: Date = new Date(),
 ): Place[] {
-  const matching = places.filter((place) => {
+  return places.filter((place) => {
     if (filters.district !== "all" && !matchesDistrict(place, filters.district)) return false;
     if (filters.municipality !== "all" && place.municipality !== filters.municipality) return false;
-    if (filters.type !== "all" && place.type !== filters.type) return false;
-    if (filters.outdoorsOnly && !place.outdoors) return false;
-    if (filters.quickTag !== null) {
-      if (filters.quickTag === "market") {
-        if (place.category !== "markets" && place.category !== "mercados_feiras" && !place.tags.includes("market")) {
-          return false;
-        }
-      } else if (!place.tags.includes(filters.quickTag)) {
-        return false;
-      }
-    }
-    if (
-      filters.category !== "all" &&
-      getFilterCategory(place.category) !== getFilterCategory(filters.category)
-    ) {
-      return false;
-    }
-    return true;
+    if (filters.intent === "free" && !isFreeAccess(place)) return false;
+    if (filters.intent === "partners" && !isPartner(place)) return false;
+    if (filters.theme !== "all" && getPlaceTheme(place) !== filters.theme) return false;
+    if (filters.context !== null && !matchesContext(place, filters.context, now)) return false;
+    return matchesQuery(place, filters.query);
   });
-
-  // Sponsored/featured paid operators always appear at the top.
-  return [...matching].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
 }
-

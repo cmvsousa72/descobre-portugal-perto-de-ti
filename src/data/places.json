@@ -920,7 +920,8 @@
       0,
       6
     ],
-    "tags": []
+    "tags": [],
+    "theme": "cultura"
   },
   {
     "id": "mercados-ribeirinhos-olhao",
@@ -2239,7 +2240,8 @@
       5,
       6
     ],
-    "tags": []
+    "tags": [],
+    "theme": "cultura"
   },
   {
     "id": "tour-gastronomico-baixa-porto",
@@ -3164,7 +3166,8 @@
       5,
       6
     ],
-    "tags": []
+    "tags": [],
+    "theme": "cultura"
   },
   {
     "id": "rota-doces-sintra",
@@ -4178,7 +4181,8 @@
     ],
     "tags": [
       "viewpoint"
-    ]
+    ],
+    "theme": "natureza"
   },
   {
     "id": "templo-romano-jardim-diana-evora",
@@ -4404,7 +4408,8 @@
       5,
       6
     ],
-    "tags": []
+    "tags": [],
+    "theme": "cultura"
   },
   {
     "id": "parque-cidade-castelo-beja",

@@ -30,6 +30,8 @@ export type DifficultyLevel = "easy" | "moderate" | "challenging" | "unspecified
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type PlaceTag = "river-beach" | "viewpoint" | "market" | "covered-market";
 export type QuickTag = "viewpoint" | "market";
+/** The five thematic categories shown as filters on the home page. */
+export type ThemeId = "cultura" | "natureza" | "mercados" | "atividades" | "comercio";
 
 export interface Place {
   id: string;
@@ -62,4 +64,10 @@ export interface Place {
   whatsapp?: string;
   website?: string;
   inventory?: RecursoTuristicoRow;
+  /** Explicit theme, when the category alone does not decide it. */
+  theme?: ThemeId;
+  /** Operator or local business (registered or editorial), as opposed to a public place. */
+  partner?: boolean;
+  /** Editorial suggestion of a local business that has not registered yet. */
+  editorial?: boolean;
 }

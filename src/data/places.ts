@@ -8,9 +8,11 @@ import type {
   Place,
   PlaceCategoryId,
   PlaceDistrictId,
+  ThemeId,
 } from "@/data/place-types";
 
 export type {
+  ThemeId,
   CategoryId,
   DayOfWeek,
   DifficultyLevel,
@@ -117,6 +119,55 @@ export function getFilterCategory(categoryId: PlaceCategoryId): PlaceCategoryId 
 /** Categories offered as filters: one entry per filter, without merged duplicates. */
 export const FILTER_CATEGORIES: ReadonlyArray<{ id: PlaceCategoryId; label: BilingualText }> =
   EXPLORER_CATEGORIES.filter((category) => getFilterCategory(category.id) === category.id);
+
+export const THEMES: ReadonlyArray<{ id: ThemeId; label: BilingualText; hint: BilingualText }> = [
+  {
+    id: "cultura",
+    label: { pt: "Cultura", en: "Culture" },
+    hint: { pt: "Museus, monumentos e património", en: "Museums, monuments and heritage" },
+  },
+  {
+    id: "natureza",
+    label: { pt: "Natureza", en: "Nature" },
+    hint: { pt: "Jardins, trilhos e miradouros", en: "Gardens, trails and viewpoints" },
+  },
+  {
+    id: "mercados",
+    label: { pt: "Feiras & Mercados", en: "Fairs & Markets" },
+    hint: { pt: "Feiras e mercados municipais", en: "Fairs and municipal markets" },
+  },
+  {
+    id: "atividades",
+    label: { pt: "Atividades Turísticas", en: "Tourist Activities" },
+    hint: { pt: "Tours, barcos e provas", en: "Tours, boats and tastings" },
+  },
+  {
+    id: "comercio",
+    label: { pt: "Comércio Local", en: "Local Commerce" },
+    hint: { pt: "Lojas, artesanato e restauração", en: "Shops, crafts and restaurants" },
+  },
+];
+
+const CATEGORY_THEME: Record<PlaceCategoryId, ThemeId> = {
+  museus: "cultura",
+  events: "cultura",
+  gardens: "natureza",
+  jardins: "natureza",
+  passadicos: "natureza",
+  markets: "mercados",
+  mercados_feiras: "mercados",
+  tours: "atividades",
+  gastronomy: "atividades",
+};
+
+/** The thematic category a place is filed under: its own override, else its category's. */
+export function getPlaceTheme(place: Pick<Place, "category" | "theme">): ThemeId {
+  return place.theme ?? CATEGORY_THEME[place.category];
+}
+
+export function getThemeLabel(theme: ThemeId): BilingualText {
+  return THEMES.find((item) => item.id === theme)?.label ?? { pt: theme, en: theme };
+}
 
 export const DIFFICULTY_LABELS: Record<DifficultyLevel, BilingualText> = {
   easy: { pt: "Fácil", en: "Easy" },

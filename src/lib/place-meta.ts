@@ -1,0 +1,219 @@
+import { getPlaceTheme, type Place } from "@/data/places";
+import type { Language } from "@/lib/i18n";
+import { getOpenStatus, type OpenStatus } from "@/lib/opening-hours";
+import { formatRecursoPrice } from "@/lib/recursos-turisticos";
+
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+/** Operators and local businesses, registered or editorial, as opposed to public places. */
+export function isPartner(place: Place): boolean {
+  return place.partner === true || (place.type === "paid" && !place.inventory);
+}
+
+/**
+ * Free to visit: an explicit zero price, or a trail, garden, river beach or public fair whose
+ * managing body publishes no price (open-air public spaces have no ticket office).
+ */
+export function isFreeAccess(place: Place): boolean {
+  if (place.type === "free") return true;
+  if (place.type !== "unknown" || isPartner(place)) return false;
+  return ["passadicos", "jardins", "mercados_feiras"].includes(place.category);
+}
+
+export type BadgeTone = "free" | "paid" | "partner" | "neutral";
+
+export interface PriceBadge {
+  text: string;
+  tone: BadgeTone;
+}
+
+/** The price label of a card: the real price when there is one, never an invented one. */
+export function getPriceBadge(place: Place, lang: Language): PriceBadge {
+  const pt = lang === "pt";
+  if (place.editorial) return { text: pt ? "SUGESTÃO EDITORIAL" : "EDITOR'S PICK", tone: "partner" };
+  if (place.type === "free") return { text: pt ? "GRÁTIS" : "FREE", tone: "free" };
+  if (isFreeAccess(place)) return { text: pt ? "ACESSO LIVRE" : "FREE ACCESS", tone: "free" };
+  if (place.inventory) {
+    return place.type === "paid"
+      ? {
+          text: `${pt ? "Entrada" : "Entry"} ${formatRecursoPrice(place.inventory.preco_entrada, lang)}`,
+          tone: "paid",
+        }
+      : { text: pt ? "Preço sob consulta" : "Price on request", tone: "neutral" };
+  }
+  const kind =
+    getPlaceTheme(place) === "comercio"
+      ? pt
+        ? "COMÉRCIO LOCAL"
+        : "LOCAL BUSINESS"
+      : pt
+        ? "OPERADOR"
+        : "OPERATOR";
+  const price = place.priceFrom ?? 0;
+  if (price <= 0) return { text: kind, tone: "partner" };
+  return { text: pt ? `${kind} • desde ${price}€` : `${kind} • from €${price}`, tone: "partner" };
+}
+
+export type PinKind = "free" | "culture" | "partner";
+
+/** Map pin colour: green free, terracotta operators and local commerce, blue paid culture. */
+export function getPinKind(place: Place): PinKind {
+  if (isPartner(place)) return "partner";
+  return isFreeAccess(place) ? "free" : "culture";
+}
+
+export function getScheduleText(place: Place): string {
+  return place.inventory?.horarios ?? place.schedule.pt;
+}
+
+export function getPlaceOpenStatus(place: Place, now: Date): OpenStatus | null {
+  return getOpenStatus(getScheduleText(place), place.openDays, now);
+}
+
+function plain(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+export type ContextChip = "now" | "rain" | "shade";
+
+const WATER_WORDS = /praia fluvial|barco|boat|caiaque|kayak|nautic|ria |rio |lagoa|albufeira|cascata|barragem/;
+
+/** "Programa para Chuva": museums, covered markets, cellars and indoor shops. */
+export function isRainyDayPick(place: Place): boolean {
+  if (place.tags.includes("covered-market")) return true;
+  const theme = getPlaceTheme(place);
+  if (theme === "comercio" || place.category === "museus") return true;
+  return !place.outdoors;
+}
+
+/** "Sombra & Água": river beaches, gardens and activities on the water. */
+export function isShadeAndWaterPick(place: Place): boolean {
+  if (place.tags.includes("river-beach")) return true;
+  if (place.category === "gardens" || place.category === "jardins") return true;
+  return place.category === "tours" && WATER_WORDS.test(plain(`${place.name.pt} ${place.description.pt}`));
+}
+
+export function matchesContext(place: Place, chip: ContextChip, now: Date): boolean {
+  if (chip === "rain") return isRainyDayPick(place);
+  if (chip === "shade") return isShadeAndWaterPick(place);
+  return getPlaceOpenStatus(place, now)?.open === true;
+}
+
+/** Every word of the query must appear in the place's name, description, area or categories. */
+export function matchesQuery(place: Place, query: string): boolean {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = plain(
+    [
+      place.name.pt,
+      place.name.en,
+      place.description.pt,
+      place.municipality,
+      place.address.pt,
+      place.category,
+      getPlaceTheme(place),
+      place.tags.join(" "),
+      place.category === "passadicos" ? "passadiços trilhos" : "",
+      place.category === "museus" ? "museus museu" : "",
+      place.tags.includes("viewpoint") ? "miradouro" : "",
+      place.tags.includes("river-beach") ? "praia fluvial" : "",
+      place.editorial || getPlaceTheme(place) === "comercio" ? "comercio local artesanato loja" : "",
+    ].join(" "),
+  );
+  return words.every((word) => haystack.includes(word.replace(/s$/, "")) || haystack.includes(word));
+}
+
+export function distanceKm(from: Coordinates, to: Coordinates): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = rad(to.lat - from.lat);
+  const dLng = rad(to.lng - from.lng);
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+export function sortByProximity<T extends Coordinates>(places: readonly T[], from: Coordinates): T[] {
+  return [...places].sort((a, b) => distanceKm(from, a) - distanceKm(from, b));
+}
+
+function hash(value: string): number {
+  let result = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    result ^= value.charCodeAt(index);
+    result = Math.imul(result, 16777619);
+  }
+  return result >>> 0;
+}
+
+/**
+ * Fair rotation: partners keep the slots they hold in the list, but which partner gets which
+ * slot changes with the seed, so no business is always first. Public places do not move.
+ */
+export function applyFairRotation(places: readonly Place[], seed: number): Place[] {
+  const result = [...places];
+  const slots = result.flatMap((place, index) => (isPartner(place) ? [index] : []));
+  const rotated = slots
+    .map((index) => result[index]!)
+    .sort((a, b) => hash(`${seed}:${a.id}`) - hash(`${seed}:${b.id}`) || a.id.localeCompare(b.id));
+  slots.forEach((slot, order) => {
+    result[slot] = rotated[order]!;
+  });
+  return result;
+}
+
+function duplicateKey(place: Place): string {
+  const name = plain(place.name.pt)
+    .replace(/\b(de|do|da|dos|das|e|em|no|na|o|a|os|as)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return `${name}|${plain(place.municipality)}`;
+}
+
+/**
+ * One card per place: when the guide and the national inventory describe the same place in
+ * the same municipality, the first one listed stays and takes the inventory facts of the other.
+ */
+export function mergeDuplicatePlaces(places: readonly Place[]): Place[] {
+  const byKey = new Map<string, number>();
+  const result: Place[] = [];
+  for (const place of places) {
+    const key = duplicateKey(place);
+    const existingIndex = byKey.get(key);
+    const existing = existingIndex === undefined ? undefined : result[existingIndex];
+    if (existingIndex === undefined || !existing) {
+      byKey.set(key, result.length);
+      result.push(place);
+      continue;
+    }
+    if (!existing.inventory && place.inventory) {
+      result[existingIndex] = { ...existing, inventory: place.inventory };
+    }
+  }
+  return result;
+}
+
+/** Up to `limit` partners near a free place: same municipality first, then same district. */
+export function getNearbyPartners(
+  place: Place,
+  candidates: readonly Place[],
+  seed: number,
+  limit = 2,
+): Place[] {
+  const partners = applyFairRotation(
+    candidates.filter((item) => isPartner(item) && item.id !== place.id),
+    seed,
+  );
+  const sameMunicipality = partners.filter((item) => item.municipality === place.municipality);
+  const origin = { lat: place.lat, lng: place.lng };
+  const rest = sortByProximity(
+    partners.filter((item) => item.municipality !== place.municipality && distanceKm(origin, item) <= 60),
+    origin,
+  );
+  return [...sameMunicipality, ...rest].slice(0, limit);
+}
