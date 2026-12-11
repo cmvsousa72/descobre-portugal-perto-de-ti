@@ -78,7 +78,7 @@ function parseSlots(text: string): Slot[] {
       if (daysClosed || days === null) {
         days = new Set([day]);
       } else if (lastDay !== null && /^\s*a\s*$/.test(text.slice(lastDayEnd, index))) {
-        for (let cursor = lastDay; cursor !== day; cursor = (cursor + 1) % 7) days.add(cursor);
+        for (let cursor: number = lastDay; cursor !== day; cursor = (cursor + 1) % 7) days.add(cursor);
         days.add(day);
       } else {
         days.add(day);

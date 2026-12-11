@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BUSINESS_PLANS,
   EMPRESA_PLAN_IDS,
+  FOUNDER_CODE,
+  FOUNDER_CODE_LIMIT,
+  FOUNDER_FREE_MONTHS,
+  STRIPE_PLAN_LINKS,
+  normalizeFounderCode,
+  toLegacyPayload,
   buildEmpresaInsertPayload,
   generateEmpresaSlug,
   getDefaultAreaForCategory,
@@ -15,7 +21,9 @@ import {
 } from "@/lib/empresas";
 
 const VALID_FORM: EmpresaFormValues = {
-  plan: "destaque",
+  plan: "operador_turistico",
+  period: "anual",
+  founderCode: "",
   area: "turismo",
   name: "Passeio às Grutas & Falésias do Algarve!",
   district: "algarve",
@@ -29,13 +37,29 @@ const VALID_FORM: EmpresaFormValues = {
 };
 
 describe("Business plans and empresas submission rules", () => {
-  it("uses the exact Supabase plan values with the requested prices and photo limits", () => {
-    expect(EMPRESA_PLAN_IDS).toEqual(["gratuito", "profissional", "destaque"]);
-    expect(BUSINESS_PLANS.map((p) => ({ id: p.id, price: p.priceEuro, photos: p.maxPhotos }))).toEqual([
-      { id: "gratuito", price: 0, photos: 1 },
-      { id: "profissional", price: 39, photos: 6 },
-      { id: "destaque", price: 79, photos: 15 },
+  it("sells the three plans at the yearly and half-yearly prices, with the monthly equivalent", () => {
+    expect(EMPRESA_PLAN_IDS).toEqual(["comercio_local", "operador_turistico", "multi_experiencia"]);
+    expect(BUSINESS_PLANS.map((p) => ({ id: p.id, ...p.prices, listings: p.listings }))).toEqual([
+      { id: "comercio_local", anual: { total: 99, monthly: 8.25 }, semestral: { total: 59, monthly: 9.8 }, listings: 1 },
+      { id: "operador_turistico", anual: { total: 199, monthly: 16.5 }, semestral: { total: 119, monthly: 19.8 }, listings: 1 },
+      { id: "multi_experiencia", anual: { total: 349, monthly: 29 }, semestral: { total: 199, monthly: 33.15 }, listings: 4 },
     ]);
+  });
+
+  it("has a payment link for each of the 6 plan and period combinations", () => {
+    const links = Object.values(STRIPE_PLAN_LINKS).flatMap((byPeriod) => [byPeriod.anual, byPeriod.semestral]);
+    expect(links).toHaveLength(6);
+    expect(links.every((link) => link.length > 0)).toBe(true);
+  });
+
+  it("offers the FUNDADOR2026 code to 20 businesses for 6 free months", () => {
+    expect(FOUNDER_CODE).toBe("FUNDADOR2026");
+    expect(FOUNDER_CODE_LIMIT).toBe(20);
+    expect(FOUNDER_FREE_MONTHS).toBe(6);
+    expect(normalizeFounderCode("  fundador2026 ")).toBe("FUNDADOR2026");
+    const payload = buildEmpresaInsertPayload({ ...VALID_FORM, founderCode: " fundador2026 " });
+    expect(payload.codigo_fundador).toBe("FUNDADOR2026");
+    expect(payload.estado).toBe("pendente");
   });
 
   it("generates a normalized URL-safe slug from Portuguese business names", () => {
@@ -59,28 +83,46 @@ describe("Business plans and empresas submission rules", () => {
       email: "reservas@grutas.pt",
       website: "https://grutas.pt",
       descricao: "Passeios diários de barco com saída da Marina de Lagos.",
-      plano: "destaque",
+      plano: "operador_turistico",
       origem: "organica",
       estado: "pendente",
+      periodo: "anual",
+      codigo_fundador: null,
     });
   });
 
-  it.each(["gratuito", "profissional", "destaque"] as const)(
+  it.each(["comercio_local", "operador_turistico", "multi_experiencia"] as const)(
     "saves the selected plano='%s' without translating it",
     (plan) => {
       expect(buildEmpresaInsertPayload({ ...VALID_FORM, plan }).plano).toBe(plan);
     },
   );
 
-  it("orders destaque first, profissional second and gratuito last", () => {
-    expect(getEmpresaPlanPriority("destaque")).toBeLessThan(getEmpresaPlanPriority("profissional"));
-    expect(getEmpresaPlanPriority("profissional")).toBeLessThan(getEmpresaPlanPriority("gratuito"));
+  it("ranks every paying plan equally (fair rotation) and the old free plan last", () => {
+    expect(getEmpresaPlanPriority("comercio_local")).toBe(getEmpresaPlanPriority("multi_experiencia"));
+    expect(getEmpresaPlanPriority("operador_turistico")).toBeLessThan(getEmpresaPlanPriority("gratuito"));
   });
 
-  it("enables professional contact features only for profissional and destaque", () => {
+  it("keeps contact features for every paying plan, old or new", () => {
     expect(hasProfessionalFeatures("gratuito")).toBe(false);
-    expect(hasProfessionalFeatures("profissional")).toBe(true);
-    expect(hasProfessionalFeatures("destaque")).toBe(true);
+    for (const plan of ["profissional", "destaque", ...EMPRESA_PLAN_IDS]) {
+      expect(hasProfessionalFeatures(plan)).toBe(true);
+    }
+  });
+
+  it("falls back to the old columns and plan values when the database update is missing", async () => {
+    const insertMock = vi
+      .fn()
+      .mockResolvedValueOnce({ error: { code: "PGRST204", message: "column periodo not found" } })
+      .mockResolvedValueOnce({ error: null });
+    const fakeClient = { from: vi.fn().mockReturnValue({ insert: insertMock }) } as unknown as SupabaseClient;
+    const result = await submitEmpresa(fakeClient, { ...VALID_FORM, plan: "multi_experiencia" });
+    expect(result).toMatchObject({ ok: true, legacy: true });
+    const second = insertMock.mock.calls[1]?.[0] as Record<string, unknown>;
+    expect(second["plano"]).toBe("destaque");
+    expect(second["estado"]).toBe("pendente");
+    expect(second).not.toHaveProperty("periodo");
+    expect(toLegacyPayload(buildEmpresaInsertPayload(VALID_FORM)).plano).toBe("profissional");
   });
 
   it("validates empty, negative, non-numeric, email and website inputs", () => {
@@ -131,7 +173,7 @@ describe("Business plans and empresas submission rules", () => {
       expect(result.data.slug).toMatch(/^passeio-as-grutas-falesias-do-algarve-[a-z0-9]{4}$/);
       expect(result.data.origem).toBe("organica");
       expect(result.data.estado).toBe("pendente");
-      expect(result.data.plano).toBe("destaque");
+      expect(result.data.plano).toBe("operador_turistico");
     }
   });
 

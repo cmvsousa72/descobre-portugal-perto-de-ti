@@ -169,6 +169,7 @@ export function applyFairRotation(places: readonly Place[], seed: number): Place
 
 function duplicateKey(place: Place): string {
   const name = plain(place.name.pt)
+    .replace(/\([^)]*\)/g, " ")
     .replace(/\b(de|do|da|dos|das|e|em|no|na|o|a|os|as)\b/g, " ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

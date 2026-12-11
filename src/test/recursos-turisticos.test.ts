@@ -1,3 +1,5 @@
+import { getPlaceTheme } from "@/data/places";
+import { getPriceBadge } from "@/lib/place-meta";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
 import { FILTER_CATEGORIES, getCategoryLabel, PLACES } from "@/data/places";
@@ -53,8 +55,14 @@ describe("National tourism inventory", () => {
     ]);
     for (const category of RECURSO_CATEGORIES) {
       const place = mapRecursoTuristicoToPlace({ ...row, categoria: category.id });
-      expect(filterPlaces([place], { ...DEFAULT_FILTERS, category: category.id })).toEqual([place]);
+      expect(filterPlaces([place], { ...DEFAULT_FILTERS, theme: getPlaceTheme(place) })).toEqual([place]);
     }
+    const themeOf = (categoria: (typeof RECURSO_CATEGORIES)[number]["id"]) =>
+      getPlaceTheme(mapRecursoTuristicoToPlace({ ...row, categoria }));
+    expect(themeOf("museus")).toBe("cultura");
+    expect(themeOf("passadicos")).toBe("natureza");
+    expect(themeOf("jardins")).toBe("natureza");
+    expect(themeOf("mercados_feiras")).toBe("mercados");
   });
 
   it("filters a resource by its national district and dynamic municipality", () => {
@@ -75,9 +83,10 @@ describe("National tourism inventory", () => {
   });
 
   it("does not classify an unknown entry price as free", () => {
-    const place = mapRecursoTuristicoToPlace({ ...row, preco_entrada: null });
+    const place = mapRecursoTuristicoToPlace({ ...row, categoria: "museus", preco_entrada: null });
     expect(place.type).toBe("unknown");
-    expect(filterPlaces([place], { ...DEFAULT_FILTERS, type: "free" })).toHaveLength(0);
+    expect(filterPlaces([place], { ...DEFAULT_FILTERS, intent: "free" })).toHaveLength(0);
+    expect(getPriceBadge(place, "pt").text).toBe("Preço sob consulta");
     expect(place.priceFrom).toBeUndefined();
   });
 
@@ -180,7 +189,7 @@ describe("National tourism inventory", () => {
   it("shows public gardens from the inventory under the Jardins & Natureza filter", () => {
     const garden = mapRecursoTuristicoToPlace({ ...row, categoria: "jardins" });
     const museum = mapRecursoTuristicoToPlace({ ...row, slug: "museu", categoria: "museus" });
-    expect(filterPlaces([garden, museum], { ...DEFAULT_FILTERS, category: "gardens" })).toEqual([garden]);
+    expect(filterPlaces([garden, museum], { ...DEFAULT_FILTERS, theme: "natureza" })).toEqual([garden]);
   });
 
   it("has no Happening Today / This Weekend filter", () => {
@@ -208,5 +217,35 @@ describe("National tourism inventory", () => {
     expect(paid).toMatchObject({ preco_entrada: 3, duracao_estimada: 60 });
     expect(mapRecursoTuristicoToPlace(paid!).type).toBe("paid");
     expect(normalizeRecursoRow({ ...row, preco_entrada: "Sob consulta" })?.preco_entrada).toBeNull();
+  });
+
+  it("shows trails, gardens and public fairs without a published price as Acesso Livre, never museums", () => {
+    for (const categoria of ["passadicos", "jardins", "mercados_feiras"] as const) {
+      const place = mapRecursoTuristicoToPlace({ ...row, categoria, preco_entrada: null });
+      expect(getPriceBadge(place, "pt")).toEqual({ text: "ACESSO LIVRE", tone: "free" });
+      expect(filterPlaces([place], { ...DEFAULT_FILTERS, intent: "free" })).toEqual([place]);
+      expect(getRecursoFacts(place.inventory!, "pt").find((fact) => fact.key === "preco")?.value).toBe("Acesso livre");
+    }
+    const paid = mapRecursoTuristicoToPlace({ ...row, categoria: "museus", preco_entrada: 5 });
+    expect(getPriceBadge(paid, "pt")).toEqual({ text: "Entrada 5 €", tone: "paid" });
+    expect(getPriceBadge(mapRecursoTuristicoToPlace({ ...row, preco_entrada: 0 }), "pt").text).toBe("GRÁTIS");
+  });
+
+  it("hides accessibility, parking and schedule lines that only say the information is not published", () => {
+    const facts = getRecursoFacts(
+      {
+        ...row,
+        horarios: "Horário não publicado pela entidade gestora",
+        acessibilidade: "Informação de acessibilidade não publicada pela entidade gestora",
+        estacionamento: "Informação de estacionamento não publicada nas fontes consultadas",
+      },
+      "pt",
+    ).map((fact) => fact.key);
+    expect(facts).not.toContain("acessibilidade");
+    expect(facts).not.toContain("estacionamento");
+    expect(facts).not.toContain("horarios");
+    const kept = getRecursoFacts({ ...row, acessibilidade: "Rampas", estacionamento: "Parque gratuito" }, "pt");
+    expect(kept.find((fact) => fact.key === "acessibilidade")?.value).toBe("Rampas");
+    expect(kept.find((fact) => fact.key === "estacionamento")?.value).toBe("Parque gratuito");
   });
 });

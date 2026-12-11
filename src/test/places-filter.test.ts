@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rawPlacesJson from "@/data/places.json";
-import { getPlaceById, PLACES } from "@/data/places";
+import { getPlaceById, PLACES, THEMES } from "@/data/places";
 import { getNationalDistrictForMunicipality } from "@/data/distritos";
 import {
   getLisbonDateInfo,
@@ -29,16 +29,16 @@ describe("Portugal365 filtering and sorting rules", () => {
       const freeOutdoors = filterPlaces(PLACES, {
         ...DEFAULT_FILTERS,
         district,
-        type: "free",
-        outdoorsOnly: true,
+        intent: "free",
+        theme: "natureza",
       });
       expect(freeOutdoors.length).toBeGreaterThanOrEqual(8);
     }
 
     const allFreeOutdoors = filterPlaces(PLACES, {
       ...DEFAULT_FILTERS,
-      type: "free",
-      outdoorsOnly: true,
+      intent: "free",
+      theme: "natureza",
     });
     expect(allFreeOutdoors.length).toBeGreaterThanOrEqual(32);
   });
@@ -84,17 +84,11 @@ describe("Portugal365 filtering and sorting rules", () => {
     expect(getMunicipalitiesForDistrict("alentejo")).toContain("Gavião");
   });
 
-  it("places featured (Destaque) paid experiences first in results", () => {
-    const results = filterPlaces(PLACES, DEFAULT_FILTERS);
-    const firstFour = results.slice(0, 4);
-    expect(firstFour.every((p) => p.featured === true && p.type === "paid")).toBe(true);
-  });
-
   it("filters by free vs paid type and municipality", () => {
     const freeAlgarve = filterPlaces(PLACES, {
       ...DEFAULT_FILTERS,
       district: "algarve",
-      type: "free",
+      intent: "free",
     });
     expect(freeAlgarve.length).toBeGreaterThan(0);
     expect(freeAlgarve.every((p) => p.district === "algarve" && p.type === "free")).toBe(true);
@@ -107,29 +101,55 @@ describe("Portugal365 filtering and sorting rules", () => {
     expect(silves.map((p) => p.id)).toContain("feira-de-silves");
   });
 
-  it("merges river beaches into the single Jardins & Natureza category and keeps the other quick filters", () => {
-    const nature = filterPlaces(PLACES, { ...DEFAULT_FILTERS, category: "gardens" });
-    expect(nature.map((p) => p.id)).toContain("passadicos-do-alamal");
-    expect(nature.map((p) => p.id)).toContain("praia-fluvial-lomba-gondomar");
-    expect(nature.map((p) => p.id)).toContain("praia-fluvial-pego-fundo-alcoutim");
-    expect(PLACES.filter((p) => p.tags.includes("river-beach")).every((p) => nature.includes(p))).toBe(true);
+  it("groups everything into the five thematic categories and drops Eventos & Festas", () => {
+    expect(THEMES.map((theme) => theme.label.pt)).toEqual([
+      "Cultura",
+      "Natureza",
+      "Feiras & Mercados",
+      "Atividades Turísticas",
+      "Comércio Local",
+    ]);
+    const nature = filterPlaces(PLACES, { ...DEFAULT_FILTERS, theme: "natureza" }).map((p) => p.id);
+    expect(nature).toContain("passadicos-do-alamal");
+    expect(nature).toContain("praia-fluvial-lomba-gondomar");
+    expect(nature).toContain("miradouros-alfama-santa-luzia");
+    expect(nature).toContain("dark-sky-alqueva-monsaraz");
+    const culture = filterPlaces(PLACES, { ...DEFAULT_FILTERS, theme: "cultura" }).map((p) => p.id);
+    expect(culture).toContain("aqueduto-amoreira-muralhas-elvas");
+    expect(culture).toContain("noites-fado-alfama");
+    const markets = filterPlaces(PLACES, { ...DEFAULT_FILTERS, theme: "mercados" }).map((p) => p.id);
+    expect(markets).toContain("mercado-bolhao-porto");
+    expect(markets).toContain("feira-de-silves");
+    const activities = filterPlaces(PLACES, { ...DEFAULT_FILTERS, theme: "atividades" });
+    expect(activities.map((p) => p.id)).toContain("benagil-boat-tour");
+    expect(activities.every((p) => p.category === "tours" || p.category === "gastronomy")).toBe(true);
+    // Every former "Eventos & Festas" entry now sits in another theme.
+    const total = THEMES.reduce(
+      (sum, theme) => sum + filterPlaces(PLACES, { ...DEFAULT_FILTERS, theme: theme.id }).length,
+      0,
+    );
+    expect(total).toBe(PLACES.length);
+  });
 
-    const viewpoints = filterPlaces(PLACES, {
-      ...DEFAULT_FILTERS,
-      quickTag: "viewpoint",
-    });
-    expect(viewpoints.length).toBeGreaterThanOrEqual(10);
-    expect(viewpoints.map((p) => p.id)).toContain("miradouros-alfama-santa-luzia");
-    expect(viewpoints.map((p) => p.id)).toContain("miradouros-exteriores-marvao");
+  it("splits Grátis from Operadores & Parceiros", () => {
+    const free = filterPlaces(PLACES, { ...DEFAULT_FILTERS, intent: "free" });
+    const partners = filterPlaces(PLACES, { ...DEFAULT_FILTERS, intent: "partners" });
+    expect(free.every((p) => p.type === "free")).toBe(true);
+    expect(partners.every((p) => p.type === "paid")).toBe(true);
+    expect(free.length + partners.length).toBe(PLACES.length);
+  });
 
-    const markets = filterPlaces(PLACES, {
-      ...DEFAULT_FILTERS,
-      quickTag: "market",
-    });
-    expect(markets.length).toBeGreaterThanOrEqual(8);
-    expect(markets.map((p) => p.id)).toContain("mercado-bolhao-porto");
-    expect(markets.map((p) => p.id)).toContain("feira-de-silves");
-    expect(markets.map((p) => p.id)).toContain("mercado-municipal-evora");
+  it("searches by text without accents and offers the rain and shade contexts", () => {
+    const search = filterPlaces(PLACES, { ...DEFAULT_FILTERS, query: "passadicos alamal" }).map((p) => p.id);
+    expect(search).toEqual(["passadicos-do-alamal"]);
+    expect(filterPlaces(PLACES, { ...DEFAULT_FILTERS, query: "zzzz" })).toHaveLength(0);
+    const rain = filterPlaces(PLACES, { ...DEFAULT_FILTERS, context: "rain" });
+    expect(rain.map((p) => p.id)).toContain("mercado-bolhao-porto");
+    expect(rain.map((p) => p.id)).not.toContain("passadicos-do-alamal");
+    const shade = filterPlaces(PLACES, { ...DEFAULT_FILTERS, context: "shade" }).map((p) => p.id);
+    expect(shade).toContain("praia-fluvial-lomba-gondomar");
+    expect(shade).toContain("benagil-boat-tour");
+    expect(shade).not.toContain("mercado-bolhao-porto");
   });
 
   it("reads openDays against the Europe/Lisbon weekday (0=Sun..6=Sat)", () => {
@@ -169,17 +189,16 @@ describe("Portugal365 filtering and sorting rules", () => {
     }
   });
 
-  it("filters by Outdoors quick filter combined with Free and Region", () => {
+  it("filters Free combined with Region", () => {
     const indoors = PLACES.filter((p) => !p.outdoors);
     expect(indoors.length).toBeGreaterThan(0);
 
     const alentejoFreeOutdoors = filterPlaces(PLACES, {
       ...DEFAULT_FILTERS,
       district: "alentejo",
-      type: "free",
-      outdoorsOnly: true,
+      intent: "free",
     });
-    expect(alentejoFreeOutdoors.every((p) => p.district === "alentejo" && p.type === "free" && p.outdoors)).toBe(true);
+    expect(alentejoFreeOutdoors.every((p) => p.district === "alentejo" && p.type === "free")).toBe(true);
     expect(alentejoFreeOutdoors.map((p) => p.id)).toContain("dark-sky-alqueva-monsaraz");
     expect(alentejoFreeOutdoors.map((p) => p.id)).toContain("passadicos-do-alamal");
   });
