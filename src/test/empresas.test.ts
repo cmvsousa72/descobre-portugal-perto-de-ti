@@ -2,17 +2,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import {
   BUSINESS_PLANS,
+  COMERCIO_ANNUAL_BONUS_MONTHS,
+  COMERCIO_LAUNCH_SPOTS,
   EMPRESA_PLAN_IDS,
-  FOUNDER_CODE,
-  FOUNDER_CODE_LIMIT,
-  FOUNDER_FREE_MONTHS,
   STRIPE_PLAN_LINKS,
-  normalizeFounderCode,
   toLegacyPayload,
   buildEmpresaInsertPayload,
   generateEmpresaSlug,
   getDefaultAreaForCategory,
+  getEffectiveMonthlyPrice,
   getEmpresaPlanPriority,
+  getListingMonths,
   hasProfessionalFeatures,
   submitEmpresa,
   validateEmpresaForm,
@@ -23,7 +23,6 @@ import {
 const VALID_FORM: EmpresaFormValues = {
   plan: "operador_turistico",
   period: "anual",
-  founderCode: "",
   area: "turismo",
   name: "Passeio às Grutas & Falésias do Algarve!",
   district: "algarve",
@@ -52,14 +51,19 @@ describe("Business plans and empresas submission rules", () => {
     expect(links.every((link) => link.length > 0)).toBe(true);
   });
 
-  it("offers the FUNDADOR2026 code to 20 businesses for 6 free months", () => {
-    expect(FOUNDER_CODE).toBe("FUNDADOR2026");
-    expect(FOUNDER_CODE_LIMIT).toBe(20);
-    expect(FOUNDER_FREE_MONTHS).toBe(6);
-    expect(normalizeFounderCode("  fundador2026 ")).toBe("FUNDADOR2026");
-    const payload = buildEmpresaInsertPayload({ ...VALID_FORM, founderCode: " fundador2026 " });
-    expect(payload.codigo_fundador).toBe("FUNDADOR2026");
-    expect(payload.estado).toBe("pendente");
+  it("offers the first 20 Comércio Local annual founders 18 months for 99€, effectively 5,50€/month", () => {
+    expect(COMERCIO_LAUNCH_SPOTS).toBe(20);
+    expect(COMERCIO_ANNUAL_BONUS_MONTHS).toBe(6);
+    expect(getListingMonths("comercio_local", "anual")).toBe(18);
+    expect(getEffectiveMonthlyPrice("comercio_local", "anual")).toBe(5.5);
+    expect(getEffectiveMonthlyPrice("comercio_local", "semestral")).toBe(9.8);
+    expect(getEffectiveMonthlyPrice("operador_turistico", "anual")).toBe(16.5);
+  });
+
+  it("never writes a founder code, including when an old caller still sends one", () => {
+    const legacyForm = { ...VALID_FORM, founderCode: "FUNDADOR2026" } as EmpresaFormValues;
+    expect(buildEmpresaInsertPayload(legacyForm).codigo_fundador).toBeNull();
+    expect(buildEmpresaInsertPayload(VALID_FORM).estado).toBe("pendente");
   });
 
   it("generates a normalized URL-safe slug from Portuguese business names", () => {

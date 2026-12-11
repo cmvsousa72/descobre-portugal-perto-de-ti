@@ -2,9 +2,11 @@ import { Check, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   BUSINESS_PLANS,
+  COMERCIO_LAUNCH_SPOTS,
   STRIPE_PLAN_LINKS,
   formatEuro,
   getBonusMonths,
+  getEffectiveMonthlyPrice,
   getListingMonths,
   type BillingPeriod,
   type EmpresaPlanId,
@@ -61,6 +63,7 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
         {BUSINESS_PLANS.map((plan) => {
           const isSelected = selectedPlan === plan.id;
           const price = plan.prices[period];
+          const monthly = getEffectiveMonthlyPrice(plan.id, period);
           const bonus = getBonusMonths(plan.id, period);
           return (
             <div
@@ -74,12 +77,12 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
                 {bonus > 0 ? (
                   <span className="inline-block rounded-full bg-paid px-3 py-1 text-xs font-bold text-paid-foreground">
                     {pt
-                      ? `+${bonus} meses de oferta: ${getListingMonths(plan.id, period)} meses por ${formatEuro(price.total, lang)}`
-                      : `+${bonus} bonus months: ${getListingMonths(plan.id, period)} months for ${formatEuro(price.total, lang)}`}
+                      ? `Primeiros ${COMERCIO_LAUNCH_SPOTS} Fundadores: ${getListingMonths(plan.id, period)} meses pelo preço de 12 (apenas ${formatEuro(monthly, lang)}/mês)`
+                      : `First ${COMERCIO_LAUNCH_SPOTS} Founders: ${getListingMonths(plan.id, period)} months for the price of 12 (only ${formatEuro(monthly, lang)}/month)`}
                   </span>
                 ) : null}
                 <p>
-                  <span className="font-display text-4xl font-bold text-primary tabular-nums">{formatEuro(price.monthly, lang)}</span>
+                  <span className="font-display text-4xl font-bold text-primary tabular-nums">{formatEuro(monthly, lang)}</span>
                   <span className="text-sm text-muted-foreground">{pt ? "/mês" : "/month"}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">
                     {pt ? "Cobrado" : "Billed"} {formatEuro(price.total, lang)}

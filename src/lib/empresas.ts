@@ -39,16 +39,9 @@ export function getMaxPhotos(plan: string): number {
   return 15;
 }
 
-/** Founding partner code: free full access for the first invited businesses. */
-export const FOUNDER_CODE = "FUNDADOR2026";
-export const FOUNDER_CODE_LIMIT = 20;
-export const FOUNDER_FREE_MONTHS = 6;
-
-/** The founder code opens a listing without payment on this plan only. */
-export const FOUNDER_CODE_PLAN: EmpresaPlanId = "comercio_local";
-
-/** Months offered on top of the paid period: only Comércio Local, only on the yearly plan. */
+/** Paid launch offer: only Comércio Local, only on the yearly plan. */
 export const COMERCIO_ANNUAL_BONUS_MONTHS = 6;
+export const COMERCIO_LAUNCH_SPOTS = 20;
 
 export function getBonusMonths(plan: string, period: BillingPeriod): number {
   return plan === "comercio_local" && period === "anual" ? COMERCIO_ANNUAL_BONUS_MONTHS : 0;
@@ -59,8 +52,12 @@ export function getListingMonths(plan: string, period: BillingPeriod): number {
   return (period === "anual" ? 12 : 6) + getBonusMonths(plan, period);
 }
 
-export function normalizeFounderCode(value: string): string {
-  return value.trim().toUpperCase();
+/** Effective monthly price during the launch offer, or the regular monthly equivalent. */
+export function getEffectiveMonthlyPrice(planId: EmpresaPlanId, period: BillingPeriod): number {
+  const plan = getPlanById(planId);
+  return getBonusMonths(planId, period) > 0
+    ? plan.prices[period].total / getListingMonths(planId, period)
+    : plan.prices[period].monthly;
 }
 
 export type EmpresaAreaId = "turismo" | "comercio_local";
@@ -170,8 +167,6 @@ export function formatEuro(value: number, lang: Language): string {
 export interface EmpresaFormValues {
   plan: EmpresaPlanId;
   period: BillingPeriod;
-  /** Founding partner code typed by the business, or "". */
-  founderCode: string;
   area: EmpresaAreaId;
   name: string;
   district: PlaceDistrictId;
@@ -288,7 +283,6 @@ export interface EmpresaInsertExtras {
 export function buildEmpresaInsertPayload(form: EmpresaFormValues, extras: EmpresaInsertExtras = {}): EmpresaInsert {
   const nome = form.name.trim();
   const website = form.website.trim();
-  const founderCode = normalizeFounderCode(form.founderCode);
   return {
     nome,
     slug: extras.slug ?? generateEmpresaSlug(nome),
@@ -304,7 +298,7 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, extras: Empre
     origem: "organica",
     estado: "pendente",
     periodo: form.period,
-    codigo_fundador: founderCode ? founderCode : null,
+    codigo_fundador: null,
     ...(extras.approvalToken ? { token_aprovacao: extras.approvalToken } : {}),
   };
 }

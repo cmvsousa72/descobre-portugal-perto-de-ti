@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, CreditCard, Gift, KeyRound, Loader2, Mail, ShieldCheck, Shuffle, Store } from "lucide-react";
+import { CheckCircle2, CreditCard, Loader2, Mail, ShieldCheck, Shuffle, Store } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -19,10 +19,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { CategoryId, NationalDistrictId } from "@/data/places";
 import {
-  COMERCIO_ANNUAL_BONUS_MONTHS,
-  FOUNDER_CODE_LIMIT,
-  FOUNDER_CODE_PLAN,
-  FOUNDER_FREE_MONTHS,
   formatEuro,
   getAreaForPlan,
   getPlanById,
@@ -33,7 +29,7 @@ import {
   type EmpresaFormValues,
   type EmpresaPlanId,
 } from "@/lib/empresas";
-import { submitEmpresaRegistration, validateFounderCode } from "@/lib/empresas.functions";
+import { submitEmpresaRegistration } from "@/lib/empresas.functions";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -86,7 +82,6 @@ interface Saved {
   slug: string;
   nome: string;
   concelho: string;
-  founder: boolean;
   emailSent: boolean;
 }
 
@@ -96,7 +91,6 @@ function ForBusinessesPage() {
   const search = Route.useSearch();
   const paid = search.pagamento === "sucesso";
   const submit = useServerFn(submitEmpresaRegistration);
-  const checkCode = useServerFn(validateFounderCode);
 
   const [form, setForm] = useState<EmpresaFormValues>(() => {
     const plan: EmpresaPlanId = isEmpresaPlan(search.plano) ? search.plano : "operador_turistico";
@@ -105,7 +99,6 @@ function ForBusinessesPage() {
     return {
       plan,
       period,
-      founderCode: "",
       area: getAreaForPlan(plan),
       name: search.negocio ?? "",
       district: claimedDistrict ?? "faro",
@@ -118,18 +111,10 @@ function ForBusinessesPage() {
       description: "",
     };
   });
-  const [codeInput, setCodeInput] = useState("");
-  const [codeState, setCodeState] = useState<{ checking: boolean; error: string | null; remaining: number | null }>({
-    checking: false,
-    error: null,
-    remaining: null,
-  });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
 
-  const founderUnlocked = form.founderCode !== "";
-  const formUnlocked = paid || founderUnlocked;
   const municipalities = getMunicipalitiesForDistrict(form.district);
   const selectedPlan = getPlanById(form.plan);
 
@@ -137,37 +122,9 @@ function ForBusinessesPage() {
     setForm((prev) => ({
       ...prev,
       plan,
-      // The founder code only opens the Comércio Local plan: another plan goes through payment.
-      founderCode: plan === FOUNDER_CODE_PLAN ? prev.founderCode : "",
       area: getAreaForPlan(plan),
       category: plan === "comercio_local" ? "markets" : prev.category === "markets" ? "tours" : prev.category,
     }));
-
-  const handleCode = async (event: FormEvent) => {
-    event.preventDefault();
-    setCodeState({ checking: true, error: null, remaining: null });
-    try {
-      const result = await checkCode({ data: { code: codeInput } });
-      if (result.valid) {
-        setForm((prev) => ({
-          ...prev,
-          founderCode: codeInput.trim().toUpperCase(),
-          plan: FOUNDER_CODE_PLAN,
-          area: getAreaForPlan(FOUNDER_CODE_PLAN),
-          category: "markets",
-        }));
-        setCodeState({ checking: false, error: null, remaining: result.remaining });
-      } else {
-        setCodeState({ checking: false, error: result.message ?? "Código inválido.", remaining: null });
-      }
-    } catch {
-      setCodeState({
-        checking: false,
-        error: pt ? "Não foi possível validar o código. Tenta de novo." : "Could not check the code. Try again.",
-        remaining: null,
-      });
-    }
-  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -251,12 +208,10 @@ function ForBusinessesPage() {
                   {pt ? (
                     <>
                       A ficha de <strong>{saved.nome}</strong> ({saved.concelho}) fica invisível no site até a equipa a aprovar.
-                      {saved.founder ? ` Como Parceiro Fundador tens ${FOUNDER_FREE_MONTHS} meses gratuitos após a aprovação.` : ""}
                     </>
                   ) : (
                     <>
                       The listing for <strong>{saved.nome}</strong> ({saved.concelho}) stays hidden until our team approves it.
-                      {saved.founder ? ` As a Founding Partner you get ${FOUNDER_FREE_MONTHS} free months after approval.` : ""}
                     </>
                   )}
                 </p>
@@ -310,21 +265,6 @@ function ForBusinessesPage() {
               </div>
             ) : null}
 
-            <p className="flex items-start gap-2.5 rounded-2xl border border-paid/40 bg-paid-soft p-4 text-sm text-foreground" data-testid="bonus-note">
-              <Gift className="mt-0.5 h-5 w-5 shrink-0 text-paid-ink" aria-hidden="true" />
-              <span>
-                {pt ? (
-                  <>
-                    <strong>Só o Comércio Local tem {COMERCIO_ANNUAL_BONUS_MONTHS} meses gratuitos</strong>, na adesão ao plano Anual: 18 meses pelo preço de 1 ano (99€).
-                  </>
-                ) : (
-                  <>
-                    <strong>Only Local Commerce gets {COMERCIO_ANNUAL_BONUS_MONTHS} free months</strong>, when joining the yearly plan: 18 months for the price of 1 year (€99).
-                  </>
-                )}
-              </span>
-            </p>
-
             <BusinessPlanSelector
               selectedPlan={form.plan}
               period={form.period}
@@ -332,60 +272,12 @@ function ForBusinessesPage() {
               onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
             />
 
-            {paid ? null : (
-              <section aria-labelledby="founder-heading" className="rounded-2xl border border-paid/40 bg-paid-soft p-5 sm:p-6">
-                <h2 id="founder-heading" className="flex items-center gap-2 font-display text-xl font-bold">
-                  <KeyRound className="h-5 w-5 text-paid-ink" aria-hidden="true" />
-                  {pt ? "Código de Parceiro Fundador (opcional)" : "Founding Partner Code (optional)"}
-                </h2>
-                <p className="mt-1 text-sm text-foreground/80">
-                  {pt
-                    ? `Os primeiros ${FOUNDER_CODE_LIMIT} negócios de Comércio Local convidados têm ${FOUNDER_FREE_MONTHS} meses gratuitos, sem passar pelo pagamento. Válido apenas no plano Comércio Local.`
-                    : `The first ${FOUNDER_CODE_LIMIT} invited Local Commerce businesses get ${FOUNDER_FREE_MONTHS} free months, with no payment step. Valid on the Local Commerce plan only.`}
-                </p>
-                {founderUnlocked ? (
-                  <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-free">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    {pt ? "Código aceite. Preenche a tua ficha abaixo." : "Code accepted. Fill in your listing below."}
-                    {codeState.remaining !== null
-                      ? pt
-                        ? ` (${codeState.remaining} de ${FOUNDER_CODE_LIMIT} disponíveis)`
-                        : ` (${codeState.remaining} of ${FOUNDER_CODE_LIMIT} left)`
-                      : ""}
-                  </p>
-                ) : (
-                  <form onSubmit={handleCode} className="mt-3 flex flex-col gap-2 sm:flex-row">
-                    <Label htmlFor="founder-code" className="sr-only">
-                      {pt ? "Código de Parceiro Fundador" : "Founding Partner Code"}
-                    </Label>
-                    <Input
-                      id="founder-code"
-                      value={codeInput}
-                      onChange={(event) => setCodeInput(event.target.value)}
-                      placeholder="FUNDADOR2026"
-                      autoCapitalize="characters"
-                      className="h-11 bg-card uppercase sm:max-w-xs"
-                    />
-                    <Button type="submit" disabled={codeState.checking || !codeInput.trim()} className="h-11 rounded-full px-6">
-                      {codeState.checking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                      {pt ? "Aplicar código" : "Apply code"}
-                    </Button>
-                  </form>
-                )}
-                {codeState.error ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{codeState.error}</p> : null}
-              </section>
-            )}
-
-            {formUnlocked ? (
+            {paid ? (
               <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
                 <h2 className="font-display text-2xl font-bold">
                   {pt ? "A tua ficha" : "Your listing"} — {t(selectedPlan.name)}{" "}
                   <span className="text-base font-normal text-muted-foreground">
-                    ({founderUnlocked
-                      ? pt
-                        ? `${FOUNDER_FREE_MONTHS} meses gratuitos`
-                        : `${FOUNDER_FREE_MONTHS} free months`
-                      : `${formatEuro(selectedPlan.prices[form.period].total, lang)} / ${form.period === "anual" ? (pt ? "ano" : "year") : pt ? "semestre" : "6 months"}`})
+                    ({formatEuro(selectedPlan.prices[form.period].total, lang)} / {form.period === "anual" ? (pt ? "ano" : "year") : pt ? "semestre" : "6 months"})
                   </span>
                 </h2>
 
@@ -464,8 +356,8 @@ function ForBusinessesPage() {
             ) : (
               <p className="rounded-2xl border border-dashed border-border bg-sand/50 p-5 text-sm text-muted-foreground">
                 {pt
-                  ? "O formulário da ficha abre depois de subscreveres um plano ou de aplicares um Código de Parceiro Fundador."
-                  : "The listing form opens after you subscribe to a plan or apply a Founding Partner Code."}
+                  ? "O formulário da ficha abre depois de subscreveres um plano através do pagamento Stripe."
+                  : "The listing form opens after you subscribe to a plan through Stripe payment."}
               </p>
             )}
           </div>

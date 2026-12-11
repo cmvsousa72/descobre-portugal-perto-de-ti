@@ -1,47 +1,13 @@
 import { CONTACT_EMAIL } from "@/lib/contact";
 import {
-  FOUNDER_CODE,
-  FOUNDER_CODE_LIMIT,
-  FOUNDER_CODE_PLAN,
-  FOUNDER_FREE_MONTHS,
   getListingMonths,
   formatEuro,
   getPlanById,
-  normalizeFounderCode,
   submitEmpresa,
   type EmpresaFormValues,
   type EmpresaInsert,
 } from "@/lib/empresas";
 import { supabase } from "@/lib/supabase";
-
-export interface FounderCodeCheck {
-  valid: boolean;
-  /** Uses left, or null when the counter cannot be read (database update not run yet). */
-  remaining: number | null;
-  message: string | null;
-}
-
-function expectedFounderCode(): string {
-  return normalizeFounderCode(process.env["FOUNDER_CODE"] ?? FOUNDER_CODE);
-}
-
-export async function checkFounderCode(code: string): Promise<FounderCodeCheck> {
-  const normalized = normalizeFounderCode(code);
-  if (!normalized || normalized !== expectedFounderCode()) {
-    return { valid: false, remaining: null, message: "Código de Parceiro Fundador inválido." };
-  }
-  if (!supabase) return { valid: true, remaining: null, message: null };
-  const { data, error } = await supabase.rpc("contar_codigo_fundador", { p_codigo: normalized });
-  if (error || typeof data !== "number") return { valid: true, remaining: null, message: null };
-  const remaining = Math.max(0, FOUNDER_CODE_LIMIT - data);
-  return remaining > 0
-    ? { valid: true, remaining, message: null }
-    : {
-        valid: false,
-        remaining: 0,
-        message: `Este código já foi usado pelos ${FOUNDER_CODE_LIMIT} primeiros negócios.`,
-      };
-}
 
 export function escapeHtml(value: string): string {
   return value
@@ -92,7 +58,6 @@ async function sendApprovalEmail(record: EmpresaInsert, origin: string, canAppro
   }
   const plan = getPlanById(record.plano);
   const period = record.periodo ?? "anual";
-  const founder = Boolean(record.codigo_fundador);
   const approveUrl = `${origin}/api/public/aprovar-empresa?slug=${encodeURIComponent(record.slug)}&token=${encodeURIComponent(record.token_aprovacao ?? "")}`;
   const rows: Array<[string, string]> = [
     ["Negócio", record.nome],
@@ -100,12 +65,7 @@ async function sendApprovalEmail(record: EmpresaInsert, origin: string, canAppro
       "Plano",
       `${plan.name.pt} — ${period} (${formatEuro(plan.prices[period].total, "pt")}, ${getListingMonths(record.plano, period)} meses de ficha)`,
     ],
-    [
-      "Acesso",
-      founder
-        ? `Código de Parceiro Fundador ${record.codigo_fundador} — ${FOUNDER_FREE_MONTHS} meses gratuitos`
-        : "Regresso do pagamento Stripe (confirma o pagamento no Stripe antes de aprovar)",
-    ],
+    ["Acesso", "Regresso do pagamento Stripe (confirma o pagamento no Stripe antes de aprovar)"],
     ["Área", record.area],
     ["Categoria", record.categoria],
     ["Local", `${record.concelho} (${record.distrito})`],
@@ -134,19 +94,11 @@ ${
 }
 
 export type RegisterEmpresaResult =
-  | { ok: true; slug: string; nome: string; concelho: string; founder: boolean; emailSent: boolean }
+  | { ok: true; slug: string; nome: string; concelho: string; emailSent: boolean }
   | { ok: false; message: string };
 
 export async function registerEmpresa(form: EmpresaFormValues, origin: string): Promise<RegisterEmpresaResult> {
-  const founderCode = normalizeFounderCode(form.founderCode);
-  if (founderCode) {
-    if (form.plan !== FOUNDER_CODE_PLAN) {
-      return { ok: false, message: "O Código de Parceiro Fundador é válido apenas no plano Comércio Local." };
-    }
-    const check = await checkFounderCode(founderCode);
-    if (!check.valid) return { ok: false, message: check.message ?? "Código inválido." };
-  }
-  const result = await submitEmpresa(supabase, { ...form, founderCode }, { approvalToken: crypto.randomUUID() });
+  const result = await submitEmpresa(supabase, form, { approvalToken: crypto.randomUUID() });
   if (!result.ok) {
     return {
       ok: false,
@@ -162,7 +114,6 @@ export async function registerEmpresa(form: EmpresaFormValues, origin: string): 
     slug: result.data.slug,
     nome: result.data.nome,
     concelho: result.data.concelho,
-    founder: Boolean(founderCode),
     emailSent,
   };
 }

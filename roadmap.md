@@ -17,7 +17,7 @@
 - [x] Página inicial: pesquisa, Distrito/Concelho, Perto de Mim, chips de contexto, intenções e 5 categorias temáticas.
 - [x] Cartões: preço real / Acesso Livre, "Aberto agora", fusão de duplicados, informação não publicada oculta, pins do mapa.
 - [x] Visitante: Estive Aqui e níveis, recomendações positivas, O Meu Roteiro, Sugerir correção, rotação justa e parceiros próximos.
-- [x] Para Empresas: 3 planos anual/semestral, botões `#stripe-placeholder`, regresso em `/empresas?pagamento=sucesso`, código FUNDADOR2026, fichas pendentes e alerta Resend com aprovação num clique.
+- [x] Para Empresas: 3 planos anual/semestral, regresso em `/empresas?pagamento=sucesso`, fichas pendentes e alerta Resend com aprovação num clique.
 - [x] SQL preparado: `db/atualizacao_dezembro_2026.sql` e `db/comercio_local_lote_1.sql` (194 fichas).
 - [x] Os dois SQL foram executados pelo utilizador (194 fichas de Comércio Local ativas).
 - [x] 6 links reais da Stripe nos botões de subscrição.
@@ -31,7 +31,8 @@
 - [x] Detalhes e mapa das fichas de Comércio Local com morada, website, coordenadas, Sugerir correção e ativação de ficha.
 - [x] Filtro "Parques & Crianças", 6 novas categorias, opções a 25 km e "Sugere em 30s".
 - [x] "Gerar Plano à Medida" em O Meu Roteiro, com troca de paragem, rota no Google Maps e partilha com link vivo.
-- [x] Para Empresas: só email, bónus de 6 meses no Comércio Local Anual, FUNDADOR2026 só para Comércio Local, nome e concelho pré-preenchidos.
+- [x] Para Empresas: só email, oferta paga de 18 meses por 99€ (5,50€/mês) no Comércio Local Anual, nome e concelho pré-preenchidos.
+- [x] Código FUNDADOR2026 e ativação gratuita removidos; todos os planos abrem a ficha apenas após pagamento Stripe.
 - [x] `sitemap.xml` com todas as fichas e `robots.txt` a apontar para ele.
 - [ ] Executar `db/parques_criancas_dezembro_2026.sql` no Supabase — aguarda o utilizador.
 - [ ] Inserir os primeiros registos de parques, zoos, praias e parques infantis — aguarda o utilizador.

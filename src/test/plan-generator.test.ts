@@ -244,7 +244,7 @@ describe("Para Empresas: links, bónus e ativação de ficha", () => {
     });
   });
 
-  it("gives 6 free months only to Comércio Local on the yearly plan: 18 months for 99€", () => {
+  it("gives 6 bonus months only to Comércio Local on the yearly plan: 18 months for 99€", () => {
     expect(getBonusMonths("comercio_local", "anual")).toBe(6);
     expect(getListingMonths("comercio_local", "anual")).toBe(18);
     expect(getBonusMonths("comercio_local", "semestral")).toBe(0);
@@ -267,7 +267,6 @@ describe("Para Empresas: links, bónus e ativação de ficha", () => {
     const payload = buildEmpresaInsertPayload({
       plan: "comercio_local",
       period: "anual",
-      founderCode: "",
       area: "comercio_local",
       name: "Tasca",
       district: "braga",
