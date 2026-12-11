@@ -22,7 +22,7 @@
 - [x] Os dois SQL foram executados pelo utilizador (194 fichas de Comércio Local ativas).
 - [x] 6 links reais da Stripe nos botões de subscrição.
 - [ ] Testar uma submissão real de ficha e o email de alerta — depois do SQL.
-- [ ] Fotos de capa para as 194 fichas de Comércio Local (hoje sem foto).
+- [x] Fotos de capa para as 194 fichas de Comércio Local (banco de gastronomia e cafés, por hash do slug).
 - [ ] Confirmar as 14 moradas POR CONFIRMAR e os 18 pins aproximados do lote de Comércio Local.
 - [x] Botão de WhatsApp de suporte removido: contacto só por email.
 
@@ -38,3 +38,8 @@
 - [ ] Inserir os primeiros registos de parques, zoos, praias e parques infantis — aguarda o utilizador.
 - [ ] Na Stripe, definir a página de regresso de cada link (`/empresas?pagamento=sucesso&plano=…&periodo=…`) — aguarda o utilizador.
 - [x] Madeira e Açores: filtros, detalhe, sitemap, formulário de parceiros (30 concelhos) e três botões de enquadramento no mapa. Falta o dono executar `db/madeira_acores_dezembro_2026.sql` e inserir registos das ilhas.
+
+## Imagens e view unificada (11 dez)
+- [x] Banco de 10+ fotos por categoria, escolha por hash do slug e cartões vizinhos sem foto repetida.
+- [x] Listagem, contador, detalhes, plano e sitemap a ler `vw_todos_pontos_interesse` (monumentos e miradouros), combinada com Comércio Local.
+- [ ] Executar `db/pontos_interesse_leitura_publica.sql` — aguarda o utilizador (sem isso a view dá "permission denied" e os monumentos e miradouros não aparecem).

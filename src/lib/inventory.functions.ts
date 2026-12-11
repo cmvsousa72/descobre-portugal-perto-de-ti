@@ -12,10 +12,8 @@ import {
   insertRecommendation,
   type RecommendationCounts,
 } from "@/lib/recomendacoes";
-import {
-  fetchRecursoTuristicoBySlug,
-  fetchRecursosTuristicosAsPlaces,
-} from "@/lib/recursos-turisticos";
+import { fetchInventoryPlaces, fetchPontoPlaceById } from "@/lib/pontos-interesse";
+import { fetchRecursoTuristicoBySlug } from "@/lib/recursos-turisticos";
 
 export interface HomeInventory {
   empresas: Place[];
@@ -38,7 +36,7 @@ export const getHomeInventory = createServerFn({ method: "GET" }).handler(
   async (): Promise<HomeInventory> => {
     const [empresas, recursos, comercio, recommendations] = await Promise.all([
       fetchActiveEmpresasAsPlaces(),
-      fetchRecursosTuristicosAsPlaces(),
+      fetchInventoryPlaces(),
       fetchComercioLocalAsPlaces(),
       fetchRecommendationCounts(),
     ]);
@@ -66,6 +64,13 @@ export const getPartnerInventory = createServerFn({ method: "GET" }).handler(
 export const getRecursoPlaceBySlug = createServerFn({ method: "GET" })
   .inputValidator((data) => slugInput.parse(data))
   .handler(async ({ data }): Promise<Place | null> => fetchRecursoTuristicoBySlug(data.slug));
+
+const placeIdInput = z.object({ placeId: z.string().min(1).max(200) });
+
+/** A monument or viewpoint, read from the unified view. */
+export const getPontoPlaceById = createServerFn({ method: "GET" })
+  .inputValidator((data) => placeIdInput.parse(data))
+  .handler(async ({ data }): Promise<Place | null> => fetchPontoPlaceById(data.placeId));
 
 export const getComercioPlaceBySlug = createServerFn({ method: "GET" })
   .inputValidator((data) => slugInput.parse(data))

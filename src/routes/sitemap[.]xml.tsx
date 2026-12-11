@@ -4,7 +4,7 @@ import { fetchComercioLocalAsPlaces } from "@/lib/comercio-local";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import { getPlacePath, mergeDuplicatePlaces } from "@/lib/place-meta";
 import { SITE_URL } from "@/lib/plan-generator";
-import { fetchRecursosTuristicosAsPlaces } from "@/lib/recursos-turisticos";
+import { fetchInventoryPlaces } from "@/lib/pontos-interesse";
 
 function escapeXml(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const origin = SITE_URL.replace(/\/$/, "");
         const [empresas, recursos, comercio] = await Promise.all([
           fetchActiveEmpresasAsPlaces().catch(() => []),
-          fetchRecursosTuristicosAsPlaces().catch(() => []),
+          fetchInventoryPlaces().catch(() => []),
           fetchComercioLocalAsPlaces().catch(() => []),
         ]);
         const places = mergeDuplicatePlaces([...empresas, ...PLACES, ...recursos, ...comercio]);

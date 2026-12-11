@@ -31,7 +31,8 @@ import { getMapFrameForDistrict, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { NationalDistrictId } from "@/data/place-types";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import { EMPTY_INVENTORY, getHomeInventory, type HomeInventory } from "@/lib/inventory.functions";
-import { fetchRecursosTuristicosAsPlaces } from "@/lib/recursos-turisticos";
+import { fetchInventoryPlaces } from "@/lib/pontos-interesse";
+import { spreadCovers } from "@/lib/recurso-covers";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getMunicipalityCoords } from "@/lib/concelhos";
 import {
@@ -143,7 +144,7 @@ function HomePage() {
     if (initial.empresas.length > 0 || initial.recursos.length > 0) return;
     // The server read came back empty: try a direct read from the browser as fallback.
     let active = true;
-    void Promise.all([fetchActiveEmpresasAsPlaces(), fetchRecursosTuristicosAsPlaces()])
+    void Promise.all([fetchActiveEmpresasAsPlaces(), fetchInventoryPlaces()])
       .then(([empresas, recursos]) => {
         if (!active) return;
         setDbEmpresas(empresas);
@@ -163,7 +164,8 @@ function HomePage() {
 
   const visiblePlaces = useMemo(() => {
     const matching = filterPlaces(allPlaces, filters, now ?? new Date(0));
-    return userCoords ? sortByProximity(matching, userCoords) : applyFairRotation(matching, seed);
+    // Neighbouring cards never show the same bank photo.
+    return spreadCovers(userCoords ? sortByProximity(matching, userCoords) : applyFairRotation(matching, seed));
   }, [allPlaces, filters, now, userCoords, seed]);
 
   // A municipality with few results also shows real options around it, nearest first.

@@ -129,20 +129,28 @@ function validOpenDays(days: number[] | null): readonly DayOfWeek[] {
   return (days ?? []).filter((day): day is DayOfWeek => Number.isInteger(day) && day >= 0 && day <= 6);
 }
 
+/** Monuments and viewpoints come from their own tables, so they carry their own prefix. */
+export function getRecursoPlaceId(row: Pick<RecursoTuristicoRow, "slug" | "categoria">): string {
+  if (row.categoria === "monumentos") return `monumento:${row.slug}`;
+  if (row.categoria === "miradouros") return `miradouro:${row.slug}`;
+  return `recurso:${row.slug}`;
+}
+
 export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
   const type = row.preco_entrada === null ? "unknown" : row.preco_entrada > 0 ? "paid" : "free";
-  const tags: readonly PlaceTag[] = row.categoria === "mercados_feiras" ? ["market"] : [];
+  const tags: readonly PlaceTag[] =
+    row.categoria === "mercados_feiras" ? ["market"] : row.categoria === "miradouros" ? ["viewpoint"] : [];
   const forKids = KIDS_CATEGORIES.includes(row.categoria);
   const address = [row.morada, row.freguesia, row.concelho].filter(Boolean).join(", ");
   const website = row.website || row.fonte_oficial;
 
   return {
-    id: `recurso:${row.slug}`,
+    id: getRecursoPlaceId(row),
     name: bilingual(row.nome),
     district: row.distrito,
     municipality: row.concelho,
     type,
-    outdoors: row.categoria === "passadicos" || row.categoria === "jardins" || forKids,
+    outdoors: ["passadicos", "jardins", "miradouros"].includes(row.categoria) || forKids,
     category: row.categoria,
     ...(type === "paid" && row.preco_entrada !== null ? { priceFrom: row.preco_entrada } : {}),
     featured: false,
@@ -245,15 +253,19 @@ function daysOrNull(value: unknown): number[] | null {
   return days.length ? days : Array.isArray(value) ? [] : null;
 }
 
+/** The category a database value names, in any accepted spelling. */
+export function resolveRecursoCategory(value: unknown): RecursoCategoryId | undefined {
+  const key = slugKey(value);
+  return RECURSO_CATEGORIES.find((item) => item.id === key)?.id ?? RECURSO_CATEGORY_ALIASES[key];
+}
+
 /**
  * Converts one raw Supabase row into the typed shape. Tolerates numeric columns returned as
  * strings and district/category names written with accents or spaces. Returns null when the
  * row cannot be placed (unknown category/district or missing coordinates).
  */
 export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
-  const categoriaKey = slugKey(raw["categoria"]);
-  const categoria =
-    RECURSO_CATEGORIES.find((item) => item.id === categoriaKey)?.id ?? RECURSO_CATEGORY_ALIASES[categoriaKey];
+  const categoria = resolveRecursoCategory(raw["categoria"]);
   const distritoKey = slugKey(raw["distrito"]);
   const distrito =
     NATIONAL_DISTRICTS.find((item) => item.id === distritoKey || slugKey(item.label.pt) === distritoKey)?.id ??

@@ -164,6 +164,8 @@ const CATEGORY_THEME: Record<PlaceCategoryId, ThemeId> = {
   quintas_pedagogicas: "atividades",
   praias: "natureza",
   parques_infantis: "natureza",
+  monumentos: "cultura",
+  miradouros: "natureza",
 };
 
 /** The thematic category a place is filed under: its own override, else its category's. */

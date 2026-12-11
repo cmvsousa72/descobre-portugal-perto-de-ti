@@ -54,10 +54,11 @@ describe("National tourism inventory", () => {
     expect(getMunicipalitiesForDistrict("setubal")).toContain("Setúbal");
   });
 
-  it("supports the four original inventory categories and the six family ones", () => {
+  it("supports the four original inventory categories, the six family ones, monuments and viewpoints", () => {
     expect(RECURSO_CATEGORIES.map((category) => category.id)).toEqual([
       "passadicos", "museus", "jardins", "mercados_feiras",
       "parques_tematicos", "zoos_aquarios", "parques_aquaticos", "praias", "parques_infantis", "quintas_pedagogicas",
+      "monumentos", "miradouros",
     ]);
     for (const category of RECURSO_CATEGORIES) {
       const place = mapRecursoTuristicoToPlace({ ...row, categoria: category.id });

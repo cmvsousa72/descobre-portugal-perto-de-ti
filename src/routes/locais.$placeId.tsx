@@ -42,6 +42,7 @@ import type { Place } from "@/data/place-types";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import {
   getComercioPlaceBySlug,
+  getPontoPlaceById,
   getPartnerInventory,
   getRecursoPlaceBySlug,
   type PartnerInventory,
@@ -61,6 +62,9 @@ async function loadPlace(placeId: string): Promise<Place | null> {
     const slug = placeId.replace("recurso:", "");
     // Server read first; direct read as fallback if the server call fails.
     return getRecursoPlaceBySlug({ data: { slug } }).catch(() => fetchRecursoTuristicoBySlug(slug));
+  }
+  if (placeId.startsWith("monumento:") || placeId.startsWith("miradouro:")) {
+    return getPontoPlaceById({ data: { placeId } }).catch(() => null);
   }
   if (placeId.startsWith("comercio:")) {
     return getComercioPlaceBySlug({ data: { slug: placeId.replace("comercio:", "") } }).catch(() => null);

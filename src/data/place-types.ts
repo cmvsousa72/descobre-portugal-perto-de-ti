@@ -36,7 +36,9 @@ export type RecursoCategoryId =
   | "parques_aquaticos"
   | "praias"
   | "parques_infantis"
-  | "quintas_pedagogicas";
+  | "quintas_pedagogicas"
+  | "monumentos"
+  | "miradouros";
 export type PlaceCategoryId = CategoryId | RecursoCategoryId;
 export type DifficultyLevel = "easy" | "moderate" | "challenging" | "unspecified";
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;

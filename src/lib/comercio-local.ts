@@ -1,5 +1,6 @@
 import type { NationalDistrictId, Place } from "@/data/place-types";
 import { canonicalMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
+import { getComercioCover } from "@/lib/recurso-covers";
 import { supabase } from "@/lib/supabase";
 
 /** Editorial suggestion of a real local business that has not registered yet. */
@@ -70,7 +71,7 @@ export function mapComercioLocalToPlace(row: ComercioLocalRow): Place | null {
     tips: { pt: [], en: [] },
     lat,
     lng,
-    image: row.imagem_url || row.foto_capa || "",
+    image: row.imagem_url || row.foto_capa || getComercioCover(row.slug, row.tipo),
     businessType: row.tipo,
     ...(row.website ? { website: row.website } : {}),
     ...(row.fonte ? { source: row.fonte } : {}),

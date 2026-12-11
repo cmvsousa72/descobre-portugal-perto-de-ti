@@ -243,6 +243,8 @@ export const RECURSO_CATEGORIES: ReadonlyArray<{
   { id: "praias", label: { pt: "Praias", en: "Beaches" } },
   { id: "parques_infantis", label: { pt: "Parques Infantis", en: "Playgrounds" } },
   { id: "quintas_pedagogicas", label: { pt: "Quintas Pedagógicas", en: "Educational Farms" } },
+  { id: "monumentos", label: { pt: "Monumentos", en: "Monuments" } },
+  { id: "miradouros", label: { pt: "Miradouros", en: "Viewpoints" } },
 ];
 
 /** "Parques & Crianças": categories filed under the family quick filter. */
@@ -269,6 +271,7 @@ export const OPEN_ACCESS_CATEGORIES: readonly RecursoCategoryId[] = [
   "mercados_feiras",
   "praias",
   "parques_infantis",
+  "miradouros",
 ];
 
 /** Other spellings of a category accepted from the database. */
@@ -286,6 +289,11 @@ export const RECURSO_CATEGORY_ALIASES: Readonly<Record<string, RecursoCategoryId
   praias_fluviais: "praias",
   parque_infantil: "parques_infantis",
   quinta_pedagogica: "quintas_pedagogicas",
+  monumento: "monumentos",
+  castelo: "monumentos",
+  castelos: "monumentos",
+  patrimonio: "monumentos",
+  miradouro: "miradouros",
 };
 
 export function getNationalDistrictForMunicipality(
