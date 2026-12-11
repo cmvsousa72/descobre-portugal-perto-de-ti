@@ -1,4 +1,4 @@
-import { NATIONAL_DISTRICTS } from "@/data/distritos";
+import { canonicalMunicipality, getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { CategoryId, DistrictId, Place, PlaceDistrictId } from "@/data/place-types";
 import { getMunicipalityCoords } from "@/lib/concelhos";
 import {
@@ -95,9 +95,13 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
     .sort((a, b) => getEmpresaPlanPriority(a.plano) - getEmpresaPlanPriority(b.plano));
 
   return validRows.map((row): Place => {
-    const district: PlaceDistrictId = VALID_DISTRICTS.includes(row.distrito as PlaceDistrictId)
+    const savedDistrict: PlaceDistrictId = VALID_DISTRICTS.includes(row.distrito as PlaceDistrictId)
       ? (row.distrito as PlaceDistrictId)
       : "algarve";
+    const municipality = canonicalMunicipality(savedDistrict, row.concelho || "");
+    // An island listing saved under an old mainland region still shows in its archipelago.
+    const island = getNationalDistrictForMunicipality(municipality);
+    const district: PlaceDistrictId = island === "madeira" || island === "acores" ? island : savedDistrict;
 
     const category: CategoryId = VALID_CATEGORIES.includes(row.categoria as CategoryId)
       ? (row.categoria as CategoryId)
@@ -105,7 +109,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
 
     // Without its own coordinates a business sits at its town centre, never in another region.
     const fallbackCoords =
-      getMunicipalityCoords(row.concelho) ??
+      getMunicipalityCoords(municipality) ??
       DISTRICT_COORDS[district as DistrictId] ??
       DISTRICT_COORDS.lisboa;
     const isProOrHigher = hasProfessionalFeatures(row.plano);
@@ -117,7 +121,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       id: `empresa:${row.slug}`,
       name: { pt: row.nome, en: row.nome },
       district,
-      municipality: row.concelho || "Portugal",
+      municipality: municipality || "Portugal",
       type: "paid",
       outdoors: category === "tours" || category === "gardens",
       category,

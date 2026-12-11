@@ -40,3 +40,7 @@ Executar por esta ordem no SQL Editor do Supabase:
 ## Parques & Crianças (dezembro de 2026)
 
 `parques_criancas_dezembro_2026.sql` — retira o limite de categorias em `recursos_turisticos`, acrescenta `acessivel_carrinhos`, `casas_de_banho` e `imagem_url`, acrescenta `imagem_url` a `comercio_local_sugestoes`, aceita os 18 distritos em `empresas` e dá 18 meses ao Comércio Local Anual na aprovação. Novas categorias: `parques_tematicos`, `zoos_aquarios`, `parques_aquaticos`, `praias`, `parques_infantis`, `quintas_pedagogicas`. O site funciona sem este ficheiro; sem ele, registos das novas categorias podem ser recusados pela tabela.
+
+## Madeira e Açores (dezembro de 2026)
+
+`madeira_acores_dezembro_2026.sql` — retira o limite da coluna `distrito` em `recursos_turisticos`, `comercio_local_sugestoes` e `empresas`, para aceitarem `madeira` e `acores`. Sem ele, o site já mostra as duas regiões nos filtros, no mapa e no formulário, mas as tabelas podem recusar registos das ilhas; uma ficha de parceiro recusada é gravada com a região antiga e o concelho certo, e o site mostra-a no arquipélago pelo concelho.

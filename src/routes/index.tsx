@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PLACES, THEMES, type Place, type ThemeId } from "@/data/places";
-import { NATIONAL_DISTRICTS } from "@/data/distritos";
+import { getMapFrameForDistrict, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { NationalDistrictId } from "@/data/place-types";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import { EMPTY_INVENTORY, getHomeInventory, type HomeInventory } from "@/lib/inventory.functions";
@@ -66,10 +66,10 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Guia bilingue para descobrir cultura, natureza, feiras e mercados gratuitos, operadores turísticos e comércio local sem comissões em Portugal Continental.",
+          "Guia bilingue para descobrir cultura, natureza, feiras e mercados gratuitos, operadores turísticos e comércio local sem comissões em Portugal Continental, Madeira e Açores.",
       },
       { property: "og:title", content: "Portugal365 — Inventário Turístico de Portugal" },
-      { property: "og:description", content: "Descobre locais, museus, passadiços, jardins, mercados e comércio local nos 18 distritos de Portugal Continental." },
+      { property: "og:description", content: "Descobre locais, museus, passadiços, jardins, mercados e comércio local nos 18 distritos de Portugal Continental, na Madeira e nos Açores." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -178,6 +178,7 @@ function HomePage() {
   const mapPlaces = useMemo(() => [...visiblePlaces, ...nearby.map((item) => item.place)], [visiblePlaces, nearby]);
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
+  const mapFrame = getMapFrameForDistrict(filters.district);
   const hasActiveFilters =
     filters.query.trim() !== "" ||
     filters.district !== "all" ||
@@ -285,7 +286,7 @@ function HomePage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{pt ? "Distrito: todos" : "District: all"}</SelectItem>
+                <SelectItem value="all">{pt ? "Distrito ou região: todos" : "District or region: all"}</SelectItem>
                 {NATIONAL_DISTRICTS.map((district) => (
                   <SelectItem key={district.id} value={district.id}>
                     {t(district.label)}
@@ -457,7 +458,7 @@ function HomePage() {
           </div>
         </div>
 
-        {visiblePlaces.length === 0 && nearby.length === 0 ? (
+        {visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
             <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
@@ -529,11 +530,20 @@ function HomePage() {
             ) : null}
           </div>
         ) : (
+          <div className="space-y-3">
+            {mapPlaces.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
+                {pt
+                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
+                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
+              </p>
+            ) : null}
           <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
             <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-              <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} />
+              <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
             </Suspense>
           </ClientOnly>
+          </div>
         )}
       </main>
 

@@ -1,7 +1,8 @@
 import { getPlaceTheme } from "@/data/places";
 import { getPriceBadge } from "@/lib/place-meta";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
+import { getMapFrameForDistrict, NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
+import { getMunicipalityCoords } from "@/lib/concelhos";
 import { FILTER_CATEGORIES, getCategoryLabel, PLACES } from "@/data/places";
 import { DEFAULT_FILTERS, filterPlaces, getMunicipalitiesForDistrict } from "@/lib/places-filter";
 
@@ -39,11 +40,15 @@ beforeEach(() => {
 });
 
 describe("National tourism inventory", () => {
-  it("covers exactly the 18 mainland districts and 278 unique municipalities", () => {
-    expect(NATIONAL_DISTRICTS).toHaveLength(18);
+  it("covers the 18 mainland districts, Madeira and Açores with 308 unique municipalities", () => {
+    expect(NATIONAL_DISTRICTS).toHaveLength(20);
     const municipalities = NATIONAL_DISTRICTS.flatMap((district) => [...district.municipalities]);
-    expect(municipalities).toHaveLength(278);
-    expect(new Set(municipalities).size).toBe(278);
+    expect(municipalities).toHaveLength(308);
+    expect(new Set(municipalities).size).toBe(308);
+    expect(getMunicipalitiesForDistrict("madeira")).toHaveLength(11);
+    expect(getMunicipalitiesForDistrict("madeira")).toContain("Porto Santo");
+    expect(getMunicipalitiesForDistrict("acores")).toHaveLength(19);
+    for (const name of municipalities) expect(getMunicipalityCoords(name), name).not.toBeNull();
     expect(getMunicipalitiesForDistrict("faro")).toHaveLength(16);
     expect(getMunicipalitiesForDistrict("lisboa")).not.toContain("Setúbal");
     expect(getMunicipalitiesForDistrict("setubal")).toContain("Setúbal");
@@ -248,5 +253,25 @@ describe("National tourism inventory", () => {
     const kept = getRecursoFacts({ ...row, acessibilidade: "Rampas", estacionamento: "Parque gratuito" }, "pt");
     expect(kept.find((fact) => fact.key === "acessibilidade")?.value).toBe("Rampas");
     expect(kept.find((fact) => fact.key === "estacionamento")?.value).toBe("Parque gratuito");
+  });
+
+  it("places Madeira and Açores rows in their archipelago, with every label kept", () => {
+    const funchal = normalizeRecursoRow({
+      ...row, slug: "jardim-funchal", distrito: "Região Autónoma da Madeira", concelho: "Funchal",
+      latitude: 32.65, longitude: -16.91, acessivel_carrinhos: true, casas_de_banho: true,
+    });
+    const lagoa = normalizeRecursoRow({
+      ...row, slug: "praia-lagoa", distrito: "Açores", concelho: "Lagoa", latitude: 37.75, longitude: -25.54,
+    });
+    expect(funchal).toMatchObject({ distrito: "madeira", concelho: "Funchal", acessivel_carrinhos: true, casas_de_banho: true });
+    expect(lagoa).toMatchObject({ distrito: "acores", concelho: "Lagoa (Açores)" });
+    const places = [funchal!, lagoa!].map(mapRecursoTuristicoToPlace);
+    expect(filterPlaces(places, { ...DEFAULT_FILTERS, district: "madeira" }).map((p) => p.id)).toEqual([places[0]!.id]);
+    expect(filterPlaces(places, { ...DEFAULT_FILTERS, district: "acores", municipality: "Lagoa (Açores)" })).toHaveLength(1);
+    expect(filterPlaces(places, { ...DEFAULT_FILTERS, district: "faro" })).toHaveLength(0);
+    expect(getMapFrameForDistrict("madeira")).toBe("madeira");
+    expect(getMapFrameForDistrict("acores")).toBe("acores");
+    expect(getMapFrameForDistrict("porto")).toBeNull();
+    expect(getMapFrameForDistrict("all")).toBeNull();
   });
 });

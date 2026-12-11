@@ -322,7 +322,7 @@ const LEGACY_REGION: Record<string, DistrictId> = {
 
 /**
  * The same listing with the district written as one of the four old regions, used when the
- * table still refuses the 18 national districts. The municipality is kept, so nothing is lost.
+ * table still refuses the national districts and island regions. The municipality is kept, so nothing is lost.
  */
 export function toLegacyDistrict(payload: EmpresaInsert): EmpresaInsert {
   return { ...payload, distrito: LEGACY_REGION[payload.distrito] ?? "lisboa" };

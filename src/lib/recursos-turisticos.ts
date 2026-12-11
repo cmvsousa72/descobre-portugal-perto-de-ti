@@ -9,6 +9,8 @@ import type {
 } from "@/data/place-types";
 import {
   KIDS_CATEGORIES,
+  canonicalMunicipality,
+  DISTRICT_ALIASES,
   NATIONAL_DISTRICTS,
   OPEN_ACCESS_CATEGORIES,
   RECURSO_CATEGORIES,
@@ -253,9 +255,9 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
   const categoria =
     RECURSO_CATEGORIES.find((item) => item.id === categoriaKey)?.id ?? RECURSO_CATEGORY_ALIASES[categoriaKey];
   const distritoKey = slugKey(raw["distrito"]);
-  const distrito = NATIONAL_DISTRICTS.find(
-    (item) => item.id === distritoKey || slugKey(item.label.pt) === distritoKey,
-  )?.id;
+  const distrito =
+    NATIONAL_DISTRICTS.find((item) => item.id === distritoKey || slugKey(item.label.pt) === distritoKey)?.id ??
+    DISTRICT_ALIASES[distritoKey];
   const latitude = numberOrNull(raw["latitude"]);
   const longitude = numberOrNull(raw["longitude"]);
   const slug = text(raw["slug"]);
@@ -274,7 +276,7 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
     nome,
     categoria,
     distrito,
-    concelho: text(raw["concelho"]) ?? "",
+    concelho: canonicalMunicipality(distrito, text(raw["concelho"]) ?? ""),
     freguesia: text(raw["freguesia"]),
     morada: text(raw["morada"]),
     latitude,

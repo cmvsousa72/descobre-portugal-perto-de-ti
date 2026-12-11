@@ -37,4 +37,4 @@
 - [ ] Executar `db/parques_criancas_dezembro_2026.sql` no Supabase — aguarda o utilizador.
 - [ ] Inserir os primeiros registos de parques, zoos, praias e parques infantis — aguarda o utilizador.
 - [ ] Na Stripe, definir a página de regresso de cada link (`/empresas?pagamento=sucesso&plano=…&periodo=…`) — aguarda o utilizador.
-
+- [x] Madeira e Açores: filtros, detalhe, sitemap, formulário de parceiros (30 concelhos) e três botões de enquadramento no mapa. Falta o dono executar `db/madeira_acores_dezembro_2026.sql` e inserir registos das ilhas.

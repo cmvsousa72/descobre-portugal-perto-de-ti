@@ -7,7 +7,10 @@ export interface NationalDistrict {
   municipalities: readonly string[];
 }
 
-/** Distritos de Portugal Continental e os seus 278 concelhos. */
+/**
+ * Os 18 distritos de Portugal Continental e as duas regiões autónomas, com os 308 concelhos.
+ * Nomes repetidos nas ilhas levam a ilha ou região entre parênteses, para cada concelho ser único.
+ */
 export const NATIONAL_DISTRICTS: readonly NationalDistrict[] = [
   {
     id: "aveiro",
@@ -169,7 +172,62 @@ export const NATIONAL_DISTRICTS: readonly NationalDistrict[] = [
       "Sátão", "Sernancelhe", "Tabuaço", "Tarouca", "Tondela", "Vila Nova de Paiva", "Viseu", "Vouzela",
     ],
   },
+  {
+    id: "madeira",
+    label: { pt: "Madeira", en: "Madeira" },
+    municipalities: [
+      "Calheta", "Câmara de Lobos", "Funchal", "Machico", "Ponta do Sol", "Porto Moniz",
+      "Porto Santo", "Ribeira Brava", "Santa Cruz", "Santana", "São Vicente",
+    ],
+  },
+  {
+    id: "acores",
+    label: { pt: "Açores", en: "Azores" },
+    municipalities: [
+      "Angra do Heroísmo", "Calheta (São Jorge)", "Corvo", "Horta", "Lagoa (Açores)",
+      "Lajes das Flores", "Lajes do Pico", "Madalena", "Nordeste", "Ponta Delgada", "Povoação",
+      "Praia da Vitória", "Ribeira Grande", "Santa Cruz da Graciosa", "Santa Cruz das Flores",
+      "São Roque do Pico", "Velas", "Vila do Porto", "Vila Franca do Campo",
+    ],
+  },
 ];
+
+/** Other ways a region is written in the database, by normalised key. */
+export const DISTRICT_ALIASES: Readonly<Record<string, NationalDistrictId>> = {
+  regiao_autonoma_da_madeira: "madeira",
+  ilha_da_madeira: "madeira",
+  porto_santo: "madeira",
+  regiao_autonoma_dos_acores: "acores",
+  azores: "acores",
+};
+
+/** Island municipalities that share their name with another one, by region. */
+const HOMONYMS: Partial<Record<string, Readonly<Record<string, string>>>> = {
+  acores: { Lagoa: "Lagoa (Açores)", Calheta: "Calheta (São Jorge)" },
+};
+
+/** The municipality name used across the site, so a row saved as "Lagoa" in Açores is not Lagoa in Faro. */
+export function canonicalMunicipality(district: string, municipality: string): string {
+  return HOMONYMS[district]?.[municipality.trim()] ?? municipality;
+}
+
+export type MapFrameId = "continente" | "madeira" | "acores";
+
+/** Map framings: label and the south-west / north-east corners that show the whole territory. */
+export const MAP_FRAMES: ReadonlyArray<{
+  id: MapFrameId;
+  label: BilingualText;
+  bounds: readonly [readonly [number, number], readonly [number, number]];
+}> = [
+  { id: "continente", label: { pt: "Continente", en: "Mainland" }, bounds: [[36.9, -9.6], [42.2, -6.1]] },
+  { id: "madeira", label: { pt: "Madeira", en: "Madeira" }, bounds: [[32.38, -17.3], [33.15, -16.25]] },
+  { id: "acores", label: { pt: "Açores", en: "Azores" }, bounds: [[36.9, -31.3], [39.75, -25.0]] },
+];
+
+/** The archipelago framing for a region filter, or null for the mainland and "all". */
+export function getMapFrameForDistrict(district: string): MapFrameId | null {
+  return district === "madeira" || district === "acores" ? district : null;
+}
 
 export const RECURSO_CATEGORIES: ReadonlyArray<{
   id: RecursoCategoryId;

@@ -20,7 +20,9 @@ export type NationalDistrictId =
   | "setubal"
   | "viana_do_castelo"
   | "vila_real"
-  | "viseu";
+  | "viseu"
+  | "madeira"
+  | "acores";
 export type PlaceDistrictId = DistrictId | NationalDistrictId;
 export type PlaceType = "free" | "paid" | "unknown";
 export type CategoryId = "gardens" | "markets" | "events" | "tours" | "gastronomy";

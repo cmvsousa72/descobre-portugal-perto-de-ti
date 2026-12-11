@@ -215,7 +215,7 @@ export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
             }}
           >
             <SelectTrigger aria-label={pt ? "Distrito do plano" : "Plan district"} className="h-10 bg-card text-sm">
-              <SelectValue placeholder={pt ? "Distrito" : "District"} />
+              <SelectValue placeholder={pt ? "Distrito ou região" : "District or region"} />
             </SelectTrigger>
             <SelectContent>
               {NATIONAL_DISTRICTS.map((item) => (

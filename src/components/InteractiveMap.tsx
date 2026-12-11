@@ -1,5 +1,6 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
+import { MAP_FRAMES, type MapFrameId } from "@/data/distritos";
 import { getDistrictLabel, type Place } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -9,6 +10,13 @@ import { publishedOnly } from "@/lib/recursos-turisticos";
 interface InteractiveMapProps {
   places: readonly Place[];
   onSelectPlace: (place: Place) => void;
+  /** Archipelago chosen in the region filter: the map frames it instead of fitting the pins. */
+  frame?: MapFrameId | null;
+}
+
+function frameBounds(id: MapFrameId): L.LatLngBounds {
+  const frame = MAP_FRAMES.find((item) => item.id === id) ?? MAP_FRAMES[0]!;
+  return L.latLngBounds([frame.bounds[0][0], frame.bounds[0][1]], [frame.bounds[1][0], frame.bounds[1][1]]);
 }
 
 function escapeHtml(value: string): string {
@@ -23,7 +31,7 @@ function escapeHtml(value: string): string {
 /** The Portugal365 tile mark, for popups of listings that have no photo of their own. */
 const TILE_HEADER = `<div style="height:96px;display:flex;align-items:center;justify-content:center;background:var(--primary);"><span style="background:var(--background);border-radius:12px;padding:6px;display:inline-flex;"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="9" width="30" height="30" rx="2" style="fill:var(--primary)"/><rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)" style="fill:var(--primary)"/><rect x="15.5" y="15.5" width="17" height="17" transform="rotate(45 24 24)" style="fill:var(--background)"/><rect x="18.5" y="18.5" width="11" height="11" style="fill:var(--paid)"/><circle cx="24" cy="24" r="2.6" style="fill:var(--background)"/></svg></span></div>`;
 
-export default function InteractiveMap({ places, onSelectPlace }: InteractiveMapProps) {
+export default function InteractiveMap({ places, onSelectPlace, frame = null }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -64,7 +72,8 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
     layer.clearLayers();
 
     if (places.length === 0) {
-      map.setView([39.3, -8.55], 6);
+      if (frame) map.fitBounds(frameBounds(frame));
+      else map.setView([39.3, -8.55], 6);
       return;
     }
 
@@ -135,7 +144,9 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
       bounds.extend([place.lat, place.lng]);
     }
 
-    if (places.length === 1) {
+    if (frame) {
+      map.fitBounds(frameBounds(frame), { animate: true });
+    } else if (places.length === 1) {
       const only = places[0];
       if (only) {
         map.setView([only.lat, only.lng], 13, { animate: true });
@@ -143,7 +154,7 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
     } else {
       map.fitBounds(bounds, { padding: [44, 44], maxZoom: 13 });
     }
-  }, [places, lang]);
+  }, [places, lang, frame]);
 
   return (
     <div className="space-y-3">
@@ -162,8 +173,24 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
         </span>
       </div>
       <div
+        role="group"
+        aria-label={lang === "pt" ? "Enquadrar o mapa" : "Frame the map"}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {MAP_FRAMES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => mapRef.current?.fitBounds(frameBounds(item.id), { animate: true })}
+            className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          >
+            {t(item.label)}
+          </button>
+        ))}
+      </div>
+      <div
         ref={containerRef}
-        className="h-[460px] w-full overflow-hidden rounded-2xl border border-border shadow-sm sm:h-[560px]"
+        className="isolate h-[460px] w-full overflow-hidden rounded-2xl border border-border shadow-sm sm:h-[560px]"
         aria-label={t(UI_COPY.mapView)}
       />
     </div>

@@ -54,3 +54,4 @@ use the editor.
 - Add inventory categories in `src/data/distritos.ts` (`RECURSO_CATEGORIES` and the KIDS/FULL_DAY/OPEN_ACCESS lists); filters, prices and plans derive from them.
 - Send inbox emails through `sendToInbox` (`src/lib/empresas-registo.server.ts`).
 - Keep `/sitemap.xml` reading the same feeds as the home page, with the official origin.
+- Add a region, its municipalities and its map framing in `src/data/distritos.ts` (`NATIONAL_DISTRICTS`, `MAP_FRAMES`, `canonicalMunicipality`) and its town coordinates in `concelho-coords.json`; municipality names must stay unique site-wide because filters and coordinates key on them.

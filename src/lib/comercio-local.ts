@@ -1,5 +1,5 @@
 import type { NationalDistrictId, Place } from "@/data/place-types";
-import { NATIONAL_DISTRICTS } from "@/data/distritos";
+import { canonicalMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
 import { supabase } from "@/lib/supabase";
 
 /** Editorial suggestion of a real local business that has not registered yet. */
@@ -42,7 +42,7 @@ export function mapComercioLocalToPlace(row: ComercioLocalRow): Place | null {
     id: `comercio:${row.slug}`,
     name: { pt: row.nome, en: row.nome },
     district,
-    municipality: row.concelho,
+    municipality: canonicalMunicipality(district, row.concelho),
     type: "unknown",
     outdoors: false,
     category: "gastronomy",

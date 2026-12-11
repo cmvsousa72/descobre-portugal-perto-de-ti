@@ -292,7 +292,7 @@ function ForBusinessesPage() {
                   </p>
 
                   <p className="space-y-2">
-                    <Label>{pt ? "Distrito *" : "District *"}</Label>
+                    <Label>{pt ? "Distrito ou região *" : "District or region *"}</Label>
                     <Select
                       value={form.district}
                       onValueChange={(v) => {

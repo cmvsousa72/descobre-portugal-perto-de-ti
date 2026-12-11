@@ -12,7 +12,7 @@ const formInput = z.object({
   district: z.enum([
     "porto", "lisboa", "algarve", "alentejo", "aveiro", "beja", "braga", "braganca", "castelo_branco",
     "coimbra", "evora", "faro", "guarda", "leiria", "portalegre", "santarem", "setubal",
-    "viana_do_castelo", "vila_real", "viseu",
+    "viana_do_castelo", "vila_real", "viseu", "madeira", "acores",
   ]),
   municipality: z.string().min(1).max(80),
   category: z.enum(["gardens", "markets", "events", "tours", "gastronomy"]),
