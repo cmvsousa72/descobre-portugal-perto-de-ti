@@ -2,7 +2,9 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import {
   FOUNDER_CODE,
   FOUNDER_CODE_LIMIT,
+  FOUNDER_CODE_PLAN,
   FOUNDER_FREE_MONTHS,
+  getListingMonths,
   formatEuro,
   getPlanById,
   normalizeFounderCode,
@@ -41,12 +43,29 @@ export async function checkFounderCode(code: string): Promise<FounderCodeCheck> 
       };
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+export function isEmailConfigured(): boolean {
+  return Boolean(process.env["LOVABLE_API_KEY"] && process.env["RESEND_API_KEY"]);
+}
+
+/** Sends to the Portugal365 inbox, falling back to Resend's test sender. Never throws. */
+export async function sendToInbox(subject: string, html: string): Promise<boolean> {
+  if (!isEmailConfigured()) return false;
+  try {
+    const status = await sendViaResend(`Portugal365 <${CONTACT_EMAIL}>`, subject, html);
+    if (status < 300) return true;
+    return (await sendViaResend("Portugal365 <onboarding@resend.dev>", subject, html)) < 300;
+  } catch (error) {
+    console.error("[email] Resend inacessível:", error);
+    return false;
+  }
 }
 
 async function sendViaResend(from: string, subject: string, html: string): Promise<number> {
@@ -77,7 +96,10 @@ async function sendApprovalEmail(record: EmpresaInsert, origin: string, canAppro
   const approveUrl = `${origin}/api/public/aprovar-empresa?slug=${encodeURIComponent(record.slug)}&token=${encodeURIComponent(record.token_aprovacao ?? "")}`;
   const rows: Array<[string, string]> = [
     ["Negócio", record.nome],
-    ["Plano", `${plan.name.pt} — ${period} (${formatEuro(plan.prices[period].total, "pt")})`],
+    [
+      "Plano",
+      `${plan.name.pt} — ${period} (${formatEuro(plan.prices[period].total, "pt")}, ${getListingMonths(record.plano, period)} meses de ficha)`,
+    ],
     [
       "Acesso",
       founder
@@ -108,16 +130,7 @@ ${
     : `<p style="margin:24px 0;color:#D95D39"><strong>Aprovação num clique indisponível:</strong> a atualização da base de dados ainda não foi executada. Aprova esta ficha manualmente no Supabase (estado = 'ativo').</p>`
 }
 </div>`;
-  const subject = `Nova ficha pendente: ${record.nome} (${record.concelho})`;
-  try {
-    const status = await sendViaResend(`Portugal365 <${CONTACT_EMAIL}>`, subject, html);
-    if (status < 300) return true;
-    // The sending domain is not verified in Resend yet: fall back to Resend's test sender.
-    return (await sendViaResend("Portugal365 <onboarding@resend.dev>", subject, html)) < 300;
-  } catch (error) {
-    console.error("[registo] Resend inacessível:", error);
-    return false;
-  }
+  return sendToInbox(`Nova ficha pendente: ${record.nome} (${record.concelho})`, html);
 }
 
 export type RegisterEmpresaResult =
@@ -127,6 +140,9 @@ export type RegisterEmpresaResult =
 export async function registerEmpresa(form: EmpresaFormValues, origin: string): Promise<RegisterEmpresaResult> {
   const founderCode = normalizeFounderCode(form.founderCode);
   if (founderCode) {
+    if (form.plan !== FOUNDER_CODE_PLAN) {
+      return { ok: false, message: "O Código de Parceiro Fundador é válido apenas no plano Comércio Local." };
+    }
     const check = await checkFounderCode(founderCode);
     if (!check.valid) return { ok: false, message: check.message ?? "Código inválido." };
   }

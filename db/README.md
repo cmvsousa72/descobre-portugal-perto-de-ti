@@ -36,3 +36,7 @@ Executar por esta ordem no SQL Editor do Supabase:
 1. `atualizacao_dezembro_2026.sql` — novos planos e colunas em `empresas`, limite de 20 usos do código de fundador, aprovação num clique, tabela `recomendacoes` e tabela `comercio_local_sugestoes`.
 2. `comercio_local_lote_1.sql` — 194 sugestões editoriais de Comércio Local (2 por concelho). 14 linhas têm o comentário `POR CONFIRMAR: morada`; 18 têm `localizacao_aproximada = true`.
 
+
+## Parques & Crianças (dezembro de 2026)
+
+`parques_criancas_dezembro_2026.sql` — retira o limite de categorias em `recursos_turisticos`, acrescenta `acessivel_carrinhos`, `casas_de_banho` e `imagem_url`, acrescenta `imagem_url` a `comercio_local_sugestoes`, aceita os 18 distritos em `empresas` e dá 18 meses ao Comércio Local Anual na aprovação. Novas categorias: `parques_tematicos`, `zoos_aquarios`, `parques_aquaticos`, `praias`, `parques_infantis`, `quintas_pedagogicas`. O site funciona sem este ficheiro; sem ele, registos das novas categorias podem ser recusados pela tabela.

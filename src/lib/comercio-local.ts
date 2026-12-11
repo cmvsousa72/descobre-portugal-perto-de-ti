@@ -17,6 +17,7 @@ export interface ComercioLocalRow {
   website: string | null;
   fonte: string | null;
   foto_capa: string | null;
+  imagem_url?: string | null;
 }
 
 export const COMERCIO_TIPO_LABELS: Record<string, { pt: string; en: string }> = {
@@ -69,8 +70,10 @@ export function mapComercioLocalToPlace(row: ComercioLocalRow): Place | null {
     tips: { pt: [], en: [] },
     lat,
     lng,
-    image: row.foto_capa ?? "",
+    image: row.imagem_url || row.foto_capa || "",
+    businessType: row.tipo,
     ...(row.website ? { website: row.website } : {}),
+    ...(row.fonte ? { source: row.fonte } : {}),
   };
 }
 

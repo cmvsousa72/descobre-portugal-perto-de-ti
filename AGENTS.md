@@ -47,3 +47,10 @@ use the editor.
 - Submit business listings through `submitEmpresaRegistration` (`src/lib/empresas.functions.ts`), never from the browser: the server validates the founder code, creates the approval token and sends the Resend alert.
 - Approve listings only through the `aprovar_empresa` database function called by `/api/public/aprovar-empresa`; the anon key cannot update rows, and the one-time token is the caller check.
 - Keep plan IDs, prices and Stripe links in `src/lib/empresas.ts`; ship schema changes for the external Supabase as SQL files in `db/` for the owner to run, and make code degrade gracefully until they are run.
+- Build day plans only in `src/lib/plan-generator.ts` (pure, seeded, tested); `PlanGenerator.tsx` is UI only.
+- Get a municipality's position from `getMunicipalityCoords` (`src/lib/concelhos.ts`); never guess coordinates.
+- Render listing photos through `PlaceCover`; it owns the tile fallback for a missing photo.
+- Read `recursos_turisticos` with `select("*")` and treat newer columns as optional, so a read never breaks before the owner runs SQL.
+- Add inventory categories in `src/data/distritos.ts` (`RECURSO_CATEGORIES` and the KIDS/FULL_DAY/OPEN_ACCESS lists); filters, prices and plans derive from them.
+- Send inbox emails through `sendToInbox` (`src/lib/empresas-registo.server.ts`).
+- Keep `/sitemap.xml` reading the same feeds as the home page, with the official origin.

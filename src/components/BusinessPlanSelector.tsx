@@ -4,6 +4,8 @@ import {
   BUSINESS_PLANS,
   STRIPE_PLAN_LINKS,
   formatEuro,
+  getBonusMonths,
+  getListingMonths,
   type BillingPeriod,
   type EmpresaPlanId,
 } from "@/lib/empresas";
@@ -59,6 +61,7 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
         {BUSINESS_PLANS.map((plan) => {
           const isSelected = selectedPlan === plan.id;
           const price = plan.prices[period];
+          const bonus = getBonusMonths(plan.id, period);
           return (
             <div
               key={plan.id}
@@ -68,6 +71,13 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
             >
               <button type="button" aria-pressed={isSelected} onClick={() => onSelectPlan(plan.id)} className="cursor-pointer space-y-4 text-left">
                 <h3 className="font-display text-xl font-bold text-foreground">{t(plan.name)}</h3>
+                {bonus > 0 ? (
+                  <span className="inline-block rounded-full bg-paid px-3 py-1 text-xs font-bold text-paid-foreground">
+                    {pt
+                      ? `+${bonus} meses de oferta: ${getListingMonths(plan.id, period)} meses por ${formatEuro(price.total, lang)}`
+                      : `+${bonus} bonus months: ${getListingMonths(plan.id, period)} months for ${formatEuro(price.total, lang)}`}
+                  </span>
+                ) : null}
                 <p>
                   <span className="font-display text-4xl font-bold text-primary tabular-nums">{formatEuro(price.monthly, lang)}</span>
                   <span className="text-sm text-muted-foreground">{pt ? "/mês" : "/month"}</span>

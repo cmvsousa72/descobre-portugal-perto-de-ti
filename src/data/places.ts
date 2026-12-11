@@ -158,6 +158,12 @@ const CATEGORY_THEME: Record<PlaceCategoryId, ThemeId> = {
   mercados_feiras: "mercados",
   tours: "atividades",
   gastronomy: "atividades",
+  parques_tematicos: "atividades",
+  zoos_aquarios: "atividades",
+  parques_aquaticos: "atividades",
+  quintas_pedagogicas: "atividades",
+  praias: "natureza",
+  parques_infantis: "natureza",
 };
 
 /** The thematic category a place is filed under: its own override, else its category's. */

@@ -1,12 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, MessageCircle, Trash2 } from "lucide-react";
+import { PlanGenerator } from "@/components/PlanGenerator";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLanguage } from "@/lib/i18n";
 import { useVisitor, type SavedPlace } from "@/lib/visitor";
 import { getVisitorLevel } from "@/lib/visitor-level";
 
-const SITE_URL = "https://portugal365.pt";
+const SITE_URL = "https://portugal365.pt/";
 
 function SavedPlaceLink({ place, onNavigate }: { place: SavedPlace; onNavigate: () => void }) {
   const className = "min-w-0 flex-1 text-left";
@@ -91,9 +92,12 @@ export function VisitorPanels() {
               {pt ? "A tua lista do dia. Reordena e partilha o plano." : "Your list for the day. Reorder and share the plan."}
             </SheetDescription>
           </SheetHeader>
+          <PlanGenerator onNavigate={close} />
           {visitor.itinerary.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {pt ? "Usa “Adicionar ao Meu Roteiro” num local para começar." : "Use “Add to My Itinerary” on a place to start."}
+              {pt
+                ? "Usa “Adicionar ao Meu Roteiro” num local, ou gera um plano à medida, para começar."
+                : "Use “Add to My Itinerary” on a place, or build a tailored plan, to start."}
             </p>
           ) : (
             <>
@@ -116,13 +120,13 @@ export function VisitorPanels() {
                   </li>
                 ))}
               </ol>
-              <Button asChild variant="whatsapp" size="lg" className="h-12 rounded-xl">
+              <Button asChild variant="whatsapp" size="lg" className="h-12 shrink-0 rounded-xl">
                 <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   {pt ? "Partilhar no WhatsApp" : "Share on WhatsApp"}
                 </a>
               </Button>
-              <Button type="button" variant="ghost" onClick={visitor.clearItinerary}>
+              <Button type="button" variant="ghost" onClick={visitor.clearItinerary} className="shrink-0">
                 {pt ? "Limpar roteiro" : "Clear itinerary"}
               </Button>
             </>

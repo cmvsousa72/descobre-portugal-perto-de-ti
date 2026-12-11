@@ -7,7 +7,13 @@ import type {
   PlaceTag,
   RecursoCategoryId,
 } from "@/data/place-types";
-import { NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
+import {
+  KIDS_CATEGORIES,
+  NATIONAL_DISTRICTS,
+  OPEN_ACCESS_CATEGORIES,
+  RECURSO_CATEGORIES,
+  RECURSO_CATEGORY_ALIASES,
+} from "@/data/distritos";
 import { supabase } from "@/lib/supabase";
 
 export type EstadoFuncionamento = "ativo" | "condicionado" | "encerrado" | "pendente_confirmacao";
@@ -43,6 +49,10 @@ export interface RecursoTuristicoRow {
   preco_texto?: string | null;
   duracao_texto?: string | null;
   dias_texto?: string | null;
+  /** Family facts and own photo; null or absent when the record does not state them. */
+  acessivel_carrinhos?: boolean | null;
+  casas_de_banho?: boolean | null;
+  imagem_url?: string | null;
 }
 
 export interface RecursosTuristicosTable {
@@ -120,6 +130,7 @@ function validOpenDays(days: number[] | null): readonly DayOfWeek[] {
 export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
   const type = row.preco_entrada === null ? "unknown" : row.preco_entrada > 0 ? "paid" : "free";
   const tags: readonly PlaceTag[] = row.categoria === "mercados_feiras" ? ["market"] : [];
+  const forKids = KIDS_CATEGORIES.includes(row.categoria);
   const address = [row.morada, row.freguesia, row.concelho].filter(Boolean).join(", ");
   const website = row.website || row.fonte_oficial;
 
@@ -129,7 +140,7 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     district: row.distrito,
     municipality: row.concelho,
     type,
-    outdoors: row.categoria === "passadicos" || row.categoria === "jardins",
+    outdoors: row.categoria === "passadicos" || row.categoria === "jardins" || forKids,
     category: row.categoria,
     ...(type === "paid" && row.preco_entrada !== null ? { priceFrom: row.preco_entrada } : {}),
     featured: false,
@@ -149,13 +160,15 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     bestTime: { pt: "Por confirmar", en: "To be confirmed" },
     freeParkingTip: row.estacionamento ? bilingual(row.estacionamento) : { pt: "Não indicado", en: "Not provided" },
     petFriendly: null,
-    familyFriendly: null,
+    familyFriendly: forKids ? true : null,
     whatToBring: { pt: [], en: [] },
     tips: { pt: [], en: [] },
     lat: row.latitude,
     lng: row.longitude,
-    image: getRecursoCover(row.slug, row.categoria),
+    image: row.imagem_url || getRecursoCover(row.slug, row.categoria),
     inventory: row,
+    ...(typeof row.acessivel_carrinhos === "boolean" ? { strollerFriendly: row.acessivel_carrinhos } : {}),
+    ...(typeof row.casas_de_banho === "boolean" ? { toilets: row.casas_de_banho } : {}),
     ...(website ? { website } : {}),
   };
 }
@@ -185,6 +198,15 @@ function numberOrNull(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = typeof value === "number" ? value : Number(String(value).replace(",", "."));
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** true/false from a boolean column or from "sim"/"não" text; null when unknown. */
+function booleanOrNull(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value;
+  const key = slugKey(value);
+  if (["true", "sim", "yes", "s", "1"].includes(key)) return true;
+  if (["false", "nao", "no", "n", "0"].includes(key)) return false;
+  return null;
 }
 
 function isNumeric(value: unknown): boolean {
@@ -227,7 +249,9 @@ function daysOrNull(value: unknown): number[] | null {
  * row cannot be placed (unknown category/district or missing coordinates).
  */
 export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
-  const categoria = RECURSO_CATEGORIES.find((item) => item.id === slugKey(raw["categoria"]))?.id;
+  const categoriaKey = slugKey(raw["categoria"]);
+  const categoria =
+    RECURSO_CATEGORIES.find((item) => item.id === categoriaKey)?.id ?? RECURSO_CATEGORY_ALIASES[categoriaKey];
   const distritoKey = slugKey(raw["distrito"]);
   const distrito = NATIONAL_DISTRICTS.find(
     (item) => item.id === distritoKey || slugKey(item.label.pt) === distritoKey,
@@ -274,6 +298,9 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
     preco_texto: freeText(raw["preco_entrada"]),
     duracao_texto: freeText(raw["duracao_estimada"]),
     dias_texto: dias?.length || Array.isArray(raw["dias_semana"]) ? null : text(raw["dias_semana"]),
+    acessivel_carrinhos: booleanOrNull(raw["acessivel_carrinhos"]),
+    casas_de_banho: booleanOrNull(raw["casas_de_banho"]),
+    imagem_url: text(raw["imagem_url"]),
   };
 }
 
@@ -298,7 +325,8 @@ export function formatRecursoDays(days: number[] | null, lang: Lang): string | n
 
 export type RecursoFactKey =
   | "morada" | "horarios" | "preco" | "periodicidade" | "dias" | "extensao" | "duracao"
-  | "dificuldade" | "acessibilidade" | "estacionamento" | "estado" | "contactos" | "website" | "fonte";
+  | "dificuldade" | "acessibilidade" | "carrinhos" | "wc" | "estacionamento" | "estado" | "contactos"
+  | "website" | "fonte";
 
 export interface RecursoFact {
   key: RecursoFactKey;
@@ -317,6 +345,8 @@ const FACT_LABELS: Record<RecursoFactKey, Record<Lang, string>> = {
   duracao: { pt: "Duração estimada", en: "Estimated duration" },
   dificuldade: { pt: "Dificuldade", en: "Difficulty" },
   acessibilidade: { pt: "Acessibilidade", en: "Accessibility" },
+  carrinhos: { pt: "Carrinhos de bebé", en: "Pushchairs" },
+  wc: { pt: "Casas de banho", en: "Toilets" },
   estacionamento: { pt: "Estacionamento", en: "Parking" },
   estado: { pt: "Estado de funcionamento", en: "Operating status" },
   contactos: { pt: "Contactos", en: "Contacts" },
@@ -351,7 +381,9 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
   };
   add("morada", [row.morada, row.freguesia, row.concelho].filter(Boolean).join(", ") || null);
   add("horarios", publishedOnly(row.horarios));
-  const openAccess = row.preco_entrada === null && row.categoria !== "museus";
+  const openAccess = row.preco_entrada === null && OPEN_ACCESS_CATEGORIES.includes(row.categoria);
+  const yesNo = (value: boolean | null | undefined) =>
+    typeof value === "boolean" ? (value ? (lang === "pt" ? "Sim" : "Yes") : lang === "pt" ? "Não" : "No") : null;
   add(
     "preco",
     openAccess
@@ -371,6 +403,8 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
   add("duracao", row.duracao_texto ?? (row.duracao_estimada > 0 ? formatRecursoDuration(row.duracao_estimada)[lang] : null));
   add("dificuldade", row.dificuldade);
   add("acessibilidade", publishedOnly(row.acessibilidade));
+  add("carrinhos", yesNo(row.acessivel_carrinhos));
+  add("wc", yesNo(row.casas_de_banho));
   add("estacionamento", publishedOnly(row.estacionamento));
   add("estado", getRecursoEstadoLabel(row.estado_funcionamento, lang));
   add("contactos", row.contactos);
@@ -398,7 +432,8 @@ function reportReadError(error: { message?: string; code?: string }): void {
 }
 
 /**
- * Reads every active resource, verified or not. Raw rows keep numeric minutes and coordinates
+ * Reads every active resource, verified or not. All columns are read, so optional columns
+ * added later (family facts, own photo) arrive when they exist and never break the read. Raw rows keep numeric minutes and coordinates
  * available for future itineraries.
  */
 export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> {
@@ -408,7 +443,7 @@ export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> 
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await supabase
       .from("recursos_turisticos")
-      .select(RECURSO_TURISTICO_SELECT)
+      .select("*")
       .eq("estado_funcionamento", "ativo")
       .order("nome", { ascending: true })
       .order("id", { ascending: true })
@@ -430,7 +465,7 @@ export async function fetchRecursoTuristicoBySlug(slug: string): Promise<Place |
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("recursos_turisticos")
-    .select(RECURSO_TURISTICO_SELECT)
+    .select("*")
     .eq("slug", slug)
     .eq("estado_funcionamento", "ativo")
     .maybeSingle()

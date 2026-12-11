@@ -1,4 +1,6 @@
-import { getPlaceTheme, type Place } from "@/data/places";
+import { KIDS_CATEGORIES, OPEN_ACCESS_CATEGORIES } from "@/data/distritos";
+import type { RecursoCategoryId } from "@/data/place-types";
+import { getCategoryLabel, getPlaceTheme, type Place } from "@/data/places";
 import type { Language } from "@/lib/i18n";
 import { getOpenStatus, type OpenStatus } from "@/lib/opening-hours";
 import { formatRecursoPrice } from "@/lib/recursos-turisticos";
@@ -20,7 +22,7 @@ export function isPartner(place: Place): boolean {
 export function isFreeAccess(place: Place): boolean {
   if (place.type === "free") return true;
   if (place.type !== "unknown" || isPartner(place)) return false;
-  return ["passadicos", "jardins", "mercados_feiras"].includes(place.category);
+  return OPEN_ACCESS_CATEGORIES.includes(place.category as RecursoCategoryId);
 }
 
 export type BadgeTone = "free" | "paid" | "partner" | "neutral";
@@ -80,7 +82,7 @@ function plain(value: string): string {
     .toLowerCase();
 }
 
-export type ContextChip = "now" | "rain" | "shade";
+export type ContextChip = "now" | "rain" | "shade" | "kids";
 
 const WATER_WORDS = /praia fluvial|barco|boat|caiaque|kayak|nautic|ria |rio |lagoa|albufeira|cascata|barragem/;
 
@@ -95,11 +97,22 @@ export function isRainyDayPick(place: Place): boolean {
 /** "Sombra & Água": river beaches, gardens and activities on the water. */
 export function isShadeAndWaterPick(place: Place): boolean {
   if (place.tags.includes("river-beach")) return true;
-  if (place.category === "gardens" || place.category === "jardins") return true;
+  if (["gardens", "jardins", "praias", "parques_aquaticos"].includes(place.category)) return true;
   return place.category === "tours" && WATER_WORDS.test(plain(`${place.name.pt} ${place.description.pt}`));
 }
 
+/**
+ * "Parques & Crianças": theme parks, zoos and aquariums, water parks and pools, beaches,
+ * playgrounds and educational farms, plus public places marked as good for families.
+ */
+export function isKidsPick(place: Place): boolean {
+  if (KIDS_CATEGORIES.includes(place.category as RecursoCategoryId)) return true;
+  if (isPartner(place)) return false;
+  return place.tags.includes("river-beach") || place.familyFriendly === true;
+}
+
 export function matchesContext(place: Place, chip: ContextChip, now: Date): boolean {
+  if (chip === "kids") return isKidsPick(place);
   if (chip === "rain") return isRainyDayPick(place);
   if (chip === "shade") return isShadeAndWaterPick(place);
   return getPlaceOpenStatus(place, now)?.open === true;
@@ -117,6 +130,8 @@ export function matchesQuery(place: Place, query: string): boolean {
       place.municipality,
       place.address.pt,
       place.category,
+      getCategoryLabel(place.category).pt,
+      KIDS_CATEGORIES.includes(place.category as RecursoCategoryId) ? "criancas familias parque" : "",
       getPlaceTheme(place),
       place.tags.join(" "),
       place.category === "passadicos" ? "passadiços trilhos" : "",
@@ -217,4 +232,54 @@ export function getNearbyPartners(
     origin,
   );
   return [...sameMunicipality, ...rest].slice(0, limit);
+}
+
+/** Site path of a place's own page. */
+export function getPlacePath(place: Pick<Place, "id">): string {
+  return place.id.startsWith("empresa:")
+    ? `/empresas/${encodeURIComponent(place.id.replace("empresa:", ""))}`
+    : `/locais/${encodeURIComponent(place.id)}`;
+}
+
+/** What "É o proprietário? Ative a sua ficha" carries to Para Empresas. */
+export function getOwnerClaimSearch(place: Pick<Place, "name" | "municipality">): {
+  negocio: string;
+  concelho: string;
+  plano: "comercio_local";
+  periodo: "anual";
+} {
+  return { negocio: place.name.pt, concelho: place.municipality, plano: "comercio_local", periodo: "anual" };
+}
+
+export const NEARBY_RADIUS_KM = 25;
+/** A municipality with fewer results than this also shows what is around it. */
+export const SPARSE_RESULTS = 4;
+
+export interface NearbyPlace {
+  place: Place;
+  km: number;
+}
+
+/** Real places around a point, nearest first, leaving out the ones already listed. */
+export function getPlacesWithinRadius(
+  candidates: readonly Place[],
+  origin: Coordinates,
+  excludeIds: ReadonlySet<string>,
+  radiusKm = NEARBY_RADIUS_KM,
+  limit = 12,
+): NearbyPlace[] {
+  return candidates
+    .filter((place) => !excludeIds.has(place.id))
+    .map((place) => ({ place, km: distanceKm(origin, place) }))
+    .filter((item) => item.km <= radiusKm)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, limit);
+}
+
+/** Entry cost per person: 0 when free, null when no price is published. */
+export function getPlaceCost(place: Place): number | null {
+  if (isFreeAccess(place)) return 0;
+  if (place.inventory) return place.inventory.preco_entrada;
+  const price = place.priceFrom ?? 0;
+  return price > 0 ? price : null;
 }

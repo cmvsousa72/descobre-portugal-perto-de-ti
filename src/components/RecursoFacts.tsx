@@ -1,6 +1,7 @@
 import {
   Accessibility,
   Activity,
+  Baby,
   BadgeCheck,
   CalendarDays,
   Clock,
@@ -14,6 +15,7 @@ import {
   Phone,
   Repeat,
   Ticket,
+  Toilet,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -35,6 +37,8 @@ const ICONS: Record<RecursoFactKey, LucideIcon> = {
   duracao: Clock,
   dificuldade: Compass,
   acessibilidade: Accessibility,
+  carrinhos: Baby,
+  wc: Toilet,
   estacionamento: ParkingCircle,
   estado: Activity,
   contactos: Phone,

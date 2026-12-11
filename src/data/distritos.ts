@@ -179,7 +179,56 @@ export const RECURSO_CATEGORIES: ReadonlyArray<{
   { id: "museus", label: { pt: "Museus", en: "Museums" } },
   { id: "jardins", label: { pt: "Jardins & Natureza", en: "Gardens & Nature" } },
   { id: "mercados_feiras", label: { pt: "Feiras & Mercados", en: "Fairs & Markets" } },
+  { id: "parques_tematicos", label: { pt: "Parques Temáticos", en: "Theme Parks" } },
+  { id: "zoos_aquarios", label: { pt: "Zoos & Aquários", en: "Zoos & Aquariums" } },
+  { id: "parques_aquaticos", label: { pt: "Parques Aquáticos & Piscinas", en: "Water Parks & Pools" } },
+  { id: "praias", label: { pt: "Praias", en: "Beaches" } },
+  { id: "parques_infantis", label: { pt: "Parques Infantis", en: "Playgrounds" } },
+  { id: "quintas_pedagogicas", label: { pt: "Quintas Pedagógicas", en: "Educational Farms" } },
 ];
+
+/** "Parques & Crianças": categories filed under the family quick filter. */
+export const KIDS_CATEGORIES: readonly RecursoCategoryId[] = [
+  "parques_tematicos",
+  "zoos_aquarios",
+  "parques_aquaticos",
+  "praias",
+  "parques_infantis",
+  "quintas_pedagogicas",
+];
+
+/** Attractions that take the whole day in a generated plan. */
+export const FULL_DAY_CATEGORIES: readonly RecursoCategoryId[] = [
+  "parques_tematicos",
+  "zoos_aquarios",
+  "parques_aquaticos",
+];
+
+/** Open-air public spaces with no ticket office: no published price means free access. */
+export const OPEN_ACCESS_CATEGORIES: readonly RecursoCategoryId[] = [
+  "passadicos",
+  "jardins",
+  "mercados_feiras",
+  "praias",
+  "parques_infantis",
+];
+
+/** Other spellings of a category accepted from the database. */
+export const RECURSO_CATEGORY_ALIASES: Readonly<Record<string, RecursoCategoryId>> = {
+  parque_tematico: "parques_tematicos",
+  zoo: "zoos_aquarios",
+  zoos: "zoos_aquarios",
+  aquarios: "zoos_aquarios",
+  zoos_e_aquarios: "zoos_aquarios",
+  parque_aquatico: "parques_aquaticos",
+  piscinas: "parques_aquaticos",
+  parques_aquaticos_piscinas: "parques_aquaticos",
+  parques_aquaticos_e_piscinas: "parques_aquaticos",
+  praia: "praias",
+  praias_fluviais: "praias",
+  parque_infantil: "parques_infantis",
+  quinta_pedagogica: "quintas_pedagogicas",
+};
 
 export function getNationalDistrictForMunicipality(
   municipality: string,

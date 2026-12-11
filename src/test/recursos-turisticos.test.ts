@@ -49,9 +49,10 @@ describe("National tourism inventory", () => {
     expect(getMunicipalitiesForDistrict("setubal")).toContain("Setúbal");
   });
 
-  it("supports each of the four exact inventory categories", () => {
+  it("supports the four original inventory categories and the six family ones", () => {
     expect(RECURSO_CATEGORIES.map((category) => category.id)).toEqual([
       "passadicos", "museus", "jardins", "mercados_feiras",
+      "parques_tematicos", "zoos_aquarios", "parques_aquaticos", "praias", "parques_infantis", "quintas_pedagogicas",
     ]);
     for (const category of RECURSO_CATEGORIES) {
       const place = mapRecursoTuristicoToPlace({ ...row, categoria: category.id });
@@ -146,7 +147,7 @@ describe("National tourism inventory", () => {
       distrito: "viana_do_castelo", latitude: 41.69, longitude: -8.83, preco_entrada: 2.5, duracao_estimada: 90,
     });
     expect(normalizeRecursoRow({ ...row, latitude: null })).toBeNull();
-    expect(normalizeRecursoRow({ ...row, categoria: "praias" })).toBeNull();
+    expect(normalizeRecursoRow({ ...row, categoria: "hoteis" })).toBeNull();
   });
 
   it("shows free, paid and unknown entry prices distinctly", () => {

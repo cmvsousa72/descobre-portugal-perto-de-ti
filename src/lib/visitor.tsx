@@ -29,6 +29,8 @@ interface VisitorContextValue extends VisitorState {
   moveItinerary: (id: string, direction: -1 | 1) => void;
   removeFromItinerary: (id: string) => void;
   clearItinerary: () => void;
+  /** Replaces the day list, e.g. with the stops of a generated plan. */
+  setItinerary: (places: readonly Place[]) => void;
   markRecommended: (id: string, seal: SealId | null) => void;
   panel: "passport" | "itinerary" | null;
   setPanel: (panel: "passport" | "itinerary" | null) => void;
@@ -124,6 +126,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       removeFromItinerary: (id) =>
         update((prev) => ({ ...prev, itinerary: prev.itinerary.filter((item) => item.id !== id) })),
       clearItinerary: () => update((prev) => ({ ...prev, itinerary: [] })),
+      setItinerary: (places) => update((prev) => ({ ...prev, itinerary: places.map(snapshot) })),
       markRecommended: (id, seal) => {
         update((prev) => ({ ...prev, recommended: { ...prev.recommended, [id]: seal } }));
         setSessionRecommended((prev) => new Set(prev).add(id));

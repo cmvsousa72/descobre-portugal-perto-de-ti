@@ -35,6 +35,7 @@ import { useEffect, useState } from "react";
 import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
 import { BADGE_TONE_CLASS, PlaceDetailLink } from "@/components/PlaceCard";
+import { PlaceCover } from "@/components/PlaceCover";
 import { RecursoFacts } from "@/components/RecursoFacts";
 import { PLACES, getThemeLabel, getPlaceTheme } from "@/data/places";
 import type { Place } from "@/data/place-types";
@@ -45,7 +46,9 @@ import {
   getRecursoPlaceBySlug,
   type PartnerInventory,
 } from "@/lib/inventory.functions";
-import { getNearbyPartners, getPriceBadge, isFreeAccess, isPartner } from "@/lib/place-meta";
+import { COMERCIO_TIPO_LABELS } from "@/lib/comercio-local";
+import { COMERCIO_ANNUAL_BONUS_MONTHS } from "@/lib/empresas";
+import { getNearbyPartners, getOwnerClaimSearch, getPriceBadge, isFreeAccess, isPartner } from "@/lib/place-meta";
 import { fetchRecursoTuristicoBySlug } from "@/lib/recursos-turisticos";
 import { useNow } from "@/lib/visitor";
 
@@ -192,7 +195,7 @@ function PlaceDetailPage() {
         <article className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           {/* Hero photo */}
           <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-muted">
-            {place.image ? <img src={place.image} alt={title} className="h-full w-full object-cover" /> : <MapPin className="absolute inset-0 m-auto h-12 w-12 text-muted-foreground" aria-hidden="true" />}
+            <PlaceCover src={place.image} alt={title} eager />
             <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
@@ -246,11 +249,72 @@ function PlaceDetailPage() {
                 <p className="font-semibold text-foreground">
                   {lang === "pt" ? "Sugestão Editorial do Portugal365" : "Portugal365 Editor's Pick"}
                 </p>
-                <p className="mt-1 text-foreground/80">{t(place.address)}</p>
-                <Link to="/empresas" className="mt-2 inline-block font-semibold text-paid-ink hover:underline">
+                <p className="mt-1 text-foreground/80">
+                  {lang === "pt"
+                    ? "Negócio real escolhido pela equipa. Ainda não foi registado pelo proprietário."
+                    : "A real business picked by our team. Its owner has not registered it yet."}
+                </p>
+                <Link
+                  to="/empresas"
+                  search={getOwnerClaimSearch(place)}
+                  className="mt-3 inline-flex min-h-10 items-center rounded-full bg-paid px-4 py-2 font-semibold text-paid-foreground hover:bg-paid/90"
+                >
                   {lang === "pt" ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}
                 </Link>
+                <p className="mt-2 text-xs text-foreground/75">
+                  {lang === "pt"
+                    ? `Comércio Local Anual: ${COMERCIO_ANNUAL_BONUS_MONTHS} meses de oferta — 18 meses pelo preço de 1 ano (99€).`
+                    : `Local Commerce yearly plan: ${COMERCIO_ANNUAL_BONUS_MONTHS} bonus months — 18 months for the price of 1 year (€99).`}
+                </p>
               </div>
+            ) : null}
+
+            {place.editorial ? (
+              <dl className="grid gap-4 rounded-xl bg-sand p-4 text-sm sm:grid-cols-2 sm:p-5" data-testid="comercio-facts">
+                {place.businessType ? (
+                  <div>
+                    <dt className="text-xs font-semibold text-muted-foreground uppercase">{lang === "pt" ? "Tipo" : "Type"}</dt>
+                    <dd className="mt-0.5 font-medium text-foreground">
+                      {(COMERCIO_TIPO_LABELS[place.businessType] ?? { pt: place.businessType, en: place.businessType })[lang]}
+                    </dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt className="text-xs font-semibold text-muted-foreground uppercase">{lang === "pt" ? "Morada" : "Address"}</dt>
+                  <dd className="mt-0.5 font-medium break-words text-foreground">{t(place.address)}</dd>
+                </div>
+                {place.website ? (
+                  <div>
+                    <dt className="text-xs font-semibold text-muted-foreground uppercase">Website</dt>
+                    <dd className="mt-0.5 font-medium">
+                      <a href={place.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                        <span className="break-all">{place.website}</span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                    </dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt className="text-xs font-semibold text-muted-foreground uppercase">
+                    {lang === "pt" ? "Coordenadas (latitude, longitude)" : "Coordinates (latitude, longitude)"}
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-foreground tabular-nums">
+                    <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                      {place.lat.toFixed(5)}, {place.lng.toFixed(5)}
+                    </a>
+                  </dd>
+                </div>
+                {place.source && /^https?:\/\//i.test(place.source) ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-semibold text-muted-foreground uppercase">{lang === "pt" ? "Fonte" : "Source"}</dt>
+                    <dd className="mt-0.5 font-medium">
+                      <a href={place.source} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">
+                        {place.source}
+                      </a>
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
             ) : null}
 
             {/* Key metrics (inventory resources list these in their own facts block) */}
@@ -471,7 +535,7 @@ function PlaceDetailPage() {
                   {t(UI_COPY.modalShare)}
                 </Button>
               </div>
-              <a href={correctionHref} className="inline-block text-xs font-medium text-muted-foreground underline-offset-2 hover:text-primary hover:underline">
+              <a href={correctionHref} className="inline-flex min-h-9 items-center rounded-full border border-border px-3.5 text-xs font-semibold text-foreground hover:border-primary/50 hover:text-primary">
                 {lang === "pt" ? "Sugerir correção" : "Suggest a correction"}
               </a>
             </div>
@@ -495,13 +559,9 @@ function PlaceDetailPage() {
                   place={partner}
                   className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-paid"
                 >
-                  {partner.image ? (
-                    <img src={partner.image} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
-                  ) : (
-                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-paid-soft">
-                      <MapPin className="h-6 w-6 text-paid-ink" aria-hidden="true" />
-                    </span>
-                  )}
+                  <span className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+                    <PlaceCover src={partner.image} alt="" compact />
+                  </span>
                   <span className="min-w-0">
                     <span className="block text-[11px] font-bold tracking-wide text-paid-ink uppercase">
                       {getPriceBadge(partner, lang).text}

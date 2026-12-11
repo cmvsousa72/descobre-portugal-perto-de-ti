@@ -2,6 +2,7 @@ import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router
 import {
   CloudRain,
   Clock3,
+  FerrisWheel,
   LayoutGrid,
   LocateFixed,
   Map as MapIcon,
@@ -16,6 +17,7 @@ import heroPortugal from "@/assets/hero-portugal.jpg";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SuggestPlaceDialog } from "@/components/SuggestPlaceDialog";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -31,9 +33,13 @@ import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import { EMPTY_INVENTORY, getHomeInventory, type HomeInventory } from "@/lib/inventory.functions";
 import { fetchRecursosTuristicosAsPlaces } from "@/lib/recursos-turisticos";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { getMunicipalityCoords } from "@/lib/concelhos";
 import {
+  NEARBY_RADIUS_KM,
+  SPARSE_RESULTS,
   applyFairRotation,
   distanceKm,
+  getPlacesWithinRadius,
   mergeDuplicatePlaces,
   sortByProximity,
   type ContextChip,
@@ -79,6 +85,7 @@ const CONTEXT_CHIPS: ReadonlyArray<{
   { id: "now", icon: Clock3, label: { pt: "Atividades Agora", en: "Open Right Now" } },
   { id: "rain", icon: CloudRain, label: { pt: "Programa para Chuva", en: "Rainy Day Plans" } },
   { id: "shade", icon: Umbrella, label: { pt: "Sombra & Água", en: "Shade & Water" } },
+  { id: "kids", icon: FerrisWheel, label: { pt: "Parques & Crianças", en: "Parks & Kids" } },
 ];
 
 const INTENTS: ReadonlyArray<{
@@ -158,6 +165,17 @@ function HomePage() {
     const matching = filterPlaces(allPlaces, filters, now ?? new Date(0));
     return userCoords ? sortByProximity(matching, userCoords) : applyFairRotation(matching, seed);
   }, [allPlaces, filters, now, userCoords, seed]);
+
+  // A municipality with few results also shows real options around it, nearest first.
+  const sparse = filters.municipality !== "all" && visiblePlaces.length < SPARSE_RESULTS;
+  const nearby = useMemo(() => {
+    if (!sparse) return [];
+    const origin = getMunicipalityCoords(filters.municipality, allPlaces);
+    if (!origin) return [];
+    const around = filterPlaces(allPlaces, { ...filters, district: "all", municipality: "all" }, now ?? new Date(0));
+    return getPlacesWithinRadius(around, origin, new Set(visiblePlaces.map((place) => place.id)));
+  }, [sparse, filters, allPlaces, visiblePlaces, now]);
+  const mapPlaces = useMemo(() => [...visiblePlaces, ...nearby.map((item) => item.place)], [visiblePlaces, nearby]);
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   const hasActiveFilters =
@@ -439,7 +457,7 @@ function HomePage() {
           </div>
         </div>
 
-        {visiblePlaces.length === 0 ? (
+        {visiblePlaces.length === 0 && nearby.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
             <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
@@ -451,23 +469,69 @@ function HomePage() {
             <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
               {t(UI_COPY.clearFilters)}
             </Button>
+            {sparse || filters.context === "kids" ? (
+              <div className="mt-5">
+                <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
+              </div>
+            ) : null}
           </div>
         ) : viewMode === "list" ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-            {visiblePlaces.map((place) => (
-              <PlaceCard
-                key={place.id}
-                place={place}
-                now={now}
-                distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
-                count={initial.recommendations[place.id]}
-              />
-            ))}
+          <div className="space-y-8">
+            {visiblePlaces.length > 0 ? (
+              <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                {visiblePlaces.map((place) => (
+                  <PlaceCard
+                    key={place.id}
+                    place={place}
+                    now={now}
+                    distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
+                    count={initial.recommendations[place.id]}
+                  />
+                ))}
+              </div>
+            ) : null}
+
+            {sparse ? (
+              <section aria-labelledby="perto-heading" className="space-y-4">
+                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-sand/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h3 id="perto-heading" className="font-display text-xl font-bold text-foreground">
+                      {pt
+                        ? `Perto de ${filters.municipality} (até ${NEARBY_RADIUS_KM} km)`
+                        : `Near ${filters.municipality} (within ${NEARBY_RADIUS_KM} km)`}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                      {nearby.length > 0
+                        ? pt
+                          ? `Ainda há poucas fichas em ${filters.municipality}. Estas são opções reais à volta, das mais próximas para as mais distantes.`
+                          : `There are still few listings in ${filters.municipality}. These are real options around it, nearest first.`
+                        : pt
+                          ? `Ainda há poucas fichas em ${filters.municipality} e à sua volta.`
+                          : `There are still few listings in and around ${filters.municipality}.`}
+                    </p>
+                  </div>
+                  <SuggestPlaceDialog municipality={filters.municipality} />
+                </div>
+                {nearby.length > 0 ? (
+                  <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                    {nearby.map(({ place, km }) => (
+                      <PlaceCard
+                        key={place.id}
+                        place={place}
+                        now={now}
+                        distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
+                        count={initial.recommendations[place.id]}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
           </div>
         ) : (
           <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
             <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-              <InteractiveMap places={visiblePlaces} onSelectPlace={handleSelectPlace} />
+              <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} />
             </Suspense>
           </ClientOnly>
         )}

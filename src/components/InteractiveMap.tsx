@@ -2,8 +2,9 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { getDistrictLabel, type Place } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { getPinKind, getPriceBadge } from "@/lib/place-meta";
-import { getRecursoGoogleMapsUrl } from "@/lib/recursos-turisticos";
+import { CONTACT_EMAIL } from "@/lib/contact";
+import { getOwnerClaimSearch, getPinKind, getPriceBadge } from "@/lib/place-meta";
+import { publishedOnly } from "@/lib/recursos-turisticos";
 
 interface InteractiveMapProps {
   places: readonly Place[];
@@ -18,6 +19,9 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
+
+/** The Portugal365 tile mark, for popups of listings that have no photo of their own. */
+const TILE_HEADER = `<div style="height:96px;display:flex;align-items:center;justify-content:center;background:var(--primary);"><span style="background:var(--background);border-radius:12px;padding:6px;display:inline-flex;"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="9" width="30" height="30" rx="2" style="fill:var(--primary)"/><rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)" style="fill:var(--primary)"/><rect x="15.5" y="15.5" width="17" height="17" transform="rotate(45 24 24)" style="fill:var(--background)"/><rect x="18.5" y="18.5" width="11" height="11" style="fill:var(--paid)"/><circle cx="24" cy="24" r="2.6" style="fill:var(--background)"/></svg></span></div>`;
 
 export default function InteractiveMap({ places, onSelectPlace }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
@@ -82,7 +86,19 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
 
       const districtLabel = getDistrictLabel(place.district)[lang];
       const placeName = place.name[lang];
-      const schedule = place.schedule[lang];
+      const schedule = publishedOnly(place.schedule[lang]) ?? "";
+      const pt = lang === "pt";
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+      const linkStyle = "color:var(--primary);font-weight:600;";
+      const website = place.website && /^https?:\/\//i.test(place.website) ? place.website : "";
+      const claim = new URLSearchParams(getOwnerClaimSearch(place)).toString();
+      const correction = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Sugestão de correção: ${place.name.pt}`)}`;
+      const extraLinks = [
+        website ? `<a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">Website</a>` : "",
+        `<a href="${escapeHtml(correction)}" style="color:var(--muted-foreground);text-decoration:underline;">${pt ? "Sugerir correção" : "Suggest a correction"}</a>`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
       const openDetailLabel = UI_COPY.mapOpenDetail[lang];
       const badgeText = getPriceBadge(place, lang).text;
       const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "partner" ? "var(--paid)" : "var(--culture)";
@@ -90,15 +106,17 @@ export default function InteractiveMap({ places, onSelectPlace }: InteractiveMap
       const popupEl = document.createElement("div");
       popupEl.innerHTML = `
         <div style="font-family: var(--font-sans);">
-          ${place.image ? `<img src="${escapeHtml(place.image)}" alt="${escapeHtml(placeName)}" style="width:100%;height:112px;object-fit:cover;display:block;" />` : ""}
+          ${place.image ? `<img src="${escapeHtml(place.image)}" alt="${escapeHtml(placeName)}" style="width:100%;height:112px;object-fit:cover;display:block;" />` : TILE_HEADER}
           <div style="padding:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
               <span style="background:${badgeBg};color:${badgeFg};font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;">${escapeHtml(badgeText)}</span>
               <span style="font-size:11px;color:var(--muted-foreground);">${escapeHtml(districtLabel)} • ${escapeHtml(place.municipality)}</span>
             </div>
             <p style="font-family:var(--font-display);font-size:15px;font-weight:700;margin:0 0 4px;color:var(--foreground);line-height:1.25;">${escapeHtml(placeName)}</p>
-            <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 10px;">${escapeHtml(schedule)}</p>
-            ${place.inventory ? `<p style="font-size:11px;color:var(--muted-foreground);margin:0 0 10px;">${escapeHtml(place.address[lang])}<br /><a href="${escapeHtml(getRecursoGoogleMapsUrl(place.inventory))}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-weight:600;">${escapeHtml(UI_COPY.viewOnGoogleMaps[lang])} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>` : ""}
+            ${schedule ? `<p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(schedule)}</p>` : ""}
+            <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(place.address[lang])}<br /><a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${escapeHtml(UI_COPY.viewOnGoogleMaps[lang])} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>
+            <p style="font-size:11px;margin:0 0 10px;">${extraLinks}</p>
+            ${place.editorial ? `<p style="font-size:11px;margin:0 0 10px;"><a href="/empresas?${escapeHtml(claim)}" style="color:var(--paid-ink);font-weight:700;">${pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}</a></p>` : ""}
             <button type="button" data-open-place style="width:100%;background:var(--primary);color:var(--primary-foreground);border:0;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(openDetailLabel)}</button>
           </div>
         </div>

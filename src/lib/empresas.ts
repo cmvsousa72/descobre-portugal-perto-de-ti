@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CategoryId, DistrictId } from "@/data/place-types";
+import type { CategoryId, DistrictId, PlaceDistrictId } from "@/data/place-types";
 import type { BilingualText, Language } from "@/lib/i18n";
 
 /** Plans sold today. Single source of truth for the values written to empresas.plano. */
@@ -43,6 +43,21 @@ export function getMaxPhotos(plan: string): number {
 export const FOUNDER_CODE = "FUNDADOR2026";
 export const FOUNDER_CODE_LIMIT = 20;
 export const FOUNDER_FREE_MONTHS = 6;
+
+/** The founder code opens a listing without payment on this plan only. */
+export const FOUNDER_CODE_PLAN: EmpresaPlanId = "comercio_local";
+
+/** Months offered on top of the paid period: only Comércio Local, only on the yearly plan. */
+export const COMERCIO_ANNUAL_BONUS_MONTHS = 6;
+
+export function getBonusMonths(plan: string, period: BillingPeriod): number {
+  return plan === "comercio_local" && period === "anual" ? COMERCIO_ANNUAL_BONUS_MONTHS : 0;
+}
+
+/** Months of listing a payment buys: 12 or 6, plus the Comércio Local yearly bonus. */
+export function getListingMonths(plan: string, period: BillingPeriod): number {
+  return (period === "anual" ? 12 : 6) + getBonusMonths(plan, period);
+}
 
 export function normalizeFounderCode(value: string): string {
   return value.trim().toUpperCase();
@@ -131,11 +146,20 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
   },
 ];
 
-/** Stripe Payment Links per plan and period. Placeholders until the real links are created. */
+/** Stripe Payment Links per plan and period. */
 export const STRIPE_PLAN_LINKS: Record<EmpresaPlanId, Record<BillingPeriod, string>> = {
-  comercio_local: { anual: "#stripe-placeholder", semestral: "#stripe-placeholder" },
-  operador_turistico: { anual: "#stripe-placeholder", semestral: "#stripe-placeholder" },
-  multi_experiencia: { anual: "#stripe-placeholder", semestral: "#stripe-placeholder" },
+  comercio_local: {
+    anual: "https://buy.stripe.com/fZu5kveFY7FKg3v9Cv43S05",
+    semestral: "https://buy.stripe.com/aFaaEP55o6BGaJbcOH43S06",
+  },
+  operador_turistico: {
+    anual: "https://buy.stripe.com/3cIfZ9apIe482cF2a343S07",
+    semestral: "https://buy.stripe.com/cNicMXapId04dVnbKD43S08",
+  },
+  multi_experiencia: {
+    anual: "https://buy.stripe.com/fZuaEP1Tc7FK04x6qj43S09",
+    semestral: "https://buy.stripe.com/bJe5kv0P8bW06sVeWP43S0a",
+  },
 };
 
 export function formatEuro(value: number, lang: Language): string {
@@ -150,7 +174,7 @@ export interface EmpresaFormValues {
   founderCode: string;
   area: EmpresaAreaId;
   name: string;
-  district: DistrictId;
+  district: PlaceDistrictId;
   municipality: string;
   category: CategoryId;
   priceFrom: string;
@@ -165,7 +189,7 @@ export interface EmpresaInsert {
   slug: string;
   area: EmpresaAreaId;
   categoria: CategoryId;
-  distrito: DistrictId;
+  distrito: PlaceDistrictId;
   concelho: string;
   whatsapp: string;
   email: string;
@@ -294,6 +318,22 @@ export function toLegacyPayload(payload: EmpresaInsert): EmpresaInsert {
   return { ...rest, plano: payload.plano === "multi_experiencia" ? "destaque" : "profissional" };
 }
 
+const LEGACY_REGION: Record<string, DistrictId> = {
+  porto: "porto", aveiro: "porto", braga: "porto", braganca: "porto", viana_do_castelo: "porto",
+  vila_real: "porto", viseu: "porto", guarda: "porto", coimbra: "porto",
+  lisboa: "lisboa", setubal: "lisboa", leiria: "lisboa", santarem: "lisboa", castelo_branco: "lisboa",
+  faro: "algarve", algarve: "algarve",
+  beja: "alentejo", evora: "alentejo", portalegre: "alentejo", alentejo: "alentejo",
+};
+
+/**
+ * The same listing with the district written as one of the four old regions, used when the
+ * table still refuses the 18 national districts. The municipality is kept, so nothing is lost.
+ */
+export function toLegacyDistrict(payload: EmpresaInsert): EmpresaInsert {
+  return { ...payload, distrito: LEGACY_REGION[payload.distrito] ?? "lisboa" };
+}
+
 export function formatSupabaseError(error: {
   message?: string;
   code?: string;
@@ -337,11 +377,13 @@ export async function submitEmpresa(
 
   let payload = buildEmpresaInsertPayload(form, extras);
   let legacy = false;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     const error = await safeInsert(client, legacy ? toLegacyPayload(payload) : payload);
     if (!error) return { ok: true, data: payload, legacy };
     if (error.code === "23505" && !payload.slug.match(/-[a-z0-9]{4}$/)) {
       payload = { ...payload, slug: `${payload.slug}-${makeSlugSuffix()}` };
+    } else if (error.code === "23514" && toLegacyDistrict(payload).distrito !== payload.distrito) {
+      payload = toLegacyDistrict(payload);
     } else if (!legacy && SCHEMA_ERROR_CODES.includes(error.code ?? "")) {
       legacy = true;
     } else {

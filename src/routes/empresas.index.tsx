@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, CreditCard, KeyRound, Loader2, Mail, MessageCircle, ShieldCheck, Shuffle, Store } from "lucide-react";
+import { CheckCircle2, CreditCard, Gift, KeyRound, Loader2, Mail, ShieldCheck, Shuffle, Store } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -16,9 +16,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { DISTRICTS, type CategoryId, type DistrictId } from "@/data/places";
+import { getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
+import type { CategoryId, NationalDistrictId } from "@/data/places";
 import {
+  COMERCIO_ANNUAL_BONUS_MONTHS,
   FOUNDER_CODE_LIMIT,
+  FOUNDER_CODE_PLAN,
   FOUNDER_FREE_MONTHS,
   formatEuro,
   getAreaForPlan,
@@ -35,7 +38,6 @@ import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
-const ADMIN_WHATSAPP = "351910000000";
 const RENEWAL_LINK = "https://buy.stripe.com/fZu7sDgO6aRW04xcOH43S03";
 
 interface EmpresasSearch {
@@ -43,14 +45,17 @@ interface EmpresasSearch {
   pagamento?: string;
   plano?: string;
   periodo?: string;
+  /** Business name and municipality carried by "É o proprietário? Ative a sua ficha". */
+  negocio?: string;
+  concelho?: string;
 }
 
 export const Route = createFileRoute("/empresas/")({
   validateSearch: (search: Record<string, unknown>): EmpresasSearch => {
     const result: EmpresasSearch = {};
-    for (const key of ["renovar", "pagamento", "plano", "periodo"] as const) {
+    for (const key of ["renovar", "pagamento", "plano", "periodo", "negocio", "concelho"] as const) {
       const value = search[key];
-      if (typeof value === "string" && value) result[key] = value;
+      if (typeof value === "string" && value) result[key] = value.slice(0, 160);
     }
     return result;
   },
@@ -96,14 +101,15 @@ function ForBusinessesPage() {
   const [form, setForm] = useState<EmpresaFormValues>(() => {
     const plan: EmpresaPlanId = isEmpresaPlan(search.plano) ? search.plano : "operador_turistico";
     const period: BillingPeriod = isBillingPeriod(search.periodo) ? search.periodo : "anual";
+    const claimedDistrict = search.concelho ? getNationalDistrictForMunicipality(search.concelho) : undefined;
     return {
       plan,
       period,
       founderCode: "",
       area: getAreaForPlan(plan),
-      name: "",
-      district: "algarve",
-      municipality: "Lagoa",
+      name: search.negocio ?? "",
+      district: claimedDistrict ?? "faro",
+      municipality: claimedDistrict && search.concelho ? search.concelho : "Lagoa",
       category: plan === "comercio_local" ? "markets" : "tours",
       priceFrom: "0",
       whatsapp: "",
@@ -131,6 +137,8 @@ function ForBusinessesPage() {
     setForm((prev) => ({
       ...prev,
       plan,
+      // The founder code only opens the Comércio Local plan: another plan goes through payment.
+      founderCode: plan === FOUNDER_CODE_PLAN ? prev.founderCode : "",
       area: getAreaForPlan(plan),
       category: plan === "comercio_local" ? "markets" : prev.category === "markets" ? "tours" : prev.category,
     }));
@@ -141,7 +149,13 @@ function ForBusinessesPage() {
     try {
       const result = await checkCode({ data: { code: codeInput } });
       if (result.valid) {
-        setForm((prev) => ({ ...prev, founderCode: codeInput.trim().toUpperCase() }));
+        setForm((prev) => ({
+          ...prev,
+          founderCode: codeInput.trim().toUpperCase(),
+          plan: FOUNDER_CODE_PLAN,
+          area: getAreaForPlan(FOUNDER_CODE_PLAN),
+          category: "markets",
+        }));
         setCodeState({ checking: false, error: null, remaining: result.remaining });
       } else {
         setCodeState({ checking: false, error: result.message ?? "Código inválido.", remaining: null });
@@ -255,15 +269,9 @@ function ForBusinessesPage() {
                 )}
                 <div className="flex flex-wrap gap-3">
                   <Button asChild variant="outline" className="gap-2 rounded-full">
-                    <a href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(summaryText)}`} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle className="h-4 w-4" />
-                      WhatsApp
-                    </a>
-                  </Button>
-                  <Button asChild variant="ghost" className="gap-2 rounded-full">
-                    <a href={`mailto:${CONTACT_EMAIL}?body=${encodeURIComponent(summaryText)}`}>
+                    <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(summaryText)}`}>
                       <Mail className="h-4 w-4" />
-                      Email
+                      {CONTACT_EMAIL}
                     </a>
                   </Button>
                 </div>
@@ -288,6 +296,35 @@ function ForBusinessesPage() {
               </div>
             ) : null}
 
+            {search.negocio ? (
+              <div className="rounded-2xl border border-paid/40 bg-paid-soft p-5" data-testid="claim-banner">
+                <h2 className="font-display text-xl font-bold">
+                  {pt ? `Ativar a ficha de ${search.negocio}` : `Activate the listing for ${search.negocio}`}
+                  {search.concelho ? ` (${search.concelho})` : ""}
+                </h2>
+                <p className="mt-1 text-sm text-foreground/80">
+                  {pt
+                    ? "O nome do negócio e o concelho já ficam preenchidos no formulário. Subscreve o plano Comércio Local para o abrir."
+                    : "The business name and municipality are already filled in. Subscribe to the Local Commerce plan to open the form."}
+                </p>
+              </div>
+            ) : null}
+
+            <p className="flex items-start gap-2.5 rounded-2xl border border-paid/40 bg-paid-soft p-4 text-sm text-foreground" data-testid="bonus-note">
+              <Gift className="mt-0.5 h-5 w-5 shrink-0 text-paid-ink" aria-hidden="true" />
+              <span>
+                {pt ? (
+                  <>
+                    <strong>Só o Comércio Local tem {COMERCIO_ANNUAL_BONUS_MONTHS} meses gratuitos</strong>, na adesão ao plano Anual: 18 meses pelo preço de 1 ano (99€).
+                  </>
+                ) : (
+                  <>
+                    <strong>Only Local Commerce gets {COMERCIO_ANNUAL_BONUS_MONTHS} free months</strong>, when joining the yearly plan: 18 months for the price of 1 year (€99).
+                  </>
+                )}
+              </span>
+            </p>
+
             <BusinessPlanSelector
               selectedPlan={form.plan}
               period={form.period}
@@ -303,8 +340,8 @@ function ForBusinessesPage() {
                 </h2>
                 <p className="mt-1 text-sm text-foreground/80">
                   {pt
-                    ? `Os primeiros ${FOUNDER_CODE_LIMIT} negócios convidados têm ${FOUNDER_FREE_MONTHS} meses gratuitos de acesso total, sem passar pelo pagamento.`
-                    : `The first ${FOUNDER_CODE_LIMIT} invited businesses get ${FOUNDER_FREE_MONTHS} free months of full access, with no payment step.`}
+                    ? `Os primeiros ${FOUNDER_CODE_LIMIT} negócios de Comércio Local convidados têm ${FOUNDER_FREE_MONTHS} meses gratuitos, sem passar pelo pagamento. Válido apenas no plano Comércio Local.`
+                    : `The first ${FOUNDER_CODE_LIMIT} invited Local Commerce businesses get ${FOUNDER_FREE_MONTHS} free months, with no payment step. Valid on the Local Commerce plan only.`}
                 </p>
                 {founderUnlocked ? (
                   <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-free">
@@ -363,17 +400,17 @@ function ForBusinessesPage() {
                   </p>
 
                   <p className="space-y-2">
-                    <Label>{pt ? "Região *" : "Region *"}</Label>
+                    <Label>{pt ? "Distrito *" : "District *"}</Label>
                     <Select
                       value={form.district}
                       onValueChange={(v) => {
-                        const district = v as DistrictId;
+                        const district = v as NationalDistrictId;
                         setForm((p) => ({ ...p, district, municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
                       }}
                     >
-                      <SelectTrigger aria-label={pt ? "Região" : "Region"}><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label={pt ? "Distrito" : "District"}><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
+                        {NATIONAL_DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
                       </SelectContent>
                     </Select>
                   </p>

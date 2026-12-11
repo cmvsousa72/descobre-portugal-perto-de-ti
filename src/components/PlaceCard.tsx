@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Clock, ExternalLink, MapPin, Navigation, PawPrint, Baby, Trees } from "lucide-react";
+import { Clock, ExternalLink, MapPin, Navigation, PawPrint, Baby, Toilet, Trees } from "lucide-react";
 import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
 import { Badge } from "@/components/ui/badge";
 import { getDistrictLabel, getPlaceTheme, getThemeLabel, type Place } from "@/data/places";
-import { RecursoFacts } from "@/components/RecursoFacts";
+import { PlaceCover } from "@/components/PlaceCover";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { getPriceBadge, getScheduleText, type BadgeTone } from "@/lib/place-meta";
+import { getOwnerClaimSearch, getPriceBadge, getScheduleText, type BadgeTone } from "@/lib/place-meta";
 import { publishedOnly } from "@/lib/recursos-turisticos";
 import type { RecommendationCount } from "@/lib/recomendacoes";
 
@@ -62,16 +62,11 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
         className="flex w-full flex-1 cursor-pointer flex-col text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
       >
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-          {place.image ? (
-            <img
-              src={place.image}
-              alt={t(place.name)}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          ) : (
-            <MapPin className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
-          )}
+          <PlaceCover
+            src={place.image}
+            alt={t(place.name)}
+            imageClassName="transition-transform duration-500 group-hover:scale-105"
+          />
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">
             <Badge className={`rounded-full border-transparent px-3 py-1 text-[11px] font-bold tracking-wide uppercase shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`}>
               {badge.text}
@@ -94,7 +89,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
             <OpenNowLabel place={place} now={now} />
           </div>
 
-          <h3 className="font-display text-lg leading-snug font-semibold text-card-foreground transition-colors group-hover:text-primary">
+          <h3 className="line-clamp-2 min-h-[2.75em] font-display text-lg leading-snug font-semibold text-card-foreground transition-colors group-hover:text-primary">
             {t(place.name)}
           </h3>
 
@@ -110,7 +105,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
             {!place.partner && place.distanceKm > 0 ? <span>· {formatKm(place.distanceKm)}</span> : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex min-h-[22px] flex-wrap items-center gap-1.5">
             {place.petFriendly ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-medium text-foreground/85">
                 <PawPrint className="h-3 w-3 text-free" aria-hidden="true" />
@@ -123,19 +118,29 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
                 {t(UI_COPY.familyFriendly)}
               </span>
             ) : null}
+            {place.strollerFriendly ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-medium text-foreground/85">
+                <Baby className="h-3 w-3 text-free" aria-hidden="true" />
+                {pt ? "Carrinhos de bebé" : "Pushchairs"}
+              </span>
+            ) : null}
+            {place.toilets ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-medium text-foreground/85">
+                <Toilet className="h-3 w-3 text-primary" aria-hidden="true" />
+                {pt ? "Casas de banho" : "Toilets"}
+              </span>
+            ) : null}
           </div>
 
-          {place.inventory ? <RecursoFacts row={place.inventory} variant="card" /> : null}
-          {place.editorial ? (
-            <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">{t(place.description)}</p>
-          ) : null}
+          {/* Address, accessibility, parking and source live on the details page: cards stay even. */}
+          <p className="line-clamp-2 min-h-[2.6em] text-xs leading-relaxed text-muted-foreground">{t(place.description)}</p>
 
           <RecommendationSummary place={place} count={count} />
 
           {schedule ? (
             <p className="mt-auto flex items-start gap-1.5 border-t border-border/60 pt-2 text-xs leading-relaxed text-muted-foreground">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{schedule}</span>
+              <span className="line-clamp-1">{schedule}</span>
             </p>
           ) : null}
         </div>
@@ -144,7 +149,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
       <div className="space-y-2.5 border-t border-border/60 bg-sand/40 px-4 py-3 sm:px-5">
         <PlaceActions place={place} />
         {place.editorial ? (
-          <Link to="/empresas" className="block text-xs font-semibold text-paid-ink hover:underline">
+          <Link to="/empresas" search={getOwnerClaimSearch(place)} className="block text-xs font-semibold text-paid-ink hover:underline">
             {pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}
           </Link>
         ) : null}

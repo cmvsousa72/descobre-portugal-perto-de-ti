@@ -1,4 +1,6 @@
-import type { CategoryId, DistrictId, Place } from "@/data/place-types";
+import { NATIONAL_DISTRICTS } from "@/data/distritos";
+import type { CategoryId, DistrictId, Place, PlaceDistrictId } from "@/data/place-types";
+import { getMunicipalityCoords } from "@/lib/concelhos";
 import {
   getEmpresaPlanPriority,
   hasProfessionalFeatures,
@@ -58,7 +60,13 @@ const DISTRICT_COORDS: Record<DistrictId, { lat: number; lng: number }> = {
   alentejo: { lat: 38.5714, lng: -7.9135 },
 };
 
-const VALID_DISTRICTS: readonly DistrictId[] = ["porto", "lisboa", "algarve", "alentejo"];
+const VALID_DISTRICTS: readonly PlaceDistrictId[] = [
+  "porto",
+  "lisboa",
+  "algarve",
+  "alentejo",
+  ...NATIONAL_DISTRICTS.map((district) => district.id),
+];
 const VALID_CATEGORIES: readonly CategoryId[] = [
   "gardens",
   "markets",
@@ -87,15 +95,19 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
     .sort((a, b) => getEmpresaPlanPriority(a.plano) - getEmpresaPlanPriority(b.plano));
 
   return validRows.map((row): Place => {
-    const district: DistrictId = VALID_DISTRICTS.includes(row.distrito as DistrictId)
-      ? (row.distrito as DistrictId)
+    const district: PlaceDistrictId = VALID_DISTRICTS.includes(row.distrito as PlaceDistrictId)
+      ? (row.distrito as PlaceDistrictId)
       : "algarve";
 
     const category: CategoryId = VALID_CATEGORIES.includes(row.categoria as CategoryId)
       ? (row.categoria as CategoryId)
       : "tours";
 
-    const fallbackCoords = DISTRICT_COORDS[district];
+    // Without its own coordinates a business sits at its town centre, never in another region.
+    const fallbackCoords =
+      getMunicipalityCoords(row.concelho) ??
+      DISTRICT_COORDS[district as DistrictId] ??
+      DISTRICT_COORDS.lisboa;
     const isProOrHigher = hasProfessionalFeatures(row.plano);
 
     const scheduleText =

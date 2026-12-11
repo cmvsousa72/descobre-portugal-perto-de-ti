@@ -24,7 +24,17 @@ export type NationalDistrictId =
 export type PlaceDistrictId = DistrictId | NationalDistrictId;
 export type PlaceType = "free" | "paid" | "unknown";
 export type CategoryId = "gardens" | "markets" | "events" | "tours" | "gastronomy";
-export type RecursoCategoryId = "passadicos" | "museus" | "jardins" | "mercados_feiras";
+export type RecursoCategoryId =
+  | "passadicos"
+  | "museus"
+  | "jardins"
+  | "mercados_feiras"
+  | "parques_tematicos"
+  | "zoos_aquarios"
+  | "parques_aquaticos"
+  | "praias"
+  | "parques_infantis"
+  | "quintas_pedagogicas";
 export type PlaceCategoryId = CategoryId | RecursoCategoryId;
 export type DifficultyLevel = "easy" | "moderate" | "challenging" | "unspecified";
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -70,4 +80,11 @@ export interface Place {
   partner?: boolean;
   /** Editorial suggestion of a local business that has not registered yet. */
   editorial?: boolean;
+  /** Kind of local business (restaurante, pastelaria, artesanato...), when known. */
+  businessType?: string;
+  /** Page the editorial information was taken from. */
+  source?: string;
+  /** Pushchair access and public toilets, only when the record states them. */
+  strollerFriendly?: boolean | null;
+  toilets?: boolean | null;
 }
