@@ -13,11 +13,15 @@
 - [ ] Ligar portugal365.pt a este projeto — aguarda o utilizador (o domínio está alojado noutro serviço).
 
 ## Atualização de dezembro (pedido em 6 áreas)
-- [ ] Cores da marca, logótipo em estrela de azulejo e favicon.
-- [ ] Página inicial: pesquisa, Distrito/Concelho, Perto de Mim, 3 chips de contexto, 3 intenções, 5 categorias temáticas.
-- [ ] Cartões: preço real / Acesso Livre, "Aberto agora", fusão de duplicados, ocultar informação não publicada, pins do mapa.
-- [ ] Visitante: Estive Aqui e níveis, recomendações positivas, O Meu Roteiro, Sugerir correção, rotação justa e parceiros próximos.
-- [ ] Para Empresas: 3 planos anual/semestral, botões Stripe com `#stripe-placeholder`, regresso do pagamento em `/empresas?pagamento=sucesso`, código FUNDADOR2026 (20 usos, 6 meses), fichas pendentes e alerta Resend com aprovação num clique.
-- [ ] SQL para o utilizador executar (planos, recomendações, aprovação, sugestões editoriais).
-- [ ] Lote 1 de Comércio Local: 2 fichas reais por concelho (97 concelhos) — pesquisa em curso.
+- [x] Cores da marca, logótipo em estrela de azulejo e favicon.
+- [x] Página inicial: pesquisa, Distrito/Concelho, Perto de Mim, chips de contexto, intenções e 5 categorias temáticas.
+- [x] Cartões: preço real / Acesso Livre, "Aberto agora", fusão de duplicados, informação não publicada oculta, pins do mapa.
+- [x] Visitante: Estive Aqui e níveis, recomendações positivas, O Meu Roteiro, Sugerir correção, rotação justa e parceiros próximos.
+- [x] Para Empresas: 3 planos anual/semestral, botões `#stripe-placeholder`, regresso em `/empresas?pagamento=sucesso`, código FUNDADOR2026, fichas pendentes e alerta Resend com aprovação num clique.
+- [x] SQL preparado: `db/atualizacao_dezembro_2026.sql` e `db/comercio_local_lote_1.sql` (194 fichas).
+- [ ] Executar os dois SQL no Supabase — aguarda o utilizador.
 - [ ] Substituir `#stripe-placeholder` pelos 6 links reais — aguarda o utilizador.
+- [ ] Testar uma submissão real de ficha e o email de alerta — depois do SQL.
+- [ ] Fotos de capa para as 194 fichas de Comércio Local (hoje sem foto).
+- [ ] Confirmar as 14 moradas POR CONFIRMAR e os 18 pins aproximados do lote de Comércio Local.
+- [ ] Número real de WhatsApp em Para Empresas (ainda `351910000000`).

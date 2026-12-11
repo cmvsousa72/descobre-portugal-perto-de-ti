@@ -28,3 +28,11 @@ Uma tabela vazia devolve zero linhas, sem erro de permissões. A navegação rea
 ## Lote de 14 distritos
 
 `recursos_turisticos_lote_14_distritos.sql` insere 60 recursos (ON CONFLICT (slug) DO UPDATE, pode ser repetido). A tabela real guarda `distrito` com acentos e `preco_entrada`, `duracao_estimada` e `dias_semana` como texto; o site interpreta esses textos. Registos cujo horário ou preço não consta de uma fonte oficial ficam com `verificado = false` e um comentário `POR CONFIRMAR`.
+
+## Atualização de dezembro de 2026
+
+Executar por esta ordem no SQL Editor do Supabase:
+
+1. `atualizacao_dezembro_2026.sql` — novos planos e colunas em `empresas`, limite de 20 usos do código de fundador, aprovação num clique, tabela `recomendacoes` e tabela `comercio_local_sugestoes`.
+2. `comercio_local_lote_1.sql` — 194 sugestões editoriais de Comércio Local (2 por concelho). 14 linhas têm o comentário `POR CONFIRMAR: morada`; 18 têm `localizacao_aproximada = true`.
+
