@@ -1,31 +1,22 @@
 import { escapeHtml, sendToInbox } from "@/lib/empresas-registo.server";
+import type { CommunitySuggestion } from "@/lib/sugestoes-comunidade";
 
-export interface PlaceSuggestion {
-  name: string;
-  municipality: string;
-  kind: "passeio_gratis" | "parque_criancas" | "outro";
-  note: string;
-  email: string;
-}
-
-const KIND_LABELS: Record<PlaceSuggestion["kind"], string> = {
-  passeio_gratis: "Passeio grátis",
-  parque_criancas: "Parque para crianças",
-  outro: "Outro",
-};
-
-/** Sends a visitor's 30-second suggestion to the Portugal365 inbox. */
-export async function sendPlaceSuggestion(suggestion: PlaceSuggestion): Promise<boolean> {
+/** Tells the Portugal365 inbox that a visitor's suggestion is waiting in `sugestoes_comunidade`. */
+export async function sendPlaceSuggestion(suggestion: CommunitySuggestion): Promise<boolean> {
   const rows: Array<[string, string]> = [
     ["Local sugerido", suggestion.name],
+    ["Distrito", suggestion.district],
     ["Concelho", suggestion.municipality],
-    ["Tipo", KIND_LABELS[suggestion.kind]],
-    ["Nota", suggestion.note || "—"],
-    ["Email do visitante", suggestion.email || "—"],
+    ["Categoria", suggestion.category || "—"],
+    ["Gratuito", suggestion.free ? "Sim" : "Não"],
+    ["Descrição", suggestion.description || "—"],
+    ["Google Maps", suggestion.mapsLink || "—"],
+    ["Nome do visitante", suggestion.authorName || "—"],
+    ["Email do visitante", suggestion.authorEmail || "—"],
   ];
   const html = `<div style="font-family:Arial,sans-serif;color:#1B365D;max-width:560px">
 <h2 style="margin:0 0 4px">Nova sugestão de um visitante</h2>
-<p style="margin:0 0 16px;color:#555">Enviada pelo botão "Sugere em 30s" do site. Confirma os dados antes de publicar.</p>
+<p style="margin:0 0 16px;color:#555">Guardada como pendente em sugestoes_comunidade. Confirma os dados antes de publicar.</p>
 <table style="border-collapse:collapse;width:100%;font-size:14px">${rows
     .map(
       ([label, value]) =>

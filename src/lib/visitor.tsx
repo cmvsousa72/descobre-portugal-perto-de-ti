@@ -1,15 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Place } from "@/data/place-types";
+import type { SavedPlace } from "@/lib/roteiro";
 import type { SealId } from "@/lib/visitor-level";
 
-/** What the passport and the itinerary keep about a place, so they work on any page. */
-export interface SavedPlace {
-  id: string;
-  name: string;
-  municipality: string;
-  lat: number;
-  lng: number;
-}
+export type { SavedPlace } from "@/lib/roteiro";
 
 interface VisitorState {
   visited: SavedPlace[];
@@ -31,9 +25,11 @@ interface VisitorContextValue extends VisitorState {
   clearItinerary: () => void;
   /** Replaces the day list, e.g. with the stops of a generated plan. */
   setItinerary: (places: readonly Place[]) => void;
+  /** Saves the itinerary as arranged on its page: order and day of each stop. */
+  replaceItinerary: (stops: readonly SavedPlace[]) => void;
   markRecommended: (id: string, seal: SealId | null) => void;
-  panel: "passport" | "itinerary" | null;
-  setPanel: (panel: "passport" | "itinerary" | null) => void;
+  panel: "passport" | null;
+  setPanel: (panel: "passport" | null) => void;
 }
 
 const STORAGE_KEY = "portugal365-visitor-v1";
@@ -68,7 +64,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<VisitorState>(EMPTY);
   const [ready, setReady] = useState(false);
   const [sessionRecommended, setSessionRecommended] = useState<ReadonlySet<string>>(new Set());
-  const [panel, setPanel] = useState<"passport" | "itinerary" | null>(null);
+  const [panel, setPanel] = useState<"passport" | null>(null);
 
   // Storage is read after hydration so the server and first client render agree.
   useEffect(() => {
@@ -127,6 +123,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
         update((prev) => ({ ...prev, itinerary: prev.itinerary.filter((item) => item.id !== id) })),
       clearItinerary: () => update((prev) => ({ ...prev, itinerary: [] })),
       setItinerary: (places) => update((prev) => ({ ...prev, itinerary: places.map(snapshot) })),
+      replaceItinerary: (stops) => update((prev) => ({ ...prev, itinerary: [...stops] })),
       markRecommended: (id, seal) => {
         update((prev) => ({ ...prev, recommended: { ...prev.recommended, [id]: seal } }));
         setSessionRecommended((prev) => new Set(prev).add(id));

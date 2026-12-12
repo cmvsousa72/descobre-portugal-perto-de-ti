@@ -25,7 +25,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           fetchAreaPaths().catch(() => []),
         ]);
         const places = mergeDuplicatePlaces([...empresas, ...PLACES, ...recursos, ...comercio]);
-        const paths = ["/", "/empresas", ...areas, ...places.map(getPlacePath)];
+        const paths = ["/", "/empresas", "/roteiro", "/sugerir", ...areas, ...places.map(getPlacePath)];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map((path) => `  <url><loc>${escapeXml(`${origin}${path}`)}</loc></url>`).join("\n")}

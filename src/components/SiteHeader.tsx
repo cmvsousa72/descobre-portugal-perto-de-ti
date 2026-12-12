@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Briefcase, Route as RouteIcon, Stamp } from "lucide-react";
+import { Briefcase, Lightbulb, Route as RouteIcon, Stamp } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
@@ -75,14 +75,18 @@ export function SiteHeader({
               {pt ? (visits === 1 ? "visita" : "visitas") : visits === 1 ? "visit" : "visits"}
             </span>
           </button>
-          <button
-            type="button"
-            onClick={() => visitor.setPanel("itinerary")}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 font-semibold text-primary hover:underline"
-          >
-            <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            {pt ? "O Meu Roteiro" : "My Itinerary"} ({visitor.itinerary.length})
-          </button>
+          <nav aria-label={pt ? "Menu" : "Menu"} className="flex shrink-0 items-center gap-3 sm:gap-5">
+            <Link to="/sugerir" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sm:hidden">{pt ? "Sugerir" : "Suggest"}</span>
+              <span className="hidden sm:inline">{pt ? "Sugerir um Local" : "Suggest a Place"}</span>
+            </Link>
+            <Link to="/roteiro" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+              <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sm:hidden">{pt ? "Roteiro" : "Itinerary"}</span>
+              <span className="hidden sm:inline">{pt ? "O Meu Roteiro" : "My Itinerary"}</span> ({visitor.itinerary.length})
+            </Link>
+          </nav>
         </div>
       </div>
     </header>

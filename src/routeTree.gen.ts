@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as RoteiroRouteImport } from './routes/roteiro'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SugerirRouteImport } from './routes/sugerir'
 import { Route as ConcelhoSlugRouteImport } from './routes/concelho.$slug'
 import { Route as DistritoSlugRouteImport } from './routes/distrito.$slug'
 import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
@@ -24,9 +26,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RoteiroRoute = RoteiroRouteImport.update({
+  id: '/roteiro',
+  path: '/roteiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SugerirRoute = SugerirRouteImport.update({
+  id: '/sugerir',
+  path: '/sugerir',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConcelhoSlugRoute = ConcelhoSlugRouteImport.update({
@@ -67,7 +79,9 @@ const ApiPublicAprovarEmpresaRoute = ApiPublicAprovarEmpresaRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sugerir': typeof SugerirRoute
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
@@ -78,7 +92,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sugerir': typeof SugerirRoute
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
@@ -90,7 +106,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sugerir': typeof SugerirRoute
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
@@ -103,7 +121,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/roteiro'
     | '/sitemap.xml'
+    | '/sugerir'
     | '/concelho/$slug'
     | '/distrito/$slug'
     | '/empresas/$slug'
@@ -114,7 +134,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/roteiro'
     | '/sitemap.xml'
+    | '/sugerir'
     | '/concelho/$slug'
     | '/distrito/$slug'
     | '/empresas/$slug'
@@ -125,7 +147,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/roteiro'
     | '/sitemap.xml'
+    | '/sugerir'
     | '/concelho/$slug'
     | '/distrito/$slug'
     | '/empresas/$slug'
@@ -137,7 +161,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  RoteiroRoute: typeof RoteiroRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SugerirRoute: typeof SugerirRoute
   ConcelhoSlugRoute: typeof ConcelhoSlugRoute
   DistritoSlugRoute: typeof DistritoSlugRoute
   EmpresasSlugRoute: typeof EmpresasSlugRoute
@@ -156,11 +182,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/roteiro': {
+      id: '/roteiro'
+      path: '/roteiro'
+      fullPath: '/roteiro'
+      preLoaderRoute: typeof RoteiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sugerir': {
+      id: '/sugerir'
+      path: '/sugerir'
+      fullPath: '/sugerir'
+      preLoaderRoute: typeof SugerirRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/concelho/$slug': {
@@ -217,7 +257,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  RoteiroRoute: RoteiroRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SugerirRoute: SugerirRoute,
   ConcelhoSlugRoute: ConcelhoSlugRoute,
   DistritoSlugRoute: DistritoSlugRoute,
   EmpresasSlugRoute: EmpresasSlugRoute,

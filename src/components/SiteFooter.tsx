@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Mail } from "lucide-react";
+import { Lightbulb, Mail } from "lucide-react";
 import { DISTRICT_PAGES } from "@/lib/areas";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
@@ -21,7 +21,16 @@ export function SiteFooter() {
             ))}
           </ul>
         </nav>
-        <p className="pt-2">{t(UI_COPY.footerTagline)}</p>
+        <p className="pt-2">
+          <Link
+            to="/sugerir"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-primary/40 bg-card px-4 font-semibold text-primary transition-colors hover:bg-accent"
+          >
+            <Lightbulb className="h-4 w-4" aria-hidden="true" />
+            {lang === "pt" ? "Sugerir um Local" : "Suggest a Place"}
+          </Link>
+        </p>
+        <p className="pt-1">{t(UI_COPY.footerTagline)}</p>
         <p>
           {lang === "pt" ? "Contacto e suporte" : "Contact and support"}:{" "}
           <a
