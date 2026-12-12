@@ -42,4 +42,10 @@
 ## Imagens e view unificada (11 dez)
 - [x] Banco de 10+ fotos por categoria, escolha por hash do slug e cartões vizinhos sem foto repetida.
 - [x] Listagem, contador, detalhes, plano e sitemap a ler `vw_todos_pontos_interesse` (monumentos e miradouros), combinada com Comércio Local.
-- [ ] Executar `db/pontos_interesse_leitura_publica.sql` — aguarda o utilizador (sem isso a view dá "permission denied" e os monumentos e miradouros não aparecem).
+- [x] `db/pontos_interesse_leitura_publica.sql` executado pelo utilizador: a view é legível (1299 pontos).
+
+## Paginação e bancos por subtipo (12 dez)
+- [x] Lista inicial com 24 cartões, "Carregar mais", "A mostrar X de Y locais" e filtros aplicados na base de dados antes da página.
+- [x] Bancos de fotos para zoos, parques temáticos, aquáticos, infantis e quintas, e por subtipo de miradouro e monumento (15+ cada).
+- [x] Sem fotos repetidas na grelha visível, foto de substituição quando um link falha, etiqueta de subtipo nos cartões.
+- [ ] Remover na base de dados os 9 pares de registos duplicados da view (o site junta-os num só cartão) — aguarda o utilizador.

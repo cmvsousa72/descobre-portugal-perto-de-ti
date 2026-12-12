@@ -97,5 +97,17 @@ export function getFallbackCover(place: {
 }): string {
   const slug = place.id.slice(place.id.indexOf(":") + 1);
   if (place.id.startsWith("comercio:")) return getComercioCover(slug, place.businessType ?? "");
-  return getBankCover(slug, place.category, place.subtype);
+  return getBankCover(slug, GUIDE_BANKS[place.category] ?? place.category, place.subtype);
+}
+
+/** Banks that fit the guide's own categories. */
+const GUIDE_BANKS: Readonly<Record<string, string>> = {
+  gardens: "jardins",
+  markets: "mercados_feiras",
+  gastronomy: "comercio",
+};
+
+/** A card-sized, compressed version of an Unsplash photo; other addresses are left as they are. */
+export function cardCover(url: string): string {
+  return url.startsWith("https://images.unsplash.com/") ? `${url.split("?")[0]}?auto=format&fit=crop&w=800&q=75` : url;
 }

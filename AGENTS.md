@@ -41,7 +41,7 @@ use the editor.
 - Read the contact address from `src/lib/contact.ts` and render the shared `src/components/SiteFooter.tsx` on every page, so the official email lives in one place.
 - Resolve the Supabase URL through `resolveSupabaseUrl` in `src/lib/supabase.ts`; a misconfigured env value must fall back to the project URL instead of breaking every request.
 - Read `empresas` and `recursos_turisticos` for pages through the server functions in `src/lib/inventory.functions.ts` (route loaders), with the direct browser read only as fallback; some visitor networks cannot reach the database host.
-- Pick cover photos only in `src/lib/recurso-covers.ts` (per-slug map, then the category bank in `recurso-covers.json` by slug hash; `spreadCovers` on rendered lists); the tables have no reliable image column.
+- Pick cover photos only in `src/lib/recurso-covers.ts` (per-slug map, then the bank keyed `categoria` or `categoria:subtipo` by slug hash; `assignCovers` on the visible grid); the tables have no reliable image column.
 - Keep price badges, partner/free rules, pins, search, proximity, fair rotation and duplicate merging in `src/lib/place-meta.ts`, and schedule parsing in `src/lib/opening-hours.ts`; cards, map and detail page must not re-derive them.
 - Read visitor state (passport, itinerary, own recommendations) only through `useVisitor` in `src/lib/visitor.tsx`, and time-dependent labels through `useNow`; both resolve after hydration to avoid SSR mismatches.
 - Submit business listings through `submitEmpresaRegistration` (`src/lib/empresas.functions.ts`), never from the browser: the server validates the founder code, creates the approval token and sends the Resend alert.
@@ -56,4 +56,6 @@ use the editor.
 - Keep `/sitemap.xml` reading the same feeds as the home page, with the official origin.
 - Add a region, its municipalities and its map framing in `src/data/distritos.ts` (`NATIONAL_DISTRICTS`, `MAP_FRAMES`, `canonicalMunicipality`) and its town coordinates in `concelho-coords.json`; municipality names must stay unique site-wide because filters and coordinates key on them.
 
-- Read the inventory for lists, plans and the sitemap through `fetchInventoryPlaces` (`src/lib/pontos-interesse.ts`): table rows plus the unified view, so the page survives the view being unreadable.
+- Read the inventory for plans and the sitemap through `fetchInventoryPlaces` (`src/lib/pontos-interesse.ts`): table rows plus the unified view.
+- Read the home list only through `fetchHomeFeedPage`/`fetchNearbyFeed` (`src/lib/home-feed.ts`): area, category rules and free price go into the query before the page range; text, open-now, proximity and the map reuse `filterPlaces`; paged and full reads must give the same order.
+- Derive database category conditions from `VIEW_CATEGORY_VALUES` samples; add a monument or viewpoint kind in `SUBTYPE_LABELS` with its photo bank.

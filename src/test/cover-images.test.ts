@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import covers from "@/data/recurso-covers.json";
 import { PLACES } from "@/data/places";
 import { mapComercioLocalToPlace, type ComercioLocalRow } from "@/lib/comercio-local";
-import { getComercioCover, getRecursoCover, spreadCovers } from "@/lib/recurso-covers";
+import { assignCovers, getAlternateCover, getRecursoCover, getComercioCover } from "@/lib/recurso-covers";
 
 describe("cover photos", () => {
   it("never repeats a photo across the guide places and the inventory resources", () => {
@@ -45,14 +45,47 @@ describe("cover photos", () => {
     expect(covers.fallback.comercio_lojas.some((id) => getComercioCover("olaria-x", "artesanato").includes(id))).toBe(true);
   });
 
-  it("never shows the same photo on neighbouring cards", () => {
-    const cards = Array.from({ length: 300 }, (_, index) => ({ id: index, image: getRecursoCover(`museu-${index}`, "museus") }));
-    const spread = spreadCovers(cards);
-    spread.forEach((card, index) => {
-      for (const other of spread.slice(Math.max(0, index - 3), index)) expect(other.image).not.toBe(card.image);
-    });
-    expect(spread.map((card) => card.id)).toEqual(cards.map((card) => card.id));
+  it("never shows the same photo twice in the visible grid while its bank has photos left", () => {
+    const cards = Array.from({ length: 12 }, (_, index) => ({ id: index, image: getRecursoCover(`museu-${index}`, "museus") }));
+    const grid = assignCovers(cards);
+    expect(new Set(grid.map((card) => card.image)).size).toBe(12);
+    expect(grid.map((card) => card.id)).toEqual(cards.map((card) => card.id));
+    // Appending the next page never changes the cards already on screen.
+    const more = assignCovers([...cards, { id: 99, image: cards[0]!.image }]);
+    expect(more.slice(0, 12)).toEqual(grid);
     const own = [{ image: "https://exemplo.pt/a.jpg" }, { image: "https://exemplo.pt/a.jpg" }];
-    expect(spreadCovers(own)).toEqual(own);
+    expect(assignCovers(own)).toEqual(own);
+  });
+
+  it("keeps at least 15 photos for each leisure category and each kind of viewpoint and monument", () => {
+    const banks: Record<string, string[]> = covers.fallback;
+    const names = [
+      "zoos_aquarios", "parques_tematicos", "parques_aquaticos", "parques_infantis", "quintas_pedagogicas",
+      "miradouros:costeiro_mar", "miradouros:serra_montanha", "miradouros:rio_vale", "miradouros:urbano_historico",
+      "miradouros:ilha_vulcanico", "monumentos:castelos", "monumentos:palacios", "monumentos:mosteiros_igrejas",
+      "monumentos:fortalezas", "monumentos:sitios_arqueologicos",
+    ];
+    for (const name of names) expect(banks[name]?.length ?? 0, name).toBeGreaterThanOrEqual(15);
+    const all = Object.values(banks).flat();
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("picks a viewpoint's or monument's photo from the bank of its own kind", () => {
+    const banks: Record<string, string[]> = covers.fallback;
+    for (let index = 0; index < 40; index += 1) {
+      const mountain = getRecursoCover(`miradouro-${index}`, "miradouros", "serra_montanha");
+      expect(banks["miradouros:serra_montanha"]!.some((id) => mountain.includes(id))).toBe(true);
+      const site = getRecursoCover(`sitio-${index}`, "monumentos", "sitios_arqueologicos");
+      expect(banks["monumentos:sitios_arqueologicos"]!.some((id) => site.includes(id))).toBe(true);
+    }
+    expect(getRecursoCover("x", "praias")).toContain("auto=format&fit=crop&w=800&q=75");
+  });
+
+  it("offers another photo of the same bank when one fails to load", () => {
+    const photo = getRecursoCover("zoo-x", "zoos_aquarios");
+    const other = getAlternateCover(photo);
+    expect(other).not.toBe(photo);
+    expect(covers.fallback.zoos_aquarios.some((id) => other.includes(id))).toBe(true);
+    expect(getAlternateCover("https://exemplo.pt/a.jpg")).toBe("");
   });
 });

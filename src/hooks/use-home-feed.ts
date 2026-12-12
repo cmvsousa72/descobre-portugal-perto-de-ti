@@ -73,6 +73,8 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
     },
     placeholderData: keepPreviousData,
     staleTime: FRESH_FOR,
+    // A filter that comes back starts again from its first 24 cards, not from the pages loaded before.
+    gcTime: 0,
     ...(isStart ? { initialData: { pages: [initial.page], pageParams: [0] } } : {}),
   });
 
