@@ -1,4 +1,4 @@
-import { getRecursoCover } from "@/lib/recurso-covers";
+import { ownPhoto } from "@/lib/place-cover";
 import type {
   DayOfWeek,
   DifficultyLevel,
@@ -178,7 +178,7 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     tips: { pt: [], en: [] },
     lat: row.latitude,
     lng: row.longitude,
-    image: row.imagem_url || getRecursoCover(row.slug, row.categoria, row.subtipo),
+    image: ownPhoto(row.imagem_url),
     inventory: row,
     ...(row.subtipo ? { subtype: row.subtipo } : {}),
     ...(typeof row.acessivel_carrinhos === "boolean" ? { strollerFriendly: row.acessivel_carrinhos } : {}),

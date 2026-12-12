@@ -213,6 +213,16 @@
   background-image: var(--hero-scrim);
 }
 
+/* Header of a listing with no photo: a soft wash of its category colour. */
+@utility cover-gradient {
+  --cover-tone: var(--primary);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--cover-tone) 9%, var(--card)),
+    color-mix(in oklab, var(--cover-tone) 24%, var(--sand))
+  );
+}
+
 @utility discovery-card {
   box-shadow: var(--shadow-card);
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
@@ -248,6 +258,30 @@
   font-weight: 700;
   font-family: var(--font-sans);
   transition: transform 150ms ease;
+}
+
+.descobre-cluster {
+  background: transparent;
+  border: 0;
+}
+
+.descobre-cluster-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  border: 3px solid var(--card);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow:
+    0 0 0 5px color-mix(in oklab, var(--primary) 22%, transparent),
+    0 6px 14px oklch(0.18 0.04 248 / 0.32);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .descobre-pin-dot:hover {

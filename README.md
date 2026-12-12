@@ -48,7 +48,7 @@ FUNCIONALIDADES E ECRÃS OBRIGATÓRIOS:
 
 - Design dos Cards:
 
-  * Imagem atrativa (usar imagens reais do Unsplash relacionadas com Portugal)
+  * Fotografia própria do registo (`imagem_url`); sem foto, cartão com gradiente e ícone da categoria
 
   * Badge bem visível no canto: "GRÁTIS" (verde) ou "EXPERIÊNCIA PAGA - desde XX€" (dourado/azul)
 

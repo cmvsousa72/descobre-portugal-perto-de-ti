@@ -41,7 +41,7 @@ use the editor.
 - Read the contact address from `src/lib/contact.ts` and render the shared `src/components/SiteFooter.tsx` on every page, so the official email lives in one place.
 - Resolve the Supabase URL through `resolveSupabaseUrl` in `src/lib/supabase.ts`; a misconfigured env value must fall back to the project URL instead of breaking every request.
 - Read `empresas` and `recursos_turisticos` for pages through the server functions in `src/lib/inventory.functions.ts` (route loaders), with the direct browser read only as fallback; some visitor networks cannot reach the database host.
-- Pick cover photos only in `src/lib/recurso-covers.ts` (per-slug map, then the bank keyed `categoria` or `categoria:subtipo` by slug hash; `assignCovers` on the visible grid); the tables have no reliable image column.
+- Show only a listing's own photo: `ownPhoto`/`coverSources` and the fallback icon `getCoverIconKey` (`src/lib/place-cover.ts`); no stock-photo banks.
 - Keep price badges, partner/free rules, pins, search, proximity, fair rotation and duplicate merging in `src/lib/place-meta.ts`, and schedule parsing in `src/lib/opening-hours.ts`; cards, map and detail page must not re-derive them.
 - Read visitor state (passport, itinerary, own recommendations) only through `useVisitor` in `src/lib/visitor.tsx`, and time-dependent labels through `useNow`; both resolve after hydration to avoid SSR mismatches.
 - Submit business listings through `submitEmpresaRegistration` (`src/lib/empresas.functions.ts`), never from the browser: the server validates the founder code, creates the approval token and sends the Resend alert.
@@ -49,7 +49,7 @@ use the editor.
 - Keep plan IDs, prices and Stripe links in `src/lib/empresas.ts`; ship schema changes for the external Supabase as SQL files in `db/` for the owner to run, and make code degrade gracefully until they are run.
 - Build day plans only in `src/lib/plan-generator.ts` (pure, seeded, tested); `PlanGenerator.tsx` is UI only.
 - Get a municipality's position from `getMunicipalityCoords` (`src/lib/concelhos.ts`); never guess coordinates.
-- Render listing photos through `PlaceCover`; it owns the tile fallback for a missing photo.
+- Render listing photos through `PlaceCover`; it owns the icon fallback.
 - Read `recursos_turisticos` with `select("*")` and treat newer columns as optional, so a read never breaks before the owner runs SQL.
 - Add inventory categories in `src/data/distritos.ts` (`RECURSO_CATEGORIES` and the KIDS/FULL_DAY/OPEN_ACCESS lists); filters, prices and plans derive from them.
 - Send inbox emails through `sendToInbox` (`src/lib/empresas-registo.server.ts`).
@@ -58,4 +58,4 @@ use the editor.
 
 - Read the inventory for plans and the sitemap through `fetchInventoryPlaces` (`src/lib/pontos-interesse.ts`): table rows plus the unified view.
 - Read the home list only through `fetchHomeFeedPage`/`fetchNearbyFeed` (`src/lib/home-feed.ts`): area, category rules and free price go into the query before the page range; text, open-now, proximity and the map reuse `filterPlaces`; paged and full reads must give the same order.
-- Derive database category conditions from `VIEW_CATEGORY_VALUES` samples; add a monument or viewpoint kind in `SUBTYPE_LABELS` with its photo bank.
+- Derive database category conditions from `VIEW_CATEGORY_VALUES` samples; add a monument or viewpoint kind in `SUBTYPE_LABELS`; map pins read the light view via `FeedSource.mapRows`.

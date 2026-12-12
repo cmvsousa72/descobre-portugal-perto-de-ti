@@ -36,6 +36,7 @@ import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
 import { BADGE_TONE_CLASS, PlaceDetailLink } from "@/components/PlaceCard";
 import { PlaceCover } from "@/components/PlaceCover";
+import { coverSources, getCoverIconKey } from "@/lib/place-cover";
 import { RecursoFacts } from "@/components/RecursoFacts";
 import { PLACES, getThemeLabel, getPlaceTheme } from "@/data/places";
 import type { Place } from "@/data/place-types";
@@ -97,9 +98,10 @@ export const Route = createFileRoute("/locais/$placeId")({
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
     ];
-    if (place?.image.startsWith("https://")) {
-      meta.push({ property: "og:image", content: place.image });
-      meta.push({ name: "twitter:image", content: place.image });
+    const shareImage = place ? coverSources(place.image, 1280)[0] : undefined;
+    if (shareImage?.startsWith("https://")) {
+      meta.push({ property: "og:image", content: shareImage });
+      meta.push({ name: "twitter:image", content: shareImage });
     }
     return { meta };
   },
@@ -199,7 +201,7 @@ function PlaceDetailPage() {
         <article className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           {/* Hero photo */}
           <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-muted">
-            <PlaceCover src={place.image} alt={title} eager />
+            <PlaceCover src={place.image} alt={title} icon={getCoverIconKey(place)} eager large />
             <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
@@ -564,7 +566,7 @@ function PlaceDetailPage() {
                   className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-paid"
                 >
                   <span className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl">
-                    <PlaceCover src={partner.image} alt="" compact />
+                    <PlaceCover src={partner.image} alt="" icon={getCoverIconKey(partner)} compact />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[11px] font-bold tracking-wide text-paid-ink uppercase">

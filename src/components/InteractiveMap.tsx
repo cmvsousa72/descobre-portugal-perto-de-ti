@@ -1,9 +1,11 @@
 import L from "leaflet";
+import { MarkerClusterGroup } from "leaflet.markercluster";
 import { useEffect, useRef } from "react";
 import { MAP_FRAMES, type MapFrameId } from "@/data/distritos";
 import { getDistrictLabel, type Place } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { coverSources } from "@/lib/place-cover";
 import { getOwnerClaimSearch, getPinKind, getPriceBadge } from "@/lib/place-meta";
 import { publishedOnly } from "@/lib/recursos-turisticos";
 
@@ -28,14 +30,11 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-/** The Portugal365 tile mark, for popups of listings that have no photo of their own. */
-const TILE_HEADER = `<div style="height:96px;display:flex;align-items:center;justify-content:center;background:var(--primary);"><span style="background:var(--background);border-radius:12px;padding:6px;display:inline-flex;"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="9" y="9" width="30" height="30" rx="2" style="fill:var(--primary)"/><rect x="9" y="9" width="30" height="30" rx="2" transform="rotate(45 24 24)" style="fill:var(--primary)"/><rect x="15.5" y="15.5" width="17" height="17" transform="rotate(45 24 24)" style="fill:var(--background)"/><rect x="18.5" y="18.5" width="11" height="11" style="fill:var(--paid)"/><circle cx="24" cy="24" r="2.6" style="fill:var(--background)"/></svg></span></div>`;
-
 export default function InteractiveMap({ places, onSelectPlace, frame = null }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const markersLayerRef = useRef<MarkerClusterGroup | null>(null);
   const onSelectRef = useRef(onSelectPlace);
   onSelectRef.current = onSelectPlace;
 
@@ -54,7 +53,24 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       maxZoom: 18,
     }).addTo(map);
 
-    markersLayerRef.current = L.layerGroup().addTo(map);
+    // Nearby pins group into one numbered marker that opens as the visitor zooms in.
+    const clusters = new MarkerClusterGroup({
+      showCoverageOnHover: false,
+      chunkedLoading: true,
+      maxClusterRadius: 48,
+      disableClusteringAtZoom: 15,
+      iconCreateFunction: (cluster) => {
+        const count = cluster.getChildCount();
+        const size = count < 10 ? 38 : count < 100 ? 44 : 52;
+        return L.divIcon({
+          className: "descobre-cluster",
+          html: `<div class="descobre-cluster-dot">${count}</div>`,
+          iconSize: [size, size],
+        });
+      },
+    });
+    map.addLayer(clusters as unknown as L.Layer);
+    markersLayerRef.current = clusters;
     mapRef.current = map;
 
     return () => {
@@ -78,6 +94,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
     }
 
     const bounds = L.latLngBounds([]);
+    const markers: L.Marker[] = [];
 
     for (const place of places) {
       if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) continue;
@@ -93,6 +110,8 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
         popupAnchor: [0, -18],
       });
 
+      // The popup is built when it is opened, not for every pin.
+      const buildPopup = () => {
       const districtLabel = getDistrictLabel(place.district)[lang];
       const placeName = place.name[lang];
       const schedule = publishedOnly(place.schedule[lang]) ?? "";
@@ -112,10 +131,11 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       const badgeText = getPriceBadge(place, lang).text;
       const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "partner" ? "var(--paid)" : "var(--culture)";
       const badgeFg = pinKind === "free" ? "var(--free-foreground)" : pinKind === "partner" ? "var(--paid-foreground)" : "var(--culture-foreground)";
+      const photo = coverSources(place.image, 960)[0] ?? "";
       const popupEl = document.createElement("div");
       popupEl.innerHTML = `
         <div style="font-family: var(--font-sans);">
-          ${place.image ? `<img src="${escapeHtml(place.image)}" alt="${escapeHtml(placeName)}" style="width:100%;height:112px;object-fit:cover;display:block;" />` : TILE_HEADER}
+          ${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(placeName)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="width:100%;height:112px;object-fit:cover;display:block;" />` : ""}
           <div style="padding:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
               <span style="background:${badgeBg};color:${badgeFg};font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;">${escapeHtml(badgeText)}</span>
@@ -136,13 +156,14 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
         onSelectRef.current(place);
       });
 
+      return popupEl;
+      };
+
       const zIndexOffset = pinKind === "partner" ? 300 : 0;
-      const marker = L.marker([place.lat, place.lng], { icon, zIndexOffset }).bindPopup(popupEl, {
-        maxWidth: 270,
-      });
-      marker.addTo(layer);
+      markers.push(L.marker([place.lat, place.lng], { icon, zIndexOffset }).bindPopup(buildPopup, { maxWidth: 270 }));
       bounds.extend([place.lat, place.lng]);
     }
+    layer.addLayers(markers);
 
     if (frame) {
       map.fitBounds(frameBounds(frame), { animate: true });

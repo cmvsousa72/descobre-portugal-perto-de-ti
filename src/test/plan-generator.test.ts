@@ -116,10 +116,10 @@ describe("Parques & Crianças", () => {
     expect(unknown.toilets).toBeUndefined();
   });
 
-  it("uses the record's own photo, a bank photo of its own category when it has none, and a bank photo on local businesses", () => {
+  it("uses only the record's own photo, and none when it has none", () => {
     expect(recurso("zoo", "zoos_aquarios", { imagem_url: "https://fotos.pt/zoo.jpg" }).image).toBe("https://fotos.pt/zoo.jpg");
-    expect(recurso("zoo", "zoos_aquarios").image).toMatch(/^https:\/\/images\.unsplash\.com\/photo-/);
-    expect(comercio("tasca", "restaurante").image).toMatch(/^https:\/\/images\.unsplash\.com\/photo-/);
+    expect(recurso("zoo", "zoos_aquarios").image).toBe("");
+    expect(comercio("tasca", "restaurante").image).toBe("");
   });
 });
 

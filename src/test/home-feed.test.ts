@@ -46,6 +46,8 @@ const VIEW_ROWS: Raw[] = Array.from({ length: 90 }, (_, index) => {
     longitude: area.lng,
     horarios: "Todos os dias: 10h00–18h00",
     preco_entrada: PRICES[index % PRICES.length],
+    descricao: `Descrição ${index}`,
+    imagem_url: `https://fotos.pt/local-${index}.jpg`,
   };
 });
 
@@ -78,7 +80,7 @@ function matching(where: RowWhere): Raw[] {
   });
 }
 
-const calls = { viewAllFull: 0 };
+const calls = { viewAllFull: 0, mapRows: 0 };
 const source: FeedSource = {
   empresas: async () => [],
   viewPage: async (where, offset, limit) => {
@@ -89,9 +91,13 @@ const source: FeedSource = {
     if (!light) calls.viewAllFull += 1;
     return matching(where);
   },
+  mapRows: async (where) => {
+    calls.mapRows += 1;
+    return matching(where).map(({ descricao: _d, horarios: _h, imagem_url: _i, ...pin }) => pin);
+  },
   recursoRows: async (slugs) =>
     VIEW_ROWS.filter((raw) => slugs.includes(String(raw["slug"]))).map((raw) => ({
-      ...raw, estado_funcionamento: "ativo", verificado: true, casas_de_banho: true,
+      ...raw, estado_funcionamento: "ativo", verificado: true, casas_de_banho: true, imagem_url: "https://fotos.pt/tabela.jpg",
     })),
   recursoRowsAll: async () => [],
   miradouroTipos: async () => Object.fromEntries(VIEW_ROWS.map((raw) => [String(raw["slug"]), "serra_montanha"])),
@@ -188,6 +194,27 @@ describe("home list, 24 at a time", () => {
     expect(planFeed(request({ query: "museu" })).view?.words).toEqual(["museu"]);
     expect(wordCondition("passadicos")).toContain("nome.ilike.*p_ss_d___*");
     expect(wordCondition("a")).toBeNull();
+  });
+});
+
+describe("map pins", () => {
+  it("reads the light map view for the pins, and the full view only when text or the clock is needed", async () => {
+    calls.mapRows = 0;
+    calls.viewAllFull = 0;
+    const pins = await fetchHomeFeedPage(request(DEFAULT_FILTERS, { all: true }), source);
+    expect(calls.mapRows).toBe(1);
+    expect(calls.viewAllFull).toBe(0);
+    expect(pins.items.length).toBe(pins.total);
+    expect(pins.items.filter((place) => place.inventory).every((place) => Number.isFinite(place.lat))).toBe(true);
+    await fetchHomeFeedPage(request({ ...DEFAULT_FILTERS, query: "Local 001" }, { all: true }), source);
+    expect(calls.mapRows).toBe(1);
+    expect(calls.viewAllFull).toBe(1);
+  });
+
+  it("keeps the view's photo on a card completed from the resources table", async () => {
+    const page = await fetchHomeFeedPage(request({ ...DEFAULT_FILTERS, theme: "cultura" }), source);
+    const museum = page.items.find((place) => place.id.startsWith("recurso:"));
+    expect(museum?.image).toBe(`https://fotos.pt/${museum?.inventory?.slug}.jpg`);
   });
 });
 

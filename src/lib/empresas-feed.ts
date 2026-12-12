@@ -1,3 +1,4 @@
+import { ownPhoto } from "@/lib/place-cover";
 import { canonicalMunicipality, getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { CategoryId, DistrictId, Place, PlaceDistrictId } from "@/data/place-types";
 import { getMunicipalityCoords } from "@/lib/concelhos";
@@ -49,9 +50,6 @@ export async function fetchActiveEmpresaBySlug(slug: string): Promise<EmpresaDet
   if (empresa.data_expiracao && new Date(empresa.data_expiracao) < new Date()) return null;
   return empresa;
 }
-
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=1200&q=80";
 
 const DISTRICT_COORDS: Record<DistrictId, { lat: number; lng: number }> = {
   porto: { lat: 41.1579, lng: -8.6291 },
@@ -152,7 +150,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       tips: { pt: [], en: [] },
       lat: row.latitude ?? fallbackCoords.lat,
       lng: row.longitude ?? fallbackCoords.lng,
-      image: row.foto_capa || DEFAULT_IMAGE,
+      image: ownPhoto(row.foto_capa),
       ...(isProOrHigher && row.whatsapp ? { whatsapp: row.whatsapp } : {}),
       ...(isProOrHigher && row.website ? { website: row.website } : {}),
     };

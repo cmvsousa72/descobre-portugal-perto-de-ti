@@ -23,7 +23,7 @@ describe("unified points of interest view", () => {
     });
     expect(place?.id).toBe("monumento:castelo-de-guimaraes");
     expect(place && getPlaceTheme(place)).toBe("cultura");
-    expect(place?.image).toMatch(/^https:\/\/images\.unsplash\.com\/photo-/);
+    expect(place?.image).toBe("");
   });
 
   it("lists a viewpoint under Natureza as free access, even without slug or district columns", () => {

@@ -64,7 +64,7 @@ describe("Portugal365 filtering and sorting rules", () => {
       expect(place.lat).toBeLessThan(43);
       expect(place.lng).toBeGreaterThan(-10);
       expect(place.lng).toBeLessThan(-6);
-      expect(place.image.startsWith("https://images.unsplash.com/")).toBe(true);
+      expect(place.image).not.toContain("unsplash");
       const administrativeDistrict = getNationalDistrictForMunicipality(place.municipality);
       expect(administrativeDistrict).toBeDefined();
       if (administrativeDistrict) {

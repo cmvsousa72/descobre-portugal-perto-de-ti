@@ -8,7 +8,7 @@ import { getDistrictLabel, getPlaceTheme, getThemeLabel, type Place } from "@/da
 import { PlaceCover } from "@/components/PlaceCover";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getOwnerClaimSearch, getPriceBadge, getScheduleText, getSubtypeLabel, type BadgeTone } from "@/lib/place-meta";
-import { cardCover, getFallbackCover } from "@/lib/recurso-covers";
+import { getCoverIconKey } from "@/lib/place-cover";
 import { publishedOnly } from "@/lib/recursos-turisticos";
 import type { RecommendationCount } from "@/lib/recomendacoes";
 
@@ -65,9 +65,9 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
       >
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
           <PlaceCover
-            src={cardCover(place.image)}
+            src={place.image}
             alt={t(place.name)}
-            fallbackSrc={getFallbackCover(place)}
+            icon={getCoverIconKey(place)}
             imageClassName="transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">

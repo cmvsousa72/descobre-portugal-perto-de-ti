@@ -6,7 +6,6 @@ import { FEED_PAGE_SIZE, fetchHomeFeedPage, fetchNearbyFeed, type FeedPage } fro
 import { getHomeFeedPage, getHomeNearby, type HomeStart } from "@/lib/home-feed.functions";
 import { SPARSE_RESULTS, mergeDuplicatePlaces, type Coordinates, type NearbyPlace } from "@/lib/place-meta";
 import { DEFAULT_FILTERS, type PlaceFilterState } from "@/lib/places-filter";
-import { assignCovers } from "@/lib/recurso-covers";
 
 const FRESH_FOR = 5 * 60_000;
 const NO_PLACES: readonly Place[] = [];
@@ -81,8 +80,8 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
   const pages = feed.data?.pages;
   const { places, total } = useMemo(() => {
     const loaded = (pages ?? []).flatMap((page) => page.items);
-    // One card per place, and no photo twice in the grid; earlier cards never change.
-    const visible = assignCovers(mergeDuplicatePlaces(loaded));
+    // One card per place.
+    const visible = mergeDuplicatePlaces(loaded);
     const matching = (pages?.at(-1)?.total ?? 0) - (loaded.length - visible.length);
     return { places: visible, total: Math.max(visible.length, matching) };
   }, [pages]);

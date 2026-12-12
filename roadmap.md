@@ -49,3 +49,10 @@
 - [x] Bancos de fotos para zoos, parques temáticos, aquáticos, infantis e quintas, e por subtipo de miradouro e monumento (15+ cada).
 - [x] Sem fotos repetidas na grelha visível, foto de substituição quando um link falha, etiqueta de subtipo nos cartões.
 - [ ] Remover na base de dados os 9 pares de registos duplicados da view (o site junta-os num só cartão) — aguarda o utilizador.
+
+## Sem Unsplash e mapa leve (12 dez)
+- [x] Unsplash removido de todo o projeto (bancos de fotos, fichas antigas do guia, capa por omissão das empresas).
+- [x] Cartões e detalhes só com a `imagem_url` da view; sem foto, gradiente com ícone da categoria.
+- [x] Mapa Interativo a ler `vw_mapa_pontos_interesse`, com agrupamento de marcadores.
+- [ ] Corrigir na base de dados os 822 endereços Wikimedia sem tamanho e as fotos de locais errados — aguarda o utilizador.
+- [ ] Decidir o destino das 64 fichas antigas do guia, agora sem foto no topo da lista — aguarda resposta do utilizador.

@@ -90,6 +90,8 @@ export interface FeedSource {
   empresas(): Promise<Place[]>;
   viewPage(where: RowWhere, offset: number, limit: number): Promise<{ rows: RawRow[]; count: number }>;
   viewAll(where: RowWhere, light: boolean): Promise<RawRow[]>;
+  /** The light map view: position, name, category and price only. null when it cannot be read. */
+  mapRows(where: RowWhere): Promise<RawRow[] | null>;
   /** Full `recursos_turisticos` rows: the family facts and own photo the view does not carry. */
   recursoRows(slugs: readonly string[]): Promise<RawRow[]>;
   recursoRowsAll(where: RowWhere): Promise<RawRow[]>;
@@ -256,7 +258,9 @@ export function planFeed(request: FeedRequest, box?: Box): FeedPlan {
 
 const RECURSOS_TABLE = "recursos_turisticos";
 const VIEW_LIGHT_COLUMNS =
-  "id, origem_tabela, nome, slug, categoria, classificacao, distrito, concelho, latitude, longitude, horarios, preco_entrada, fonte_oficial";
+  "id, origem_tabela, nome, slug, categoria, subtipo, classificacao, distrito, concelho, latitude, longitude, horarios, preco_entrada, fonte_oficial, imagem_url";
+/** Light view for the map pins; it has no description, schedule or photo. */
+export const MAP_VIEW = "vw_mapa_pontos_interesse";
 const READ_CHUNK = 1000;
 
 interface Filterable {
@@ -370,6 +374,7 @@ export const supabaseFeedSource: FeedSource = {
   empresas: () => fetchActiveEmpresasAsPlaces().catch(() => []),
   viewPage: (where, offset, limit) => readPoints("*", where, { offset, limit }),
   viewAll: async (where, light) => (await readPoints(light ? VIEW_LIGHT_COLUMNS : "*", where, null)).rows,
+  mapRows: async (where) => (await readInventory(MAP_VIEW, "*", where, null))?.rows ?? null,
   async recursoRows(slugs) {
     if (!supabase || slugs.length === 0) return [];
     const { data, error } = await supabase.from(RECURSOS_TABLE).select("*").in("slug", [...slugs]).returns<RawRow[]>();
@@ -417,7 +422,8 @@ function mapPoints(
     const row = normalizePontoRow(tipo ? { ...raw, subtipo: tipo } : raw);
     if (!row) continue;
     const tableRow = row.categoria === "monumentos" || row.categoria === "miradouros" ? undefined : full.get(row.slug);
-    const complete = tableRow ? normalizeRecursoRow(tableRow) : null;
+    // The photo is always the view's own.
+    const complete = tableRow ? normalizeRecursoRow({ ...tableRow, imagem_url: raw["imagem_url"] }) : null;
     places.push(mapRecursoTuristicoToPlace(complete ?? row));
   }
   return places;
@@ -449,17 +455,28 @@ async function completeResources(places: readonly Place[], source: FeedSource): 
   return places.map((place) => {
     const raw = place.id.startsWith("recurso:") && place.inventory ? full.get(place.inventory.slug) : undefined;
     const row = raw ? normalizeRecursoRow(raw) : null;
-    return row ? mapRecursoTuristicoToPlace(row) : place;
+    return row ? { ...mapRecursoTuristicoToPlace(row), image: place.image } : place;
   });
 }
 
 /** Every match, filtered and ordered here: for the filters the database cannot apply. */
-async function readMatches(request: FeedRequest, plan: FeedPlan, source: FeedSource): Promise<Place[]> {
+async function readMatches(
+  request: FeedRequest,
+  plan: FeedPlan,
+  source: FeedSource,
+  /** Pins only: read the light map view. Text search and "open now" need facts it does not carry. */
+  pins = false,
+): Promise<Place[]> {
   const { filters } = request;
   const view = plan.view;
+  const light = pins && filters.context !== "now" && !view?.words?.length;
   const [empresas, rows, tipos, comercio, full] = await Promise.all([
     source.empresas(),
-    view ? source.viewAll(view, false) : [],
+    view
+      ? light
+        ? source.mapRows(view).then((points) => points ?? source.viewAll(view, false))
+        : source.viewAll(view, false)
+      : [],
     view?.categorias.includes("miradouros") ? source.miradouroTipos(null) : {},
     plan.comercio ? source.comercioAll(plan.comercio) : [],
     // "Open now" depends on the weekdays, which only the table holds.
@@ -553,7 +570,7 @@ export async function fetchHomeFeedPage(
 ): Promise<FeedPage> {
   const plan = planFeed(request);
   if (plan.paged) return readPage(request, plan, source);
-  const matches = await readMatches(request, plan, source);
+  const matches = await readMatches(request, plan, source, request.all);
   if (request.all) return { items: matches, total: matches.length };
   const page = matches.slice(request.offset, request.offset + request.limit);
   // With "open now" the resources already came from the table.

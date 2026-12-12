@@ -14,7 +14,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PlaceCover } from "@/components/PlaceCover";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ownPhoto } from "@/lib/place-cover";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,9 +53,6 @@ interface EmpresaRecord {
   descricao: string | null;
 }
 
-const DEFAULT_COVER =
-  "https://images.unsplash.com/photo-1764077299247-bcf2cc7e4539?auto=format&fit=crop&w=1200&q=80";
-
 export const Route = createFileRoute("/empresas/$slug")({
   loader: async ({ params }) => {
     // Server read first; direct read as fallback if the server call fails.
@@ -72,9 +71,13 @@ export const Route = createFileRoute("/empresas/$slug")({
         { property: "og:title", content: emp ? `${emp.nome} (${emp.concelho}) — Portugal365` : "Empresa não encontrada — Portugal365" },
         { property: "og:description", content: emp?.descricao || "Negócios locais com contacto direto e sem comissões." },
         { property: "og:type", content: "article" },
-        { name: "twitter:card", content: "summary_large_image" },
-        { property: "og:image", content: emp?.foto_capa || DEFAULT_COVER },
-        { name: "twitter:image", content: emp?.foto_capa || DEFAULT_COVER },
+        ...(ownPhoto(emp?.foto_capa)
+          ? [
+              { name: "twitter:card", content: "summary_large_image" },
+              { property: "og:image", content: ownPhoto(emp?.foto_capa) },
+              { name: "twitter:image", content: ownPhoto(emp?.foto_capa) },
+            ]
+          : [{ name: "twitter:card", content: "summary" }]),
       ],
     };
   },
@@ -106,12 +109,11 @@ function EmpresaDetailPage() {
   const isPro = hasProfessionalFeatures(empresa.plano);
   const maxPhotos = getMaxPhotos(empresa.plano);
 
-  const allPhotos = [
-    empresa.foto_capa || DEFAULT_COVER,
-    ...(Array.isArray(empresa.galeria) ? empresa.galeria : []),
-  ]
+  const cover = ownPhoto(empresa.foto_capa);
+  const gallery = (Array.isArray(empresa.galeria) ? empresa.galeria : [])
+    .map(ownPhoto)
     .filter(Boolean)
-    .slice(0, maxPhotos);
+    .slice(0, Math.max(0, maxPhotos - 1));
 
   const districtName = t(getDistrictLabel(empresa.distrito as DistrictId));
   const categoryName = t(getCategoryLabel(empresa.categoria as CategoryId));
@@ -147,7 +149,7 @@ function EmpresaDetailPage() {
 
         <article className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-muted">
-            <img src={allPhotos[0]} alt={empresa.nome} className="h-full w-full object-cover" />
+            <PlaceCover src={cover} alt={empresa.nome} icon="comercio_local" eager large />
             <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-free/30 bg-card/95 px-3 py-1 text-xs font-bold text-free shadow-sm">
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -240,9 +242,9 @@ function EmpresaDetailPage() {
               </Button>
             </div>
 
-            {allPhotos.length > 1 ? (
+            {gallery.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
-                {allPhotos.slice(1).map((photoUrl, idx) => (
+                {gallery.map((photoUrl, idx) => (
                   <img
                     key={photoUrl}
                     src={photoUrl}

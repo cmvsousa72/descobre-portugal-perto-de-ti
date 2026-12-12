@@ -218,9 +218,10 @@ export function mergeDuplicatePlaces(places: readonly Place[]): Place[] {
       result.push(place);
       continue;
     }
-    if (!existing.inventory && place.inventory) {
-      result[existingIndex] = { ...existing, inventory: place.inventory };
-    }
+    // The first record stays; it takes the inventory facts and the photo it lacks from its duplicate.
+    const inventory = !existing.inventory && place.inventory ? { inventory: place.inventory } : null;
+    const image = !existing.image && place.image ? { image: place.image } : null;
+    if (inventory || image) result[existingIndex] = { ...existing, ...inventory, ...image };
   }
   return result;
 }
