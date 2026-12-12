@@ -11,7 +11,7 @@ import {
   SearchX,
   Umbrella,
 } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { toast } from "sonner";
 import heroPortugal from "@/assets/hero-portugal.jpg";
 import { PlaceCard } from "@/components/PlaceCard";
@@ -26,29 +26,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PLACES, THEMES, type Place, type ThemeId } from "@/data/places";
+import { THEMES, type Place, type ThemeId } from "@/data/places";
 import { getMapFrameForDistrict, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { NationalDistrictId } from "@/data/place-types";
-import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
-import { EMPTY_INVENTORY, getHomeInventory, type HomeInventory } from "@/lib/inventory.functions";
-import { fetchInventoryPlaces } from "@/lib/pontos-interesse";
-import { spreadCovers } from "@/lib/recurso-covers";
+import { useHomeFeed } from "@/hooks/use-home-feed";
+import { EMPTY_HOME_START, getHomeStart, type HomeStart } from "@/lib/home-feed.functions";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { getMunicipalityCoords } from "@/lib/concelhos";
-import {
-  NEARBY_RADIUS_KM,
-  SPARSE_RESULTS,
-  applyFairRotation,
-  distanceKm,
-  getPlacesWithinRadius,
-  mergeDuplicatePlaces,
-  sortByProximity,
-  type ContextChip,
-  type Coordinates,
-} from "@/lib/place-meta";
+import { NEARBY_RADIUS_KM, distanceKm, type ContextChip, type Coordinates } from "@/lib/place-meta";
 import {
   DEFAULT_FILTERS,
-  filterPlaces,
   getMunicipalitiesForDistrict,
   type IntentFilter,
   type PlaceFilterState,
@@ -58,9 +44,9 @@ import { useNow } from "@/lib/visitor";
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
 export const Route = createFileRoute("/")({
-  // Server read, so the inventory is in the first render and never depends on the visitor's
-  // network reaching the database host. Never throws: the static guide still renders.
-  loader: async (): Promise<HomeInventory> => getHomeInventory().catch(() => EMPTY_INVENTORY),
+  // Server read of the first 24 cards and the total, so they are in the first render and never
+  // depend on the visitor's network reaching the database host. Never throws.
+  loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
   head: () => ({
     meta: [
       { title: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais" },
@@ -128,56 +114,18 @@ function HomePage() {
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
-  // Fair rotation seed: 0 on the server and first render, then one random order per visit.
-  const [seed, setSeed] = useState(0);
   const initial = Route.useLoaderData();
-  const [dbEmpresas, setDbEmpresas] = useState<Place[]>(initial.empresas);
-  const [dbRecursos, setDbRecursos] = useState<Place[]>(initial.recursos);
+  // Fair rotation seed: one random order per visit, chosen with the first page.
+  const [seed, setSeed] = useState(initial.seed);
 
   useEffect(() => {
-    setSeed(Math.floor(Math.random() * 1_000_000) + 1);
-  }, []);
+    if (seed === 0) setSeed(Math.floor(Math.random() * 1_000_000) + 1);
+  }, [seed]);
 
-  useEffect(() => {
-    setDbEmpresas(initial.empresas);
-    setDbRecursos(initial.recursos);
-    if (initial.empresas.length > 0 || initial.recursos.length > 0) return;
-    // The server read came back empty: try a direct read from the browser as fallback.
-    let active = true;
-    void Promise.all([fetchActiveEmpresasAsPlaces(), fetchInventoryPlaces()])
-      .then(([empresas, recursos]) => {
-        if (!active) return;
-        setDbEmpresas(empresas);
-        setDbRecursos(recursos);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [initial]);
-
-  // The guide's own entries come first so a duplicate from the inventory merges into them.
-  const allPlaces = useMemo(
-    () => mergeDuplicatePlaces([...dbEmpresas, ...PLACES, ...dbRecursos, ...initial.comercio]),
-    [dbEmpresas, dbRecursos, initial.comercio],
-  );
-
-  const visiblePlaces = useMemo(() => {
-    const matching = filterPlaces(allPlaces, filters, now ?? new Date(0));
-    // Neighbouring cards never show the same bank photo.
-    return spreadCovers(userCoords ? sortByProximity(matching, userCoords) : applyFairRotation(matching, seed));
-  }, [allPlaces, filters, now, userCoords, seed]);
-
-  // A municipality with few results also shows real options around it, nearest first.
-  const sparse = filters.municipality !== "all" && visiblePlaces.length < SPARSE_RESULTS;
-  const nearby = useMemo(() => {
-    if (!sparse) return [];
-    const origin = getMunicipalityCoords(filters.municipality, allPlaces);
-    if (!origin) return [];
-    const around = filterPlaces(allPlaces, { ...filters, district: "all", municipality: "all" }, now ?? new Date(0));
-    return getPlacesWithinRadius(around, origin, new Set(visiblePlaces.map((place) => place.id)));
-  }, [sparse, filters, allPlaces, visiblePlaces, now]);
-  const mapPlaces = useMemo(() => [...visiblePlaces, ...nearby.map((item) => item.place)], [visiblePlaces, nearby]);
+  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
+  const visiblePlaces = feed.places;
+  const { sparse, nearby } = feed;
+  const mapPlaces = [...feed.mapPlaces, ...nearby.map((item) => item.place)];
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   const mapFrame = getMapFrameForDistrict(filters.district);
@@ -189,10 +137,13 @@ function HomePage() {
     filters.theme !== "all" ||
     filters.context !== null;
 
-  const resultsLabel =
-    visiblePlaces.length === 1
+  const resultsLabel = feed.pending
+    ? pt
+      ? "A carregar descobertas…"
+      : "Loading discoveries…"
+    : feed.total === 1
       ? `1 ${t(UI_COPY.resultsSingular)}`
-      : `${visiblePlaces.length} ${t(UI_COPY.resultsPlural)}`;
+      : `${feed.total} ${t(UI_COPY.resultsPlural)}`;
 
   const handleNearMe = () => {
     if (userCoords) {
@@ -460,7 +411,22 @@ function HomePage() {
           </div>
         </div>
 
-        {visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
+        {feed.failed && visiblePlaces.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+            <h3 className="font-display text-xl font-semibold text-foreground">
+              {pt ? "Não foi possível carregar a lista" : "The list could not be loaded"}
+            </h3>
+            <Button type="button" onClick={feed.retry} className="mt-5 h-10 rounded-full px-6">
+              {pt ? "Tentar novamente" : "Try again"}
+            </Button>
+          </div>
+        ) : feed.pending ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-sand/60" />
+            ))}
+          </div>
+        ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
             <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
@@ -481,7 +447,10 @@ function HomePage() {
         ) : viewMode === "list" ? (
           <div className="space-y-8">
             {visiblePlaces.length > 0 ? (
-              <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+              <div
+                aria-busy={feed.updating}
+                className={`grid auto-rows-fr grid-cols-1 gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${feed.updating ? "opacity-60" : ""}`}
+              >
                 {visiblePlaces.map((place) => (
                   <PlaceCard
                     key={place.id}
@@ -491,6 +460,27 @@ function HomePage() {
                     count={initial.recommendations[place.id]}
                   />
                 ))}
+              </div>
+            ) : null}
+
+            {visiblePlaces.length > 0 ? (
+              <div className="flex flex-col items-center gap-3">
+                <p role="status" className="text-sm text-muted-foreground tabular-nums">
+                  {pt
+                    ? `A mostrar ${visiblePlaces.length} de ${feed.total} locais`
+                    : `Showing ${visiblePlaces.length} of ${feed.total} places`}
+                </p>
+                {feed.hasMore ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={feed.loadMore}
+                    disabled={feed.loadingMore}
+                    className="h-11 rounded-full px-8 text-sm font-semibold"
+                  >
+                    {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
+                  </Button>
+                ) : null}
               </div>
             ) : null}
 
@@ -533,18 +523,22 @@ function HomePage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {mapPlaces.length === 0 ? (
+            {mapPlaces.length === 0 && !feed.mapPending ? (
               <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
                 {pt
                   ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
                   : "No listings match these filters in this region yet. The map shows the selected archipelago."}
               </p>
             ) : null}
-          <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-            <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-              <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
-            </Suspense>
-          </ClientOnly>
+            {feed.mapPending ? (
+              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
+            ) : (
+              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
+                </Suspense>
+              </ClientOnly>
+            )}
           </div>
         )}
       </main>

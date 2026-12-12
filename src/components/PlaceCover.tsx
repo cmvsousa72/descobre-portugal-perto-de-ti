@@ -1,5 +1,6 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LogoMark } from "@/components/Logo";
+import { getAlternateCover } from "@/lib/recurso-covers";
 
 interface PlaceCoverProps {
   src: string;
@@ -10,6 +11,8 @@ interface PlaceCoverProps {
   eager?: boolean;
   /** Small square thumbnail: the tile shows the mark only. */
   compact?: boolean;
+  /** Photo of the same kind of place, shown when the listing's own photo cannot be loaded. */
+  fallbackSrc?: string;
 }
 
 /** Portuguese tile header with the Portugal365 mark, shown while a listing has no photo of its own. */
@@ -58,14 +61,39 @@ export function TileCover({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** A listing's own photo, or the Portugal365 tile header when it has none. */
-export function PlaceCover({ src, alt, imageClassName = "", eager = false, compact = false }: PlaceCoverProps) {
-  if (!src) return <TileCover compact={compact} />;
+/**
+ * A listing's own photo, or the Portugal365 tile header when it has none. A photo that fails to
+ * load gives way to another valid one (the next of its bank, then the listing's kind), and to
+ * the tile only when none loads.
+ */
+export function PlaceCover({
+  src,
+  alt,
+  imageClassName = "",
+  eager = false,
+  compact = false,
+  fallbackSrc = "",
+}: PlaceCoverProps) {
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const ref = useRef<HTMLImageElement>(null);
+  const current = [src, getAlternateCover(src), fallbackSrc].find((url) => url && !failed.includes(url)) ?? "";
+
+  // A photo that broke before the page became interactive fired its error unheard.
+  useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0 && img.currentSrc) {
+      setFailed((list) => (list.includes(current) ? list : [...list, current]));
+    }
+  }, [current]);
+
+  if (!current) return <TileCover compact={compact} />;
   return (
     <img
-      src={src}
+      ref={ref}
+      src={current}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
+      onError={() => setFailed((list) => (list.includes(current) ? list : [...list, current]))}
       className={`h-full w-full object-cover ${imageClassName}`}
     />
   );

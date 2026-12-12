@@ -84,6 +84,8 @@ export interface Place {
   partner?: boolean;
   /** Editorial suggestion of a local business that has not registered yet. */
   editorial?: boolean;
+  /** Kind of monument or viewpoint (castelos, serra_montanha...), when the record states it. */
+  subtype?: string;
   /** Kind of local business (restaurante, pastelaria, artesanato...), when known. */
   businessType?: string;
   /** Page the editorial information was taken from. */

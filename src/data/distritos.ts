@@ -247,6 +247,24 @@ export const RECURSO_CATEGORIES: ReadonlyArray<{
   { id: "miradouros", label: { pt: "Miradouros", en: "Viewpoints" } },
 ];
 
+/** Sub-types of monuments and viewpoints: the card badge and the key of the photo bank. */
+export const SUBTYPE_LABELS: Readonly<Record<"monumentos" | "miradouros", Readonly<Record<string, BilingualText>>>> = {
+  monumentos: {
+    castelos: { pt: "Castelo", en: "Castle" },
+    palacios: { pt: "Palácio", en: "Palace" },
+    mosteiros_igrejas: { pt: "Mosteiro / Igreja", en: "Monastery / Church" },
+    fortalezas: { pt: "Fortaleza", en: "Fortress" },
+    sitios_arqueologicos: { pt: "Sítio Arqueológico", en: "Archaeological Site" },
+  },
+  miradouros: {
+    costeiro_mar: { pt: "Costeiro / Mar", en: "Coast / Sea" },
+    serra_montanha: { pt: "Serra / Montanha", en: "Mountain Range" },
+    rio_vale: { pt: "Rio / Vale", en: "River / Valley" },
+    urbano_historico: { pt: "Urbano / Histórico", en: "Urban / Historic" },
+    ilha_vulcanico: { pt: "Ilha / Vulcânico", en: "Island / Volcanic" },
+  },
+};
+
 /** "Parques & Crianças": categories filed under the family quick filter. */
 export const KIDS_CATEGORIES: readonly RecursoCategoryId[] = [
   "parques_tematicos",

@@ -1,5 +1,5 @@
 import type { Place, RecursoCategoryId } from "@/data/place-types";
-import { getNationalDistrictForMunicipality } from "@/data/distritos";
+import { getNationalDistrictForMunicipality, SUBTYPE_LABELS } from "@/data/distritos";
 import {
   fetchRecursosTuristicosAsPlaces,
   mapRecursoTuristicoToPlace,
@@ -63,6 +63,10 @@ export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
     nome,
     categoria,
     slug: first(raw, ["slug"]) ?? slugify(`${nome} ${concelhoText}`),
+    // A monument's kind arrives in the view's own category column; a viewpoint's in `tipo`.
+    subtipo: [raw["subtipo"], raw["tipo"], raw["categoria"]].find(
+      (value) => typeof value === "string" && SUBTYPE_LABELS[categoria === "miradouros" ? "miradouros" : "monumentos"][value],
+    ),
     concelho: concelhoText,
     distrito:
       first(raw, ["distrito", "regiao", "district"]) ?? getNationalDistrictForMunicipality(concelhoText) ?? "",
@@ -132,13 +136,30 @@ export async function fetchInventoryPlaces(): Promise<Place[]> {
   return mergePontos(recursos, pontos);
 }
 
+/** The kind of each viewpoint (coast, mountain range...), which the unified view does not carry. */
+export async function fetchMiradouroTipos(slugs: readonly string[] | null): Promise<Record<string, string>> {
+  if (!supabase || slugs?.length === 0) return {};
+  const base = supabase.from("miradouros").select("slug, tipo");
+  const { data, error } = await (slugs ? base.in("slug", [...slugs]) : base.limit(5000)).returns<RawRow[]>();
+  const tipos: Record<string, string> = {};
+  if (error) return tipos;
+  for (const row of data ?? []) {
+    if (typeof row["slug"] === "string" && typeof row["tipo"] === "string") tipos[row["slug"]] = row["tipo"];
+  }
+  return tipos;
+}
+
 /** One monument or viewpoint by its place id (`monumento:<slug>` / `miradouro:<slug>`). */
 export async function fetchPontoPlaceById(placeId: string): Promise<Place | null> {
   if (!supabase) return null;
   const slug = placeId.slice(placeId.indexOf(":") + 1);
-  const { data } = await supabase.from(PONTOS_VIEW).select("*").eq("slug", slug).limit(5).returns<RawRow[]>();
+  const [{ data }, tipos] = await Promise.all([
+    supabase.from(PONTOS_VIEW).select("*").eq("slug", slug).limit(5).returns<RawRow[]>(),
+    placeId.startsWith("miradouro:") ? fetchMiradouroTipos([slug]) : Promise.resolve<Record<string, string>>({}),
+  ]);
   for (const raw of data ?? []) {
-    const row = normalizePontoRow(raw);
+    const tipo = tipos[slug];
+    const row = normalizePontoRow(tipo ? { ...raw, subtipo: tipo } : raw);
     const place = row ? mapRecursoTuristicoToPlace(row) : null;
     if (place?.id === placeId) return place;
   }

@@ -15,6 +15,7 @@ import {
   OPEN_ACCESS_CATEGORIES,
   RECURSO_CATEGORIES,
   RECURSO_CATEGORY_ALIASES,
+  SUBTYPE_LABELS,
 } from "@/data/distritos";
 import { supabase } from "@/lib/supabase";
 
@@ -55,6 +56,8 @@ export interface RecursoTuristicoRow {
   acessivel_carrinhos?: boolean | null;
   casas_de_banho?: boolean | null;
   imagem_url?: string | null;
+  /** Kind of monument or viewpoint, when the record states one of the known kinds. */
+  subtipo?: string | null;
 }
 
 export interface RecursosTuristicosTable {
@@ -175,8 +178,9 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     tips: { pt: [], en: [] },
     lat: row.latitude,
     lng: row.longitude,
-    image: row.imagem_url || getRecursoCover(row.slug, row.categoria),
+    image: row.imagem_url || getRecursoCover(row.slug, row.categoria, row.subtipo),
     inventory: row,
+    ...(row.subtipo ? { subtype: row.subtipo } : {}),
     ...(typeof row.acessivel_carrinhos === "boolean" ? { strollerFriendly: row.acessivel_carrinhos } : {}),
     ...(typeof row.casas_de_banho === "boolean" ? { toilets: row.casas_de_banho } : {}),
     ...(website ? { website } : {}),
@@ -234,6 +238,15 @@ export function parseRecursoPrice(value: unknown): number | null {
   return /^(gratis|gratuit|entrada livre|acesso livre|free)/.test(plain) ? 0 : null;
 }
 
+const FREE_WORDS_SQL = "gr[aá]tis|gratuit|entrada livre|acesso livre|free";
+/**
+ * parseRecursoPrice as PostgreSQL patterns (case-insensitive), so "Grátis" can be filtered in the
+ * database: a price that reads as zero, and a price that reads as any amount. Keep both in step
+ * with parseRecursoPrice; the tests compare them.
+ */
+export const PRICE_FREE_PATTERN = `^[[:space:]]*(0+([.,]0+)?[[:space:]]*($|€|eur)|${FREE_WORDS_SQL})`;
+export const PRICE_KNOWN_PATTERN = `^[[:space:]]*(-?[0-9]+([.,][0-9]+)?[[:space:]]*($|€|eur)|${FREE_WORDS_SQL})`;
+
 /** Minutes from a number or from text such as "2h30 – 3h" (average of the range). */
 export function parseRecursoDurationMinutes(value: unknown): number {
   if (isNumeric(value)) return numberOrNull(value) ?? 0;
@@ -278,6 +291,11 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
   if (latitude === null || longitude === null || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
 
   const freeText = (value: unknown) => (isNumeric(value) ? null : text(value));
+  const subtipoKey = slugKey(raw["subtipo"] ?? raw["tipo"]);
+  const subtipo =
+    (categoria === "monumentos" || categoria === "miradouros") && SUBTYPE_LABELS[categoria][subtipoKey]
+      ? subtipoKey
+      : null;
   const dias = daysOrNull(raw["dias_semana"]);
   const estadoKey = slugKey(raw["estado_funcionamento"]);
   const estado = ESTADOS.find((item) => item === estadoKey) ?? "pendente_confirmacao";
@@ -315,6 +333,7 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
     acessivel_carrinhos: booleanOrNull(raw["acessivel_carrinhos"]),
     casas_de_banho: booleanOrNull(raw["casas_de_banho"]),
     imagem_url: text(raw["imagem_url"]),
+    subtipo,
   };
 }
 

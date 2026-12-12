@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { getDistrictLabel, getPlaceTheme, getThemeLabel, type Place } from "@/data/places";
 import { PlaceCover } from "@/components/PlaceCover";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { getOwnerClaimSearch, getPriceBadge, getScheduleText, type BadgeTone } from "@/lib/place-meta";
+import { getOwnerClaimSearch, getPriceBadge, getScheduleText, getSubtypeLabel, type BadgeTone } from "@/lib/place-meta";
+import { getFallbackCover } from "@/lib/recurso-covers";
 import { publishedOnly } from "@/lib/recursos-turisticos";
 import type { RecommendationCount } from "@/lib/recomendacoes";
 
@@ -53,6 +54,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
   const badge = getPriceBadge(place, lang);
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
+  const subtype = getSubtypeLabel(place, lang);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
 
   return (
@@ -65,6 +67,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
           <PlaceCover
             src={place.image}
             alt={t(place.name)}
+            fallbackSrc={getFallbackCover(place)}
             imageClassName="transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">
@@ -106,6 +109,14 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
           </div>
 
           <div className="flex min-h-[22px] flex-wrap items-center gap-1.5">
+            {subtype ? (
+              <span
+                data-testid="subtype-badge"
+                className="inline-flex items-center rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground/85"
+              >
+                {subtype}
+              </span>
+            ) : null}
             {place.petFriendly ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-medium text-foreground/85">
                 <PawPrint className="h-3 w-3 text-free" aria-hidden="true" />

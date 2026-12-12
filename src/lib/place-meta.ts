@@ -1,4 +1,4 @@
-import { KIDS_CATEGORIES, OPEN_ACCESS_CATEGORIES } from "@/data/distritos";
+import { KIDS_CATEGORIES, OPEN_ACCESS_CATEGORIES, SUBTYPE_LABELS } from "@/data/distritos";
 import type { RecursoCategoryId } from "@/data/place-types";
 import { getCategoryLabel, getPlaceTheme, type Place } from "@/data/places";
 import type { Language } from "@/lib/i18n";
@@ -57,6 +57,12 @@ export function getPriceBadge(place: Place, lang: Language): PriceBadge {
   const price = place.priceFrom ?? 0;
   if (price <= 0) return { text: kind, tone: "partner" };
   return { text: pt ? `${kind} • desde ${price}€` : `${kind} • from €${price}`, tone: "partner" };
+}
+
+/** "Castelo", "Serra / Montanha"...: the kind of monument or viewpoint, when the record states it. */
+export function getSubtypeLabel(place: Pick<Place, "category" | "subtype">, lang: Language): string | null {
+  if (!place.subtype || (place.category !== "monumentos" && place.category !== "miradouros")) return null;
+  return SUBTYPE_LABELS[place.category][place.subtype]?.[lang] ?? null;
 }
 
 export type PinKind = "free" | "culture" | "partner";
@@ -173,16 +179,21 @@ function hash(value: string): number {
 export function applyFairRotation(places: readonly Place[], seed: number): Place[] {
   const result = [...places];
   const slots = result.flatMap((place, index) => (isPartner(place) ? [index] : []));
-  const rotated = slots
-    .map((index) => result[index]!)
-    .sort((a, b) => hash(`${seed}:${a.id}`) - hash(`${seed}:${b.id}`) || a.id.localeCompare(b.id));
+  const byId = new Map(slots.map((index) => [result[index]!.id, result[index]!]));
+  const rotated = rotationOrder([...byId.keys()], seed);
   slots.forEach((slot, order) => {
-    result[slot] = rotated[order]!;
+    result[slot] = byId.get(rotated[order]!)!;
   });
   return result;
 }
 
-function duplicateKey(place: Place): string {
+/** The order the partner slots are handed out in for one visit; the same ids and seed give the same order. */
+export function rotationOrder(ids: readonly string[], seed: number): string[] {
+  return [...ids].sort((a, b) => hash(`${seed}:${a}`) - hash(`${seed}:${b}`) || a.localeCompare(b));
+}
+
+/** Two listings with the same key describe the same place in the same municipality. */
+export function duplicateKey(place: Pick<Place, "name" | "municipality">): string {
   const name = plain(place.name.pt)
     .replace(/\([^)]*\)/g, " ")
     .replace(/\b(de|do|da|dos|das|e|em|no|na|o|a|os|as)\b/g, " ")
