@@ -11,9 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as ConcelhoSlugRouteImport } from './routes/concelho.$slug'
+import { Route as DistritoSlugRouteImport } from './routes/distrito.$slug'
 import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
 import { Route as EmpresasSlugRouteImport } from './routes/empresas.$slug'
 import { Route as LocaisPlaceIdRouteImport } from './routes/locais.$placeId'
+import { Route as LocalSlugRouteImport } from './routes/local.$slug'
 import { Route as ApiPublicAprovarEmpresaRouteImport } from './routes/api/public/aprovar-empresa'
 
 const IndexRoute = IndexRouteImport.update({
@@ -24,6 +27,16 @@ const IndexRoute = IndexRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConcelhoSlugRoute = ConcelhoSlugRouteImport.update({
+  id: '/concelho/$slug',
+  path: '/concelho/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DistritoSlugRoute = DistritoSlugRouteImport.update({
+  id: '/distrito/$slug',
+  path: '/distrito/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmpresasIndexRoute = EmpresasIndexRouteImport.update({
@@ -41,6 +54,11 @@ const LocaisPlaceIdRoute = LocaisPlaceIdRouteImport.update({
   path: '/locais/$placeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocalSlugRoute = LocalSlugRouteImport.update({
+  id: '/local/$slug',
+  path: '/local/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAprovarEmpresaRoute = ApiPublicAprovarEmpresaRouteImport.update({
   id: '/api/public/aprovar-empresa',
   path: '/api/public/aprovar-empresa',
@@ -50,16 +68,22 @@ const ApiPublicAprovarEmpresaRoute = ApiPublicAprovarEmpresaRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/concelho/$slug': typeof ConcelhoSlugRoute
+  '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
+  '/local/$slug': typeof LocalSlugRoute
   '/empresas/': typeof EmpresasIndexRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/concelho/$slug': typeof ConcelhoSlugRoute
+  '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
+  '/local/$slug': typeof LocalSlugRoute
   '/empresas': typeof EmpresasIndexRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
@@ -67,8 +91,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/concelho/$slug': typeof ConcelhoSlugRoute
+  '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
+  '/local/$slug': typeof LocalSlugRoute
   '/empresas/': typeof EmpresasIndexRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
@@ -77,24 +104,33 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sitemap.xml'
+    | '/concelho/$slug'
+    | '/distrito/$slug'
     | '/empresas/$slug'
     | '/locais/$placeId'
+    | '/local/$slug'
     | '/empresas/'
     | '/api/public/aprovar-empresa'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/sitemap.xml'
+    | '/concelho/$slug'
+    | '/distrito/$slug'
     | '/empresas/$slug'
     | '/locais/$placeId'
+    | '/local/$slug'
     | '/empresas'
     | '/api/public/aprovar-empresa'
   id:
     | '__root__'
     | '/'
     | '/sitemap.xml'
+    | '/concelho/$slug'
+    | '/distrito/$slug'
     | '/empresas/$slug'
     | '/locais/$placeId'
+    | '/local/$slug'
     | '/empresas/'
     | '/api/public/aprovar-empresa'
   fileRoutesById: FileRoutesById
@@ -102,8 +138,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ConcelhoSlugRoute: typeof ConcelhoSlugRoute
+  DistritoSlugRoute: typeof DistritoSlugRoute
   EmpresasSlugRoute: typeof EmpresasSlugRoute
   LocaisPlaceIdRoute: typeof LocaisPlaceIdRoute
+  LocalSlugRoute: typeof LocalSlugRoute
   EmpresasIndexRoute: typeof EmpresasIndexRoute
   ApiPublicAprovarEmpresaRoute: typeof ApiPublicAprovarEmpresaRoute
 }
@@ -122,6 +161,20 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/concelho/$slug': {
+      id: '/concelho/$slug'
+      path: '/concelho/$slug'
+      fullPath: '/concelho/$slug'
+      preLoaderRoute: typeof ConcelhoSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/distrito/$slug': {
+      id: '/distrito/$slug'
+      path: '/distrito/$slug'
+      fullPath: '/distrito/$slug'
+      preLoaderRoute: typeof DistritoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/empresas/': {
@@ -145,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaisPlaceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/local/$slug': {
+      id: '/local/$slug'
+      path: '/local/$slug'
+      fullPath: '/local/$slug'
+      preLoaderRoute: typeof LocalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/aprovar-empresa': {
       id: '/api/public/aprovar-empresa'
       path: '/api/public/aprovar-empresa'
@@ -158,8 +218,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ConcelhoSlugRoute: ConcelhoSlugRoute,
+  DistritoSlugRoute: DistritoSlugRoute,
   EmpresasSlugRoute: EmpresasSlugRoute,
   LocaisPlaceIdRoute: LocaisPlaceIdRoute,
+  LocalSlugRoute: LocalSlugRoute,
   EmpresasIndexRoute: EmpresasIndexRoute,
   ApiPublicAprovarEmpresaRoute: ApiPublicAprovarEmpresaRoute,
 }

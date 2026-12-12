@@ -1,3 +1,4 @@
+import { getLocalSlug } from "@/lib/place-meta";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, MessageCircle, Trash2 } from "lucide-react";
 import { PlanGenerator } from "@/components/PlanGenerator";
@@ -19,6 +20,10 @@ function SavedPlaceLink({ place, onNavigate }: { place: SavedPlace; onNavigate: 
   );
   return place.id.startsWith("empresa:") ? (
     <Link to="/empresas/$slug" params={{ slug: place.id.replace("empresa:", "") }} onClick={onNavigate} className={className}>
+      {body}
+    </Link>
+  ) : getLocalSlug(place.id) ? (
+    <Link to="/local/$slug" params={{ slug: getLocalSlug(place.id) ?? "" }} onClick={onNavigate} className={className}>
       {body}
     </Link>
   ) : (

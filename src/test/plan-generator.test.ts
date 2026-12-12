@@ -219,7 +219,7 @@ describe("Monta o Meu Plano", () => {
     const text = buildPlanShareText(plan, "Coimbra", "pt");
     expect(text).toContain("10:00 – 12:30 · Manhã");
     expect(text).toContain("13:00 – 14:30 · Almoço Local");
-    expect(text).toContain("https://portugal365.pt/locais/");
+    expect(text).toContain("https://portugal365.pt/local/");
     expect(text.trim().endsWith("https://portugal365.pt/")).toBe(true);
     expect(buildRouteUrl(plan)).toContain("https://www.google.com/maps/dir/?api=1&origin=");
     expect(buildRouteUrl(plan)).toContain("waypoints=");

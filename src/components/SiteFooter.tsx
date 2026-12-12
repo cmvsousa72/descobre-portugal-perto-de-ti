@@ -1,4 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
+import { DISTRICT_PAGES } from "@/lib/areas";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 
@@ -7,7 +9,19 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-sand/70 py-6">
       <div className="mx-auto max-w-6xl space-y-2 px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
-        <p>{t(UI_COPY.footerTagline)}</p>
+        <nav aria-label={lang === "pt" ? "Distritos e regiões" : "Districts and regions"}>
+          <p className="font-semibold text-foreground">{lang === "pt" ? "O que visitar em cada distrito" : "What to visit in each district"}</p>
+          <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1.5">
+            {DISTRICT_PAGES.map((district) => (
+              <li key={district.slug}>
+                <Link to="/distrito/$slug" params={{ slug: district.slug }} className="font-medium text-primary hover:underline">
+                  {district.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className="pt-2">{t(UI_COPY.footerTagline)}</p>
         <p>
           {lang === "pt" ? "Contacto e suporte" : "Contact and support"}:{" "}
           <a

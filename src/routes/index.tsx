@@ -32,7 +32,7 @@ import type { NationalDistrictId } from "@/data/place-types";
 import { useHomeFeed } from "@/hooks/use-home-feed";
 import { EMPTY_HOME_START, getHomeStart, type HomeStart } from "@/lib/home-feed.functions";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { NEARBY_RADIUS_KM, distanceKm, type ContextChip, type Coordinates } from "@/lib/place-meta";
+import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type ContextChip, type Coordinates } from "@/lib/place-meta";
 import {
   DEFAULT_FILTERS,
   getMunicipalitiesForDistrict,
@@ -176,6 +176,11 @@ function HomePage() {
     if (place.id.startsWith("empresa:")) {
       const slug = place.id.replace("empresa:", "");
       void navigate({ to: "/empresas/$slug", params: { slug } });
+      return;
+    }
+    const localSlug = getLocalSlug(place.id);
+    if (localSlug) {
+      void navigate({ to: "/local/$slug", params: { slug: localSlug } });
       return;
     }
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });

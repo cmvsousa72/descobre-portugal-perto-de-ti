@@ -56,3 +56,10 @@
 - [x] Mapa Interativo a ler `vw_mapa_pontos_interesse`, com agrupamento de marcadores.
 - [ ] Corrigir na base de dados os 822 endereços Wikimedia sem tamanho e as fotos de locais errados — aguarda o utilizador.
 - [ ] Decidir o destino das 64 fichas antigas do guia, agora sem foto no topo da lista — aguarda resposta do utilizador.
+
+## Páginas de distrito, concelho e local (12 dez)
+- [ ] Rotas `/distrito/:slug`, `/concelho/:slug` e `/local/:slug` ligadas às views `vw_seo_distritos`, `vw_seo_concelhos` e `vw_todos_pontos_interesse`, com meta tags dinâmicas, blocos de 24 e links dos 20 distritos no rodapé.
+
+## Roteiro e sugestões da comunidade (12 dez)
+- [ ] Página `/roteiro` ("O Meu Roteiro"): organizar os locais guardados por dias ou por proximidade (latitude/longitude) e partilhar por link.
+- [ ] Botão "Sugerir um Local" no menu e no rodapé, com formulário público que insere em `public.sugestoes_comunidade` (estado 'pendente').

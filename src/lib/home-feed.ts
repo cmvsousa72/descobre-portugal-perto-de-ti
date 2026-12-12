@@ -438,7 +438,7 @@ function isMiradouro(raw: RawRow): boolean {
 }
 
 /** One page of view rows as cards, with the facts only the tables hold. */
-async function hydratePoints(rows: readonly RawRow[], source: FeedSource): Promise<Place[]> {
+export async function hydratePoints(rows: readonly RawRow[], source: FeedSource): Promise<Place[]> {
   if (rows.length === 0) return [];
   const [full, tipos] = await Promise.all([
     source.recursoRows(rows.filter((row) => row["origem_tabela"] !== "monumento" && !isMiradouro(row)).map(slugOf)),

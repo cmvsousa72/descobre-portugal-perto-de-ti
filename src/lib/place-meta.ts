@@ -248,9 +248,17 @@ export function getNearbyPartners(
 
 /** Site path of a place's own page. */
 export function getPlacePath(place: Pick<Place, "id">): string {
-  return place.id.startsWith("empresa:")
-    ? `/empresas/${encodeURIComponent(place.id.replace("empresa:", ""))}`
-    : `/locais/${encodeURIComponent(place.id)}`;
+  if (place.id.startsWith("empresa:")) return `/empresas/${encodeURIComponent(place.id.replace("empresa:", ""))}`;
+  const slug = getLocalSlug(place.id);
+  return slug ? `/local/${encodeURIComponent(slug)}` : `/locais/${encodeURIComponent(place.id)}`;
+}
+
+const LOCAL_PREFIXES = ["recurso:", "monumento:", "miradouro:"];
+
+/** Slug of the `/local/<slug>` page of an inventory place (resource, monument or viewpoint); null for the others. */
+export function getLocalSlug(placeId: string): string | null {
+  const prefix = LOCAL_PREFIXES.find((value) => placeId.startsWith(value));
+  return prefix && placeId.length > prefix.length ? placeId.slice(prefix.length) : null;
 }
 
 /** What "É o proprietário? Ative a sua ficha" carries to Para Empresas. */

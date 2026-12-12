@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { getDistrictLabel, getPlaceTheme, getThemeLabel, type Place } from "@/data/places";
 import { PlaceCover } from "@/components/PlaceCover";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { getOwnerClaimSearch, getPriceBadge, getScheduleText, getSubtypeLabel, type BadgeTone } from "@/lib/place-meta";
+import { getLocalSlug, getOwnerClaimSearch, getPriceBadge, getScheduleText, getSubtypeLabel, type BadgeTone } from "@/lib/place-meta";
 import { getCoverIconKey } from "@/lib/place-cover";
 import { publishedOnly } from "@/lib/recursos-turisticos";
 import type { RecommendationCount } from "@/lib/recomendacoes";
@@ -30,6 +30,14 @@ export function PlaceDetailLink({ place, className, children }: PlaceDetailLinkP
   if (place.id.startsWith("empresa:")) {
     return (
       <Link to="/empresas/$slug" params={{ slug: place.id.replace("empresa:", "") }} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  const localSlug = getLocalSlug(place.id);
+  if (localSlug) {
+    return (
+      <Link to="/local/$slug" params={{ slug: localSlug }} className={className}>
         {children}
       </Link>
     );

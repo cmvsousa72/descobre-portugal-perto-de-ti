@@ -17,6 +17,10 @@ describe("App routing", () => {
     const detailMatches = router.matchRoutes("/locais/passadicos-do-alamal");
     expect(detailMatches.at(-1)?.routeId).toBe("/locais/$placeId");
 
+    expect(router.matchRoutes("/local/castelo-de-montalegre").at(-1)?.routeId).toBe("/local/$slug");
+    expect(router.matchRoutes("/distrito/viana-do-castelo").at(-1)?.routeId).toBe("/distrito/$slug");
+    expect(router.matchRoutes("/concelho/tavira").at(-1)?.routeId).toBe("/concelho/$slug");
+
     const bizMatches = router.matchRoutes("/empresas");
     expect(bizMatches.at(-1)?.routeId).toBe("/empresas/");
   });
