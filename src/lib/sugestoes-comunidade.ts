@@ -28,7 +28,7 @@ export function parseMapsCoords(link: string): { lat: number; lng: number } | nu
 }
 
 /** The row saved in `sugestoes_comunidade`: always pending, never published by the form itself. */
-export function buildSuggestionRow(input: CommunitySuggestion): Record<string, string | number | boolean | null> {
+export function buildSuggestionRow(input: CommunitySuggestion) {
   const link = input.mapsLink.trim();
   const coords = parseMapsCoords(link);
   return {

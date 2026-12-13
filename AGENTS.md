@@ -59,3 +59,8 @@ use the editor.
 - Read the inventory for plans and the sitemap through `fetchInventoryPlaces` (`src/lib/pontos-interesse.ts`): table rows plus the unified view.
 - Read the home list only through `fetchHomeFeedPage`/`fetchNearbyFeed` (`src/lib/home-feed.ts`): area, category rules and free price go into the query before the page range; text, open-now, proximity and the map reuse `filterPlaces`; paged and full reads must give the same order.
 - Derive database category conditions from `VIEW_CATEGORY_VALUES` samples; add a monument or viewpoint kind in `SUBTYPE_LABELS`; map pins read the light view via `FeedSource.mapRows`.
+
+- Read district/municipality SEO counters and page slugs through `src/lib/areas.ts` and its server functions; disambiguate shared municipality slugs by district so pages never mix two municipalities.
+- Reuse `PlaceDetail` for dedicated place pages and redirect legacy inventory URLs to `/local/$slug`, keeping place IDs unchanged for saved visitor state.
+- Keep itinerary day/proximity/share rules in `src/lib/roteiro.ts`; persist edits only through `useVisitor` so all pages share the same saved list.
+- Save community suggestions through `suggestPlace` to `sugestoes_comunidade` as pending without selecting them back, so public submissions never expose contact details.

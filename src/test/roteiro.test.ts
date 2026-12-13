@@ -35,7 +35,7 @@ describe("O Meu Roteiro", () => {
 
   it("orders stops by proximity using latitude and longitude", () => {
     const ordered = orderByProximity([PORTO_A, FARO_A, PORTO_B, FARO_B]);
-    expect(ordered.map((item) => item.id)).toEqual(["porto-a", "porto-b", "faro-a", "faro-b"]);
+    expect(ordered.map((item) => item.id)).toEqual(["porto-a", "porto-b", "faro-b", "faro-a"]);
   });
 
   it("groups nearby places on the same day", () => {

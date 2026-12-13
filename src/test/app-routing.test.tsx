@@ -21,6 +21,9 @@ describe("App routing", () => {
     expect(router.matchRoutes("/distrito/viana-do-castelo").at(-1)?.routeId).toBe("/distrito/$slug");
     expect(router.matchRoutes("/concelho/tavira").at(-1)?.routeId).toBe("/concelho/$slug");
 
+    expect(router.matchRoutes("/roteiro").at(-1)?.routeId).toBe("/roteiro");
+    expect(router.matchRoutes("/sugerir").at(-1)?.routeId).toBe("/sugerir");
+
     const bizMatches = router.matchRoutes("/empresas");
     expect(bizMatches.at(-1)?.routeId).toBe("/empresas/");
   });

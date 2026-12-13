@@ -118,7 +118,11 @@ export function moveStop(stops: readonly SavedPlace[], id: string, direction: -1
   const stop = stops[index];
   if (!stop) return [...stops];
   let target = index + direction;
-  while (stops[target] && dayOf(stops[target] as SavedPlace) !== dayOf(stop)) target += direction;
+  while (true) {
+    const candidate = stops[target];
+    if (!candidate || dayOf(candidate) === dayOf(stop)) break;
+    target += direction;
+  }
   const other = stops[target];
   if (!other) return [...stops];
   const next = [...stops];
