@@ -6,7 +6,7 @@ import {
   getNationalDistrictForMunicipality,
 } from "@/data/distritos";
 import type { Place } from "@/data/place-types";
-import { DISTRICTS, PLACES, THEMES } from "@/data/places";
+import { DISTRICTS, THEMES } from "@/data/places";
 import { mapComercioLocalToPlace, type ComercioLocalRow } from "@/lib/comercio-local";
 import { getMunicipalityCoords } from "@/lib/concelhos";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
@@ -265,6 +265,7 @@ const READ_CHUNK = 1000;
 
 interface Filterable {
   in(column: string, values: readonly string[]): this;
+  neq(column: string, value: string): this;
   or(filters: string): this;
   not(column: string, operator: string, value: string | null): this;
   gte(column: string, value: number): this;
@@ -291,11 +292,18 @@ function inventoryDistrictValues(id: string): string[] {
   return label ? [label, id] : [id];
 }
 
-function applyRowWhere<Q extends Filterable>(query: Q, where: RowWhere): Q {
+/** Only records with their own photo are listed; stock photos do not count. */
+function requirePhoto<Q extends Filterable>(query: Q, column = "imagem_url"): Q {
+  return query.not(column, "is", null).neq(column, "").not(column, "ilike", "%unsplash.com%");
+}
+
+/** The light map view has no photo column; its rows are the view's, which are filtered here. */
+function applyRowWhere<Q extends Filterable>(query: Q, where: RowWhere, withPhoto = true): Q {
   let next = applyArea(query, where, inventoryDistrictValues)
     .in("categoria", where.categorias)
     .not("latitude", "is", null)
     .not("longitude", "is", null);
+  if (withPhoto) next = requirePhoto(next);
   if (where.free) next = next.or(freeCondition());
   if (where.excludeSlugs?.length) next = next.not("slug", "in", `(${where.excludeSlugs.join(",")})`);
   for (const word of where.words ?? []) {
@@ -316,7 +324,7 @@ async function readInventory(
   const query = (head: boolean) => {
     const selected = client.from(table).select(columns, { count: "exact", head });
     const active = table === RECURSOS_TABLE ? selected.eq("estado_funcionamento", "ativo") : selected;
-    return applyRowWhere(active, where);
+    return applyRowWhere(active, where, table !== MAP_VIEW);
   };
   const page = (offset: number, limit: number) =>
     query(false)
@@ -351,11 +359,16 @@ async function readPoints(columns: string, where: RowWhere, range: { offset: num
 }
 
 const COMERCIO_TABLE = "comercio_local_sugestoes";
+
+/** A Comércio Local row keeps its photo in imagem_url or, on older rows, foto_capa. */
+function withComercioPhoto<Q extends Filterable>(query: Q): Q {
+  return query.or("imagem_url.like.https://*,foto_capa.like.https://*");
+}
 const NATIONAL_IDS = NATIONAL_DISTRICTS.map((district) => district.id as string);
 
 function comercioQuery(columns: string, where: ComercioWhere) {
   if (!supabase) return null;
-  const base = supabase.from(COMERCIO_TABLE).select(columns).eq("estado", "ativo");
+  const base = withComercioPhoto(supabase.from(COMERCIO_TABLE).select(columns).eq("estado", "ativo"));
   // Only rows that can become a card: a known district and a position.
   return applyArea(base, { ...where, distritos: where.distritos ?? NATIONAL_IDS }, (id) => [id])
     .not("latitude", "is", null)
@@ -367,11 +380,14 @@ function comercioQuery(columns: string, where: ComercioWhere) {
 function comercioPlaces(rows: readonly RawRow[] | null): Place[] {
   return (rows ?? [])
     .map((row) => mapComercioLocalToPlace(row as unknown as ComercioLocalRow))
-    .filter((place): place is Place => place !== null);
+    .filter((place): place is Place => place !== null && place.image !== "");
 }
 
 export const supabaseFeedSource: FeedSource = {
-  empresas: () => fetchActiveEmpresasAsPlaces().catch(() => []),
+  empresas: () =>
+    fetchActiveEmpresasAsPlaces()
+      .then((places) => places.filter((place) => place.image !== ""))
+      .catch(() => []),
   viewPage: (where, offset, limit) => readPoints("*", where, { offset, limit }),
   viewAll: async (where, light) => (await readPoints(light ? VIEW_LIGHT_COLUMNS : "*", where, null)).rows,
   mapRows: async (where) => (await readInventory(MAP_VIEW, "*", where, null))?.rows ?? null,
@@ -388,11 +404,9 @@ export const supabaseFeedSource: FeedSource = {
   },
   async comercioBySlugs(slugs) {
     if (!supabase || slugs.length === 0) return [];
-    const { data, error } = await supabase
-      .from(COMERCIO_TABLE)
-      .select("*")
-      .eq("estado", "ativo")
-      .in("slug", [...slugs])
+    const { data, error } = await withComercioPhoto(
+      supabase.from(COMERCIO_TABLE).select("*").eq("estado", "ativo").in("slug", [...slugs]),
+    )
       .returns<RawRow[]>();
     return error ? [] : comercioPlaces(data);
   },
@@ -482,18 +496,19 @@ async function readMatches(
     // "Open now" depends on the weekdays, which only the table holds.
     view && filters.context === "now" ? source.recursoRowsAll(view) : [],
   ]);
-  const all = mergeDuplicatePlaces([...empresas, ...PLACES, ...mapPoints(rows, tipos, bySlug(full)), ...comercio]);
+  const all = mergeDuplicatePlaces([...empresas, ...mapPoints(rows, tipos, bySlug(full)), ...comercio]);
   const matching = filterPlaces(all, filters, plan.now);
   return request.coords ? sortByProximity(matching, request.coords) : applyFairRotation(matching, request.seed);
 }
 
 /**
- * One page cut by the database. The list is the guide and registered businesses, then the
+ * One page cut by the database. The list is the registered businesses, then the
  * unified view in name order, then Comércio Local; partners swap slots by the visit's seed.
  */
 async function readPage(request: FeedRequest, plan: FeedPlan, source: FeedSource): Promise<FeedPage> {
   const { filters, offset, limit, seed } = request;
-  const guide = mergeDuplicatePlaces([...(await source.empresas()), ...PLACES]);
+  // Only real records from the database: registered businesses first, never the code's sample places.
+  const guide = mergeDuplicatePlaces(await source.empresas());
 
   // A view row that describes a guide place merges into it, so it must not be counted again.
   let exclude: string[] = [];
