@@ -110,14 +110,27 @@ describe("National tourism inventory", () => {
   });
 
   it("fetches all pages rather than silently truncating the national inventory", async () => {
-    result.mockResolvedValueOnce({ data: Array.from({ length: 500 }, () => row), error: null });
+    result.mockResolvedValueOnce({ data: Array.from({ length: 5000 }, () => row), error: null });
     result.mockResolvedValueOnce({ data: [row], error: null });
-    expect(await fetchRecursosTuristicos()).toHaveLength(501);
-    expect(from).toHaveBeenCalledTimes(2);
+    result.mockResolvedValueOnce({ data: [], error: null });
+    expect(await fetchRecursosTuristicos()).toHaveLength(5001);
+    expect(from).toHaveBeenCalledTimes(3);
     expect(from).toHaveBeenCalledWith("recursos_turisticos");
     const builder = from.mock.results[0]?.value;
-    expect(builder.range).toHaveBeenNthCalledWith(1, 0, 499);
-    expect(builder.range).toHaveBeenNthCalledWith(2, 500, 999);
+    expect(builder.range).toHaveBeenNthCalledWith(1, 0, 4999);
+    expect(builder.range).toHaveBeenNthCalledWith(2, 5000, 9999);
+    expect(builder.range).toHaveBeenNthCalledWith(3, 5001, 10000);
+  });
+
+  it("continues when Supabase caps the requested 5000 rows at 1000", async () => {
+    result.mockResolvedValueOnce({ data: Array.from({ length: 1000 }, () => row), error: null });
+    result.mockResolvedValueOnce({ data: [row], error: null });
+    result.mockResolvedValueOnce({ data: [], error: null });
+    expect(await fetchRecursosTuristicos()).toHaveLength(1001);
+    const builder = from.mock.results[0]?.value;
+    expect(builder.range).toHaveBeenNthCalledWith(1, 0, 4999);
+    expect(builder.range).toHaveBeenNthCalledWith(2, 1000, 5999);
+    expect(builder.range).toHaveBeenNthCalledWith(3, 1001, 6000);
   });
 
   it("keeps the existing catalogue available before the new table is created", async () => {
@@ -128,6 +141,7 @@ describe("National tourism inventory", () => {
 
   it("never requests closed resources", async () => {
     result.mockResolvedValueOnce({ data: [row], error: null });
+    result.mockResolvedValueOnce({ data: [], error: null });
     await fetchRecursosTuristicos();
     const builder = from.mock.results[0]?.value;
     expect(builder.eq).toHaveBeenCalledWith("estado_funcionamento", "ativo");

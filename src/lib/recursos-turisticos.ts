@@ -472,8 +472,8 @@ function reportReadError(error: { message?: string; code?: string }): void {
 export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> {
   if (!supabase) return [];
   const rows: RecursoTuristicoRow[] = [];
-  const pageSize = 500;
-  for (let offset = 0; ; offset += pageSize) {
+  const pageSize = 5000;
+  for (let offset = 0; ; ) {
     const { data, error } = await supabase
       .from("recursos_turisticos")
       .select("*")
@@ -490,7 +490,10 @@ export async function fetchRecursosTuristicos(): Promise<RecursoTuristicoRow[]> 
       const row = normalizeRecursoRow(raw);
       if (row) rows.push(row);
     }
-    if (data.length < pageSize) return rows;
+    // The server may cap a requested range below 5000. Continue from the actual
+    // number returned, stopping only when there are no more rows.
+    if (data.length === 0) return rows;
+    offset += data.length;
   }
 }
 
