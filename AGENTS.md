@@ -57,6 +57,7 @@ use the editor.
 - Add a region, its municipalities and its map framing in `src/data/distritos.ts` (`NATIONAL_DISTRICTS`, `MAP_FRAMES`, `canonicalMunicipality`) and its town coordinates in `concelho-coords.json`; municipality names must stay unique site-wide because filters and coordinates key on them.
 
 - Read the inventory for plans and the sitemap through `fetchInventoryPlaces` (`src/lib/pontos-interesse.ts`): table rows plus the unified view.
+- The home feed reads only database rows that have their own photo (`requirePhoto`/`withComercioPhoto` in `src/lib/home-feed.ts`), never `PLACES`; cards hide via `onPhotoUnavailable` when the photo fails, so the home page shows only real, photographed records.
 - Read the home list only through `fetchHomeFeedPage`/`fetchNearbyFeed` (`src/lib/home-feed.ts`): area, category rules and free price go into the query before the page range; text, open-now, proximity and the map reuse `filterPlaces`; paged and full reads must give the same order.
 - Derive database category conditions from `VIEW_CATEGORY_VALUES` samples; add a monument or viewpoint kind in `SUBTYPE_LABELS`; map pins read the light view via `FeedSource.mapRows`.
 

@@ -11,7 +11,7 @@ import {
   SearchX,
   Umbrella,
 } from "lucide-react";
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import heroPortugal from "@/assets/hero-portugal.jpg";
 import { PlaceCard } from "@/components/PlaceCard";
@@ -123,8 +123,15 @@ function HomePage() {
   }, [seed]);
 
   const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
-  const visiblePlaces = feed.places;
-  const { sparse, nearby } = feed;
+  // Cards whose own photo fails to load are hidden, and leave the counter.
+  const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
+  const hidePhotoless = useCallback((id: string) => {
+    setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
+  }, []);
+  const visiblePlaces = feed.places.filter((place) => !brokenPhotos.has(place.id));
+  const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
+  const { sparse } = feed;
+  const nearby = feed.nearby.filter((item) => !brokenPhotos.has(item.place.id));
   const mapPlaces = [...feed.mapPlaces, ...nearby.map((item) => item.place)];
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
@@ -141,9 +148,9 @@ function HomePage() {
     ? pt
       ? "A carregar descobertas…"
       : "Loading discoveries…"
-    : feed.total === 1
+    : shownTotal === 1
       ? `1 ${t(UI_COPY.resultsSingular)}`
-      : `${feed.total} ${t(UI_COPY.resultsPlural)}`;
+      : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
 
   const handleNearMe = () => {
     if (userCoords) {
@@ -463,6 +470,7 @@ function HomePage() {
                     now={now}
                     distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
                     count={initial.recommendations[place.id]}
+                    onPhotoUnavailable={hidePhotoless}
                   />
                 ))}
               </div>
@@ -472,8 +480,8 @@ function HomePage() {
               <div className="flex flex-col items-center gap-3">
                 <p role="status" className="text-sm text-muted-foreground tabular-nums">
                   {pt
-                    ? `A mostrar ${visiblePlaces.length} de ${feed.total} locais`
-                    : `Showing ${visiblePlaces.length} of ${feed.total} places`}
+                    ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
+                    : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
                 </p>
                 {feed.hasMore ? (
                   <Button
@@ -519,6 +527,7 @@ function HomePage() {
                         now={now}
                         distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
                         count={initial.recommendations[place.id]}
+                        onPhotoUnavailable={hidePhotoless}
                       />
                     ))}
                   </div>

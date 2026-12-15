@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Place } from "@/data/place-types";
+import { PLACES } from "@/data/places";
 import { mapComercioLocalToPlace } from "@/lib/comercio-local";
 import {
   FEED_PAGE_SIZE,
@@ -132,7 +133,16 @@ describe("home list, 24 at a time", () => {
     const page = await fetchHomeFeedPage(request({}), source);
     expect(FEED_PAGE_SIZE).toBe(24);
     expect(page.items).toHaveLength(24);
-    expect(page.total).toBeGreaterThan(90 + 30);
+    expect(page.total).toBe(VIEW_ROWS.length + COMERCIO.length);
+  });
+
+  it("lists only database records, never the sample places written in the code", async () => {
+    const sampleIds = new Set(PLACES.map((item) => item.id));
+    const full = await fetchHomeFeedPage(request({}, { all: true }), source);
+    expect(full.items.length).toBe(VIEW_ROWS.length + COMERCIO.length);
+    expect(full.items.filter((item) => sampleIds.has(item.id))).toEqual([]);
+    const first = await fetchHomeFeedPage(request({}), source);
+    expect(first.items.filter((item) => sampleIds.has(item.id))).toEqual([]);
   });
 
   it("does not read every row to show a page", async () => {

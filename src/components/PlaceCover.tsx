@@ -47,6 +47,8 @@ interface PlaceCoverProps {
   compact?: boolean;
   /** Large photo, for the details page. */
   large?: boolean;
+  /** Called once when the listing has no photo or none of its addresses load. */
+  onUnavailable?: () => void;
 }
 
 /** Soft gradient with the icon of the listing's category, for a listing with no photo. */
@@ -78,6 +80,7 @@ export function PlaceCover({
   eager = false,
   compact = false,
   large = false,
+  onUnavailable,
 }: PlaceCoverProps) {
   const [failed, setFailed] = useState<readonly string[]>([]);
   const ref = useRef<HTMLImageElement>(null);
@@ -91,6 +94,10 @@ export function PlaceCover({
       setFailed((list) => (list.includes(current) ? list : [...list, current]));
     }
   }, [current]);
+
+  useEffect(() => {
+    if (!current) onUnavailable?.();
+  }, [current, onUnavailable]);
 
   if (!current) return <IconCover icon={icon} alt={alt} compact={compact} />;
   return (

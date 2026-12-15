@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Clock, ExternalLink, MapPin, Navigation, PawPrint, Baby, Toilet, Trees } from "lucide-react";
 import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
@@ -18,6 +18,8 @@ interface PlaceCardProps {
   /** Distance from the visitor, when "Perto de Mim" is on. */
   distanceFromUserKm?: number | null;
   count?: RecommendationCount | undefined;
+  /** When given, a card whose photo is missing or fails to load hides itself and reports its id. */
+  onPhotoUnavailable?: (id: string) => void;
 }
 
 interface PlaceDetailLinkProps {
@@ -56,7 +58,14 @@ export const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
   neutral: "bg-card text-foreground",
 };
 
-export function PlaceCard({ place, now = null, distanceFromUserKm = null, count }: PlaceCardProps) {
+export function PlaceCard({ place, now = null, distanceFromUserKm = null, count, onPhotoUnavailable }: PlaceCardProps) {
+  const [photoMissing, setPhotoMissing] = useState(false);
+  const placeId = place.id;
+  const handleUnavailable = useCallback(() => {
+    if (!onPhotoUnavailable) return;
+    setPhotoMissing(true);
+    onPhotoUnavailable(placeId);
+  }, [onPhotoUnavailable, placeId]);
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
   const badge = getPriceBadge(place, lang);
@@ -64,6 +73,8 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const subtype = getSubtypeLabel(place, lang);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
+
+  if (photoMissing) return null;
 
   return (
     <article className="discovery-card group flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
@@ -77,6 +88,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count 
             alt={t(place.name)}
             icon={getCoverIconKey(place)}
             imageClassName="transition-transform duration-500 group-hover:scale-105"
+            {...(onPhotoUnavailable ? { onUnavailable: handleUnavailable } : {})}
           />
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">
             <Badge className={`rounded-full border-transparent px-3 py-1 text-[11px] font-bold tracking-wide uppercase shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`}>
