@@ -4,6 +4,7 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
+import { LanguageProvider } from "@/hooks/useLanguage";
 
 const GTM_HOST = "www." + "googletagmanager.com";
 const GTM_SCRIPT_SRC = "https://" + GTM_HOST + "/gtm.js?id=GTM-MNJC94DV";
@@ -39,7 +40,9 @@ function RootDocument() {
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
-        <Outlet />
+        <LanguageProvider>
+          <Outlet />
+        </LanguageProvider>
         <Scripts />
       </body>
     </html>
