@@ -21,6 +21,9 @@ const GTM_HOST = "www." + "googletagmanager.com";
 const GTM_SCRIPT_SRC = "https://" + GTM_HOST + "/gtm.js?id=GTM-MNJC94DV";
 const GTM_IFRAME_SRC = "https://" + GTM_HOST + "/ns.html?id=GTM-MNJC94DV";
 
+const GYG_HOST = "widget." + "getyourguide.com";
+const GYG_SCRIPT_SRC = "https://" + GYG_HOST + "/dist/pa.umd.production.min.js";
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -80,6 +83,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     </div>
   );
 }
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -102,16 +106,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://googleapis.com" },
       {
         rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-              {
-        src: "https://getyourguide.com",
-        async: true,
-        defer: true,
-        "data-gyg-partner-id": "KQ9YODF",
-        "data-gyg-partner-cmp": "portugal365-auto",
+        href: "https://gstatic.com",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "stylesheet",
+        href: "https://googleapis.com",
       },
       {
         rel: "stylesheet",
@@ -124,10 +127,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='${GTM_SCRIPT_SRC}';f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-MNJC94DV');`,
       },
       {
-        src: "https://getyourguide.com",
+        src: GYG_SCRIPT_SRC,
         async: true,
         defer: true,
         "data-gyg-partner-id": "KQ9YODF",
+        "data-gyg-partner-cmp": "portugal365-auto",
       },
     ],
   }),
