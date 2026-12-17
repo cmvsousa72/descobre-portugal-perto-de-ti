@@ -17,7 +17,6 @@ import {
   Share2,
   Sparkles,
   Sun,
-  Ticket,
   Trees,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +27,6 @@ import { Button } from "@/components/ui/button";
 import {
   getDifficultyLabel,
   getDistrictLabel,
-  getPlaceById,
 } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { formatOpenDays } from "@/lib/lisbon-time";
@@ -37,7 +35,7 @@ import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
 import { BADGE_TONE_CLASS, PlaceDetailLink } from "@/components/PlaceCard";
 import { PlaceCover } from "@/components/PlaceCover";
-import { coverSources, getCoverIconKey } from "@/lib/place-cover";
+import { getCoverIconKey } from "@/lib/place-cover";
 import { RecursoFacts } from "@/components/RecursoFacts";
 import { PLACES, getThemeLabel, getPlaceTheme } from "@/data/places";
 import type { Place } from "@/data/place-types";
@@ -47,49 +45,6 @@ import { COMERCIO_TIPO_LABELS } from "@/lib/comercio-local";
 import { COMERCIO_ANNUAL_BONUS_MONTHS } from "@/lib/empresas";
 import { getNearbyPartners, getOwnerClaimSearch, getPriceBadge, isFreeAccess, isPartner } from "@/lib/place-meta";
 import { useNow } from "@/lib/visitor";
-
-const GYG_LOCATION_BY_AREA: Record<string, string> = {
-  sintra: "99",
-  cascais: "1105",
-  lisboa: "42",
-  porto: "151",
-  "vila nova de gaia": "151",
-  algarve: "66",
-  faro: "66",
-  albufeira: "66",
-  lagoa: "66",
-  lagos: "66",
-  portimao: "66",
-  tavira: "66",
-  madeira: "67",
-  funchal: "67",
-  acores: "1699",
-  "ponta delgada": "1699",
-  evora: "1238",
-  alentejo: "1238",
-  coimbra: "1560",
-  aveiro: "1559",
-  braga: "1558",
-  guimaraes: "1558",
-  "vila real": "1459",
-  "peso da regua": "1459",
-  alijo: "1459",
-};
-
-function resolveGygLocationId(municipality: string, district: string): string {
-  const cleanMuni = municipality
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-  if (GYG_LOCATION_BY_AREA[cleanMuni]) return GYG_LOCATION_BY_AREA[cleanMuni]!;
-  const cleanDist = district
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-  return GYG_LOCATION_BY_AREA[cleanDist] ?? "200";
-}
 
 export function PlaceNotFound() {
   const { t } = useLanguage();
@@ -123,7 +78,6 @@ interface PlaceDetailProps {
   /** Shows an embedded map of the coordinates. */
   showMap?: boolean;
 }
-
 export function PlaceDetail({ place, partners, recommendations, areaLinks, showMap = false }: PlaceDetailProps) {
   const now = useNow();
   // Fair rotation: a new order of nearby partners on each visit, set after hydration.
@@ -157,14 +111,12 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
     .map((value) => value.toFixed(5))
     .join("%2C")}&layer=mapnik&marker=${place.lat.toFixed(5)}%2C${place.lng.toFixed(5)}`;
   const googleMapsUrl = `https://google.com{place.lat},${place.lng}`;
-  const gygLocationId = resolveGygLocationId(place.municipality, place.district);
-  const gygLocaleCode = lang === "pt" ? "pt-PT" : "en-US";
   const whatsappMessage =
     lang === "pt"
       ? `Olá! Encontrei "${place.name.pt}" no Portugal365 e gostaria de saber disponibilidade para reserva.`
       : `Hi! I found "${place.name.en}" on Portugal365 and would like to ask about booking availability.`;
   const whatsappUrl = place.whatsapp
-    ? `https://wa.me{place.whatsapp}?text=${encodeURIComponent(whatsappMessage)}`
+    ? `https://wa.me{place.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappMessage)}`
     : "";
 
   const badge = getPriceBadge(place, lang);
@@ -487,167 +439,3 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
 
               </>
             )}
-            {showMap ? (
-              <section className="space-y-2.5" aria-labelledby="mapa-local">
-                <h2 id="mapa-local" className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
-                  <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
-                  {lang === "pt" ? "Onde fica" : "Where it is"}
-                </h2>
-                <div className="aspect-[16/9] max-h-[360px] w-full overflow-hidden rounded-xl border border-border bg-muted">
-                  <iframe
-                    title={lang === "pt" ? `Mapa de ${title}` : `Map of ${title}`}
-                    src={embedMapUrl}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full border-0"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {t(UI_COPY.coordinatesLabel)}: {place.lat.toFixed(5)}, {place.lng.toFixed(5)}
-                </p>
-              </section>
-            ) : null}
-
-            {/* Actions: Open in Google Maps with coordinates + Share / Operator booking */}
-            <div className="space-y-3 border-t border-border pt-5">
-              {place.type === "paid" && !place.inventory && (place.priceFrom ?? 0) > 0 ? (
-                <div className="flex items-baseline justify-between rounded-xl border border-border bg-paid-soft px-4 py-3">
-                  <span className="text-xs font-semibold tracking-wide text-paid-ink uppercase">
-                    {t(UI_COPY.modalFromPrice)}
-                  </span>
-                  <span className="font-display text-2xl font-bold text-foreground tabular-nums">
-                    {lang === "pt" ? `${place.priceFrom ?? 0}€` : `€${place.priceFrom ?? 0}`}{" "}
-                    <span className="font-sans text-xs font-normal text-muted-foreground">
-                      {t(UI_COPY.modalPerPerson)}
-                    </span>
-                  </span>
-                </div>
-              ) : null}
-
-              {isPartner(place) ? (
-                <div className="flex flex-col gap-2.5 sm:flex-row">
-                  {whatsappUrl ? (
-                    <Button
-                      asChild
-                      variant="whatsapp"
-                      size="lg"
-                      className="h-12 w-full rounded-xl sm:flex-1"
-                    >
-                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                        {t(UI_COPY.modalWhatsapp)}
-                      </a>
-                    </Button>
-                  ) : null}
-                  {place.website ? (
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="lg"
-                      className="h-12 w-full rounded-xl sm:w-auto sm:px-6"
-                    >
-                      <a href={place.website} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        {t(UI_COPY.modalWebsite)}
-                      </a>
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="flex flex-col gap-2.5 sm:flex-row">
-                <Button
-                  asChild
-                  variant={isFreeAccess(place) ? "free" : "secondary"}
-                  size="lg"
-                  className="h-12 w-full rounded-xl sm:flex-1"
-                >
-                  <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
-                    <Navigation className="h-4 w-4" aria-hidden="true" />
-                    <span>
-                      {t(UI_COPY.openInGoogleMaps)} ({formattedCoords})
-                    </span>
-                  </a>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  onClick={handleShare}
-                  className="h-12 w-full rounded-xl sm:w-auto sm:px-6"
-                >
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
-                  {t(UI_COPY.modalShare)}
-                </Button>
-              </div>
-              <a href={correctionHref} className="inline-flex min-h-9 items-center rounded-full border border-border px-3.5 text-xs font-semibold text-foreground hover:border-primary/50 hover:text-primary">
-                {lang === "pt" ? "Sugerir correção" : "Suggest a correction"}
-              </a>
-            </div>
-          </div>
-        </article>
-
-        {/* GetYourGuide official City Widget */}
-        <section className="mt-8 rounded-2xl border border-primary/25 bg-card p-5 shadow-sm sm:p-6">
-          <div className="mb-4 space-y-1">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-primary uppercase">
-              <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-              {lang === "pt" ? "Experiências & Bilhetes (GetYourGuide)" : "Experiences & Tickets (GetYourGuide)"}
-            </p>
-            <h2 className="font-display text-xl font-bold text-foreground">
-              {lang === "pt"
-                ? `Tours e atividades recomendadas em ${place.municipality || districtName}`
-                : `Recommended tours & activities in ${place.municipality || districtName}`}
-            </h2>
-          </div>
-          <div
-            key={`${gygLocationId}-${gygLocaleCode}`}
-            data-gyg-href="https://getyourguide.com"
-            data-gyg-location-id={gygLocationId}
-            data-gyg-locale-code={gygLocaleCode}
-            data-gyg-widget="city"
-            data-gyg-partner-id="KQ9YODF"
-            data-gyg-cmp="portugal365_local"
-          />
-        </section>
-
-        {nearbyPartners.length > 0 ? (
-          <section className="mt-8">
-            <h2 className="font-display text-xl font-bold text-foreground">
-              {lang === "pt" ? "Perto daqui" : "Nearby"}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {lang === "pt"
-                ? "Operadores e experiências do mesmo concelho ou distrito, em rotação justa."
-                : "Operators and experiences from the same municipality or district, in fair rotation."}
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {nearbyPartners.map((partner) => (
-                <PlaceDetailLink
-                  key={partner.id}
-                  place={partner}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-paid"
-                >
-                  <span className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl">
-                    <PlaceCover src={partner.image} alt="" icon={getCoverIconKey(partner)} compact />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[11px] font-bold tracking-wide text-paid-ink uppercase">
-                      {getPriceBadge(partner, lang).text}
-                    </span>
-                    <span className="block truncate font-display text-base font-semibold text-foreground">
-                      {t(partner.name)}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">{partner.municipality}</span>
-                  </span>
-                </PlaceDetailLink>
-              ))}
-            </div>
-          </section>
-        ) : null}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
