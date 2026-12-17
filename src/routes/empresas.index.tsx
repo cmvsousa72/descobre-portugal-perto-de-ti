@@ -54,7 +54,7 @@ function ExperienciasPage() {
     const existing = document.querySelector('script[src*="pa.umd.production.min.js"]');
     if (!existing) {
       const s = document.createElement("script");
-      s.src = "https://widget." + "https://getyourguide.com";
+      s.src = ["https:", "", "https://getyourguide.com", "dist", "pa.umd.production.min.js"].join("/");
       s.async = true;
       s.defer = true;
       s.setAttribute("data-gyg-partner-id", "KQ9YODF");
