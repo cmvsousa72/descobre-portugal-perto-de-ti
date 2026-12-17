@@ -439,3 +439,143 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
 
               </>
             )}
+            {showMap ? (
+              <section className="space-y-2.5" aria-labelledby="mapa-local">
+                <h2 id="mapa-local" className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
+                  <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+                  {lang === "pt" ? "Onde fica" : "Where it is"}
+                </h2>
+                <div className="aspect-[16/9] max-h-[360px] w-full overflow-hidden rounded-xl border border-border bg-muted">
+                  <iframe
+                    title={lang === "pt" ? `Mapa de ${title}` : `Map of ${title}`}
+                    src={embedMapUrl}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full border-0"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {t(UI_COPY.coordinatesLabel)}: {place.lat.toFixed(5)}, {place.lng.toFixed(5)}
+                </p>
+              </section>
+            ) : null}
+
+            {/* Actions: Open in Google Maps with coordinates + Share / Operator booking */}
+            <div className="space-y-3 border-t border-border pt-5">
+              {place.type === "paid" && !place.inventory && (place.priceFrom ?? 0) > 0 ? (
+                <div className="flex items-baseline justify-between rounded-xl border border-border bg-paid-soft px-4 py-3">
+                  <span className="text-xs font-semibold tracking-wide text-paid-ink uppercase">
+                    {t(UI_COPY.modalFromPrice)}
+                  </span>
+                  <span className="font-display text-2xl font-bold text-foreground tabular-nums">
+                    {lang === "pt" ? `${place.priceFrom ?? 0}€` : `€${place.priceFrom ?? 0}`}{" "}
+                    <span className="font-sans text-xs font-normal text-muted-foreground">
+                      {t(UI_COPY.modalPerPerson)}
+                    </span>
+                  </span>
+                </div>
+              ) : null}
+
+              {isPartner(place) ? (
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  {whatsappUrl ? (
+                    <Button
+                      asChild
+                      variant="whatsapp"
+                      size="lg"
+                      className="h-12 w-full rounded-xl sm:flex-1"
+                    >
+                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        {t(UI_COPY.modalWhatsapp)}
+                      </a>
+                    </Button>
+                  ) : null}
+                  {place.website ? (
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="lg"
+                      className="h-12 w-full rounded-xl sm:w-auto sm:px-6"
+                    >
+                      <a href={place.website} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                        {t(UI_COPY.modalWebsite)}
+                      </a>
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <Button
+                  asChild
+                  variant={isFreeAccess(place) ? "free" : "secondary"}
+                  size="lg"
+                  className="h-12 w-full rounded-xl sm:flex-1"
+                >
+                  <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
+                    <Navigation className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {t(UI_COPY.openInGoogleMaps)} ({formattedCoords})
+                    </span>
+                  </a>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={handleShare}
+                  className="h-12 w-full rounded-xl sm:w-auto sm:px-6"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  {t(UI_COPY.modalShare)}
+                </Button>
+              </div>
+              <a href={correctionHref} className="inline-flex min-h-9 items-center rounded-full border border-border px-3.5 text-xs font-semibold text-foreground hover:border-primary/50 hover:text-primary">
+                {lang === "pt" ? "Sugerir correção" : "Suggest a correction"}
+              </a>
+            </div>
+          </div>
+        </article>
+
+        {nearbyPartners.length > 0 ? (
+          <section className="mt-8">
+            <h2 className="font-display text-xl font-bold text-foreground">
+              {lang === "pt" ? "Perto daqui" : "Nearby"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {lang === "pt"
+                ? "Operadores e experiências do mesmo concelho ou distrito, em rotação justa."
+                : "Operators and experiences from the same municipality or district, in fair rotation."}
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {nearbyPartners.map((partner) => (
+                <PlaceDetailLink
+                  key={partner.id}
+                  place={partner}
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-paid"
+                >
+                  <span className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+                    <PlaceCover src={partner.image} alt="" icon={getCoverIconKey(partner)} compact />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-bold tracking-wide text-paid-ink uppercase">
+                      {getPriceBadge(partner, lang).text}
+                    </span>
+                    <span className="block truncate font-display text-base font-semibold text-foreground">
+                      {t(partner.name)}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">{partner.municipality}</span>
+                  </span>
+                </PlaceDetailLink>
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
