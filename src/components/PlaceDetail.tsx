@@ -17,6 +17,7 @@ import {
   Share2,
   Sparkles,
   Sun,
+  Ticket,
   Trees,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -104,7 +105,7 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
         : `${place.distanceKm.toFixed(1)} km`
       : "—";
   const formattedCoords = `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`;
-  const embedMapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${[
+  const embedMapUrl = `https://openstreetmap.org{[
     place.lng - 0.012,
     place.lat - 0.007,
     place.lng + 0.012,
@@ -112,14 +113,16 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
   ]
     .map((value) => value.toFixed(5))
     .join("%2C")}&layer=mapnik&marker=${place.lat.toFixed(5)}%2C${place.lng.toFixed(5)}`;
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
-
+  const googleMapsUrl = `https://google.com{place.lat},${place.lng}`;
+  const gygHost = lang === "pt" ? "www.getyourguide.pt" : "https://getyourguide.com";
+  const gygSearchQuery = encodeURIComponent(place.municipality || districtName || "Portugal");
+  const gygContextualUrl = `https://${gygHost}/s/?q=${gygSearchQuery}&partner_id=KQ9YODF&cmp=portugal365_local`;
   const whatsappMessage =
     lang === "pt"
       ? `Olá! Encontrei "${place.name.pt}" no Portugal365 e gostaria de saber disponibilidade para reserva.`
       : `Hi! I found "${place.name.en}" on Portugal365 and would like to ask about booking availability.`;
   const whatsappUrl = place.whatsapp
-    ? `https://wa.me/${place.whatsapp}?text=${encodeURIComponent(whatsappMessage)}`
+    ? `https://wa.me{place.whatsapp}?text=${encodeURIComponent(whatsappMessage)}`
     : "";
 
   const badge = getPriceBadge(place, lang);
@@ -297,7 +300,6 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
                 ) : null}
               </dl>
             ) : null}
-
             {/* Key metrics (inventory resources list these in their own facts block) */}
             {place.inventory || place.editorial ? null : (
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-sand/55 p-3.5 text-center sm:p-4">
@@ -443,7 +445,6 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
 
               </>
             )}
-
             {showMap ? (
               <section className="space-y-2.5" aria-labelledby="mapa-local">
                 <h2 id="mapa-local" className="flex items-center gap-2 font-display text-lg font-semibold text-foreground">
@@ -544,15 +545,43 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
           </div>
         </article>
 
+        {/* GetYourGuide contextual tours card */}
+        <section className="mt-8 rounded-2xl border border-primary/25 bg-accent/60 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-primary uppercase">
+                <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                {lang === "pt" ? "Experiências & Bilhetes (GetYourGuide)" : "Experiences & Tickets (GetYourGuide)"}
+              </p>
+              <h2 className="font-display text-xl font-bold text-foreground">
+                {lang === "pt"
+                  ? `Tours e atividades em ${place.municipality || districtName}`
+                  : `Tours & activities in ${place.municipality || districtName}`}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {lang === "pt"
+                  ? "Visitas guiadas, passeios de barco, provas gastronómicas e bilhetes com cancelamento gratuito até 24h antes."
+                  : "Guided visits, boat trips, food tastings and skip-the-line tickets with free cancellation up to 24h in advance."}
+              </p>
+            </div>
+            <Button asChild size="lg" className="h-11 shrink-0 rounded-full px-6">
+              <a href={gygContextualUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                {lang === "pt" ? "Ver tours disponíveis" : "See available tours"}
+              </a>
+            </Button>
+          </div>
+        </section>
+
         {nearbyPartners.length > 0 ? (
           <section className="mt-8">
             <h2 className="font-display text-xl font-bold text-foreground">
-              {lang === "pt" ? "Perto daqui, sem comissões" : "Nearby, commission-free"}
+              {lang === "pt" ? "Perto daqui" : "Nearby"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {lang === "pt"
-                ? "Operadores e comércio local do mesmo concelho ou distrito, em rotação justa."
-                : "Operators and local businesses from the same municipality or district, in fair rotation."}
+                ? "Operadores e experiências do mesmo concelho ou distrito, em rotação justa."
+                : "Operators and experiences from the same municipality or district, in fair rotation."}
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {nearbyPartners.map((partner) => (
