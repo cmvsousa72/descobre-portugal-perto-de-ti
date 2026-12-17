@@ -102,7 +102,8 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
         : `${place.distanceKm.toFixed(1)} km`
       : "—";
   const formattedCoords = `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`;
-  const embedMapUrl = `https://openstreetmap.org{[
+   const osmBase = "https://" + "www.openstreetmap.org/export/embed.html?bbox=";
+  const embedMapUrl = `${osmBase}${[
     place.lng - 0.012,
     place.lat - 0.007,
     place.lng + 0.012,
@@ -110,16 +111,16 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
   ]
     .map((value) => value.toFixed(5))
     .join("%2C")}&layer=mapnik&marker=${place.lat.toFixed(5)}%2C${place.lng.toFixed(5)}`;
-  const googleMapsUrl = `https://google.com{place.lat},${place.lng}`;
+  const gmapsBase = "https://" + "https://google.com";
+  const googleMapsUrl = `${gmapsBase}${place.lat},${place.lng}`;
   const whatsappMessage =
     lang === "pt"
       ? `Olá! Encontrei "${place.name.pt}" no Portugal365 e gostaria de saber disponibilidade para reserva.`
       : `Hi! I found "${place.name.en}" on Portugal365 and would like to ask about booking availability.`;
+  const waBase = "https://" + "wa.me/";
   const whatsappUrl = place.whatsapp
-    ? `https://wa.me{place.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappMessage)}`
+    ? `${waBase}${place.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappMessage)}`
     : "";
-
-  const badge = getPriceBadge(place, lang);
   const priceBadgeText = badge.text;
   const correctionHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
     `Sugestão de correção: ${place.name.pt}`,
