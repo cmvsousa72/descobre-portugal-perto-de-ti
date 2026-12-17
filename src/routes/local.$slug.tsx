@@ -103,12 +103,22 @@ function LocalError(props: ErrorComponentProps) {
 function LocalPage() {
   const { place, municipality, partners, recommendations } = Route.useLoaderData();
   return (
-    <PlaceDetail
-      place={place}
-      partners={partners}
-      recommendations={recommendations}
-      areaLinks={{ district: getDistrictPage(place.district), municipality }}
-      showMap
-    />
+    <>
+      <PlaceDetail
+        place={place}
+        partners={partners}
+        recommendations={recommendations}
+        areaLinks={{ district: getDistrictPage(place.district), municipality }}
+        showMap
+      />
+      <section className="mx-auto max-w-5xl px-4 pb-12">
+        <div
+          key={place.slug}
+          data-gyg-widget="auto"
+          data-gyg-partner-id="KQ9YODF"
+          data-gyg-cmp="portugal365-auto"
+        />
+      </section>
+    </>
   );
 }
