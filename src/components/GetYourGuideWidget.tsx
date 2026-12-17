@@ -1,8 +1,3 @@
-GetYourGuideWidget.tsx
-
-```4.  Cola este código completo na caixa:
-
-```tsx
 import { useEffect } from "react";
 
 declare global {
@@ -43,11 +38,3 @@ export function GetYourGuideWidget({ locationId, localeCode, campaign }: GetYour
     />
   );
 }
-
-```5.  Clica em **Commit changes...** e confirma.
-
-Assim que criares esse ficheiro pequeno, ligamo-lo em `index.tsx` e `PlaceDetail.tsx` e o widget passa a abrir instantaneamente em qualquer clique!
-
-<FollowUp>
-Avisa-me assim que criares o ficheiro `src/components/GetYourGuideWidget.tsx` no GitHub para o ligarmos.
-</FollowUp>
