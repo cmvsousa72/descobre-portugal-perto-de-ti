@@ -106,11 +106,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "preconnect",
         href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap",
+              {
+        src: "https://getyourguide.com",
+        async: true,
+        defer: true,
+        "data-gyg-partner-id": "KQ9YODF",
+        "data-gyg-partner-cmp": "portugal365-auto",
       },
       {
         rel: "stylesheet",
