@@ -15,6 +15,7 @@ import {
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import heroPortugal from "@/assets/hero-portugal.jpg";
+import { GetYourGuideWidget } from "@/components/GetYourGuideWidget";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -163,13 +164,23 @@ function HomePage() {
     filters.theme !== "all" ||
     filters.context !== null;
 
-  const resultsLabel = feed.pending
-    ? pt
-      ? "A carregar descobertas…"
-      : "Loading discoveries…"
-    : shownTotal === 1
-      ? `1 ${t(UI_COPY.resultsSingular)}`
-      : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
+  const selectedDistrictLabel =
+    filters.district !== "all"
+      ? t(NATIONAL_DISTRICTS.find((d) => d.id === filters.district)?.label ?? { pt: "Portugal", en: "Portugal" })
+      : "Portugal";
+
+  const resultsLabel =
+    filters.intent === "partners"
+      ? pt
+        ? `Experiências & Operadores em ${selectedDistrictLabel}`
+        : `Experiences & Operators in ${selectedDistrictLabel}`
+      : feed.pending
+        ? pt
+          ? "A carregar descobertas…"
+          : "Loading discoveries…"
+        : shownTotal === 1
+          ? `1 ${t(UI_COPY.resultsSingular)}`
+          : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
 
   const handleNearMe = () => {
     if (userCoords) {
@@ -453,14 +464,10 @@ function HomePage() {
                   : "Top-rated activities with instant booking"}
               </h3>
             </div>
-            <div
-              key={`${gygHomeLocationId}-${gygLocaleCode}`}
-              data-gyg-href={"https://widget.getyourguide" + ".com/default/city.frame"}
-              data-gyg-location-id={gygHomeLocationId}
-              data-gyg-locale-code={gygLocaleCode}
-              data-gyg-widget="city"
-              data-gyg-partner-id="KQ9YODF"
-              data-gyg-cmp="portugal365_operators"
+            <GetYourGuideWidget
+              locationId={gygHomeLocationId}
+              localeCode={gygLocaleCode}
+              campaign="portugal365_operators"
             />
           </section>
         ) : null}
