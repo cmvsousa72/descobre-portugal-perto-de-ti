@@ -12,6 +12,7 @@ import {
   Phone,
   Share2,
   Sparkles,
+  Ticket,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PlaceCover } from "@/components/PlaceCover";
@@ -55,7 +56,6 @@ interface EmpresaRecord {
 
 export const Route = createFileRoute("/empresas/$slug")({
   loader: async ({ params }) => {
-    // Server read first; direct read as fallback if the server call fails.
     const empresa: EmpresaRecord | null = await getEmpresaBySlug({ data: { slug: params.slug } }).catch(
       () => fetchActiveEmpresaBySlug(params.slug),
     );
@@ -64,18 +64,22 @@ export const Route = createFileRoute("/empresas/$slug")({
   },
   head: ({ loaderData }) => {
     const emp = loaderData?.empresa;
+    const isGyg = Boolean(emp?.website?.includes("getyourguide.com"));
+    const fallbackDesc = isGyg
+      ? "Parceiro Oficial — Reserva Online."
+      : "Contacto direto — 0% comissões.";
     return {
       meta: [
         { title: emp ? `${emp.nome} (${emp.concelho}) — Portugal365` : "Portugal365" },
-        { name: "description", content: emp?.descricao || "Contacto direto — 0% comissões." },
+        { name: "description", content: emp?.descricao || fallbackDesc },
         { property: "og:title", content: emp ? `${emp.nome} (${emp.concelho}) — Portugal365` : "Empresa não encontrada — Portugal365" },
-        { property: "og:description", content: emp?.descricao || "Negócios locais com contacto direto e sem comissões." },
+        { property: "og:description", content: emp?.descricao || fallbackDesc },
         { property: "og:type", content: "article" },
         ...(ownPhoto(emp?.foto_capa)
           ? [
               { name: "twitter:card", content: "summary_large_image" },
               { property: "og:image", content: ownPhoto(emp?.foto_capa) },
-              { name: "twitter:image", content: ownPhoto(emp?.foto_capa) },
+              { twitter: "image", content: ownPhoto(emp?.foto_capa) },
             ]
           : [{ name: "twitter:card", content: "summary" }]),
       ],
@@ -101,13 +105,13 @@ function EmpresaNotFound() {
     </div>
   );
 }
-
 function EmpresaDetailPage() {
   const { empresa } = Route.useLoaderData();
   const { t } = useLanguage();
 
   const isPro = hasProfessionalFeatures(empresa.plano);
   const maxPhotos = getMaxPhotos(empresa.plano);
+  const isGetYourGuide = Boolean(empresa.website?.includes("getyourguide.com"));
 
   const cover = ownPhoto(empresa.foto_capa);
   const gallery = (Array.isArray(empresa.galeria) ? empresa.galeria : [])
@@ -121,14 +125,17 @@ function EmpresaDetailPage() {
   const rawWa = (empresa.whatsapp || empresa.telefone || "").replace(/\D/g, "");
   const waNum = rawWa.length === 9 ? `351${rawWa}` : rawWa;
   const waMsg = `Olá! Encontrei "${empresa.nome}" no Portugal365 e gostaria de mais informações.`;
-  const whatsappUrl = isPro && waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(waMsg)}` : "";
+  const waBase = "https://" + "wa.me/";
+  const whatsappUrl = isPro && waNum ? `${waBase}${waNum}?text=${encodeURIComponent(waMsg)}` : "";
   const phoneNumber = empresa.telefone || empresa.whatsapp || "";
 
   const mapsQuery =
     empresa.latitude && empresa.longitude
       ? `${empresa.latitude},${empresa.longitude}`
       : encodeURIComponent(`${empresa.nome} ${empresa.morada || ""} ${empresa.concelho}`);
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+  const gmapsBase = "https://" + "https://google.com";
+  const googleMapsUrl = `${gmapsBase}${mapsQuery}`;
+  const igBase = "https://" + "https://instagram.com";
 
   const handleShare = async () => {
     const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -151,10 +158,17 @@ function EmpresaDetailPage() {
           <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-muted">
             <PlaceCover src={cover} alt={empresa.nome} icon="comercio_local" eager large />
             <div className="absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-free/30 bg-card/95 px-3 py-1 text-xs font-bold text-free shadow-sm">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Contacto Direto • 0% Comissões
-              </span>
+              {isGetYourGuide ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-card/95 px-3 py-1 text-xs font-bold text-amber-800 shadow-sm">
+                  <Ticket className="h-3.5 w-3.5" />
+                  Parceiro Oficial • Reserva Online
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full border border-free/30 bg-card/95 px-3 py-1 text-xs font-bold text-free shadow-sm">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Contacto Direto • 0% Comissões
+                </span>
+              )}
               {empresa.plano === "destaque" ? (
                 <Badge variant="featured" className="gap-1 rounded-full px-3 py-1 text-xs font-bold uppercase">
                   <Sparkles className="h-3.5 w-3.5" />
@@ -214,17 +228,29 @@ function EmpresaDetailPage() {
                 </Button>
               ) : null}
               {isPro && empresa.website ? (
-                <Button asChild variant="outline" className="gap-2 rounded-full px-5">
+                <Button
+                  asChild
+                  variant={isGetYourGuide ? "default" : "outline"}
+                  className="gap-2 rounded-full px-5"
+                >
                   <a href={empresa.website} target="_blank" rel="noopener noreferrer">
-                    <Globe className="h-4 w-4" />
-                    Website
+                    {isGetYourGuide ? <Ticket className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+                    {isGetYourGuide ? "Reservar Online" : "Website"}
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </Button>
               ) : null}
               {isPro && empresa.instagram ? (
                 <Button asChild variant="outline" className="gap-2 rounded-full px-5">
-                  <a href={empresa.instagram.startsWith("http") ? empresa.instagram : `https://instagram.com/${empresa.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={
+                      empresa.instagram.startsWith("http")
+                        ? empresa.instagram
+                        : `${igBase}${empresa.instagram.replace(/^@/, "")}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     <Instagram className="h-4 w-4" />
                     Instagram
                   </a>
