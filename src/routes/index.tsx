@@ -9,13 +9,11 @@ import {
   RotateCcw,
   Search,
   SearchX,
-  Ticket,
   Umbrella,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import heroPortugal from "@/assets/hero-portugal.jpg";
-import { GetYourGuideWidget } from "@/components/GetYourGuideWidget";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -45,26 +43,6 @@ import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
-const GYG_DISTRICT_LOCATIONS: Record<string, string> = {
-  lisboa: "42",
-  porto: "151",
-  faro: "66",
-  algarve: "66",
-  madeira: "67",
-  acores: "1699",
-  evora: "1238",
-  beja: "1238",
-  portalegre: "1238",
-  alentejo: "1238",
-  coimbra: "1560",
-  aveiro: "1559",
-  braga: "1558",
-  "viana-do-castelo": "1558",
-  "vila-real": "1459",
-  braganca: "1459",
-  viseu: "1459",
-};
-
 export const Route = createFileRoute("/")({
   loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
   head: () => ({
@@ -83,6 +61,7 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
+
 const CONTEXT_CHIPS: ReadonlyArray<{
   id: ContextChip;
   icon: typeof Clock3;
@@ -123,7 +102,6 @@ const INTENTS: ReadonlyArray<{
     idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
   },
 ];
-
 function HomePage() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
@@ -153,9 +131,6 @@ function HomePage() {
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   const mapFrame = getMapFrameForDistrict(filters.district);
-  const gygHomeLocationId =
-    filters.district !== "all" ? (GYG_DISTRICT_LOCATIONS[filters.district] ?? "200") : "200";
-  const gygLocaleCode = pt ? "pt-PT" : "en-US";
   const hasActiveFilters =
     filters.query.trim() !== "" ||
     filters.district !== "all" ||
@@ -353,7 +328,6 @@ function HomePage() {
           </div>
         </div>
       </section>
-
       <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -401,6 +375,7 @@ function HomePage() {
           </div>
         </div>
       </section>
+
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
           <div>
@@ -450,28 +425,6 @@ function HomePage() {
             ))}
           </div>
         </div>
-
-        {filters.intent === "partners" ? (
-          <section className="mb-8 rounded-2xl border border-primary/25 bg-card p-5 shadow-sm sm:p-6">
-            <div className="mb-4 space-y-1">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-primary uppercase">
-                <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-                {pt ? "Experiências & Tours Oficiais (GetYourGuide)" : "Official Tours & Experiences (GetYourGuide)"}
-              </p>
-              <h3 className="font-display text-xl font-bold text-foreground">
-                {pt
-                  ? "Atividades mais procuradas com reserva imediata"
-                  : "Top-rated activities with instant booking"}
-              </h3>
-            </div>
-            <GetYourGuideWidget
-              locationId={gygHomeLocationId}
-              localeCode={gygLocaleCode}
-              campaign="portugal365_operators"
-            />
-          </section>
-        ) : null}
-
         {feed.failed && visiblePlaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
@@ -488,25 +441,23 @@ function HomePage() {
             ))}
           </div>
         ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
-          filters.intent === "partners" ? null : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
-              <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-              <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
-              <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                {pt
-                  ? "Experimenta outra palavra, outro concelho ou outra categoria."
-                  : "Try another word, municipality or category."}
-              </p>
-              <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
-                {t(UI_COPY.clearFilters)}
-              </Button>
-              {sparse || filters.context === "kids" ? (
-                <div className="mt-5">
-                  <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
-                </div>
-              ) : null}
-            </div>
-          )
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
+            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+              {pt
+                ? "Experimenta outra palavra, outro concelho ou outra categoria."
+                : "Try another word, municipality or category."}
+            </p>
+            <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
+              {t(UI_COPY.clearFilters)}
+            </Button>
+            {sparse || filters.context === "kids" ? (
+              <div className="mt-5">
+                <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
+              </div>
+            ) : null}
+          </div>
         ) : viewMode === "list" ? (
           <div className="space-y-8">
             {visiblePlaces.length > 0 ? (
