@@ -77,6 +77,15 @@ function DistritoPage() {
         />
       </header>
 
+      <section aria-label={pt ? "Tours e atividades" : "Tours and activities"} className="mt-8">
+        <div
+          key={area.slug}
+          data-gyg-widget="auto"
+          data-gyg-partner-id="KQ9YODF"
+          data-gyg-cmp="portugal365-auto"
+        />
+      </section>
+
       {concelhos.length > 0 ? (
         <section aria-labelledby="concelhos-heading" className="mt-8">
           <h2 id="concelhos-heading" className="font-display text-xl font-bold text-foreground">
