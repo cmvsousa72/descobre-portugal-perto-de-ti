@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Briefcase, Lightbulb, Route as RouteIcon, Stamp } from "lucide-react";
+import { Briefcase, Compass, Lightbulb, Route as RouteIcon, Stamp } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
@@ -9,7 +9,7 @@ import { getVisitorLevel } from "@/lib/visitor-level";
 export function SiteHeader({
   currentPath = "/",
 }: {
-  currentPath?: "/" | "/empresas" | "/locais";
+  currentPath?: "/" | "/empresas" | "/locais" | "/experiencias";
 }) {
   const { lang, setLang, t } = useLanguage();
   const visitor = useVisitor();
@@ -76,6 +76,10 @@ export function SiteHeader({
             </span>
           </button>
           <nav aria-label={pt ? "Menu" : "Menu"} className="flex shrink-0 items-center gap-3 sm:gap-5">
+            <Link to="/experiencias" className="inline-flex items-center gap-1.5 font-semibold text-amber-800 hover:underline">
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{pt ? "Experiências" : "Experiences"}</span>
+            </Link>
             <Link to="/sugerir" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
               <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="sm:hidden">{pt ? "Sugerir" : "Suggest"}</span>
