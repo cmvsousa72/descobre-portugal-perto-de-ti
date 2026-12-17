@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Search,
   SearchX,
+  Ticket,
   Umbrella,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
@@ -43,6 +44,26 @@ import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
+const GYG_DISTRICT_LOCATIONS: Record<string, string> = {
+  lisboa: "42",
+  porto: "151",
+  faro: "66",
+  algarve: "66",
+  madeira: "67",
+  acores: "1699",
+  evora: "1238",
+  beja: "1238",
+  portalegre: "1238",
+  alentejo: "1238",
+  coimbra: "1560",
+  aveiro: "1559",
+  braga: "1558",
+  "viana-do-castelo": "1558",
+  "vila-real": "1459",
+  braganca: "1459",
+  viseu: "1459",
+};
+
 export const Route = createFileRoute("/")({
   // Server read of the first 24 cards and the total, so they are in the first render and never
   // depend on the visitor's network reaching the database host. Never throws.
@@ -63,7 +84,6 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
-
 const CONTEXT_CHIPS: ReadonlyArray<{
   id: ContextChip;
   icon: typeof Clock3;
@@ -136,6 +156,9 @@ function HomePage() {
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   const mapFrame = getMapFrameForDistrict(filters.district);
+  const gygHomeLocationId =
+    filters.district !== "all" ? (GYG_DISTRICT_LOCATIONS[filters.district] ?? "200") : "200";
+  const gygLocaleCode = pt ? "pt-PT" : "en-US";
   const hasActiveFilters =
     filters.query.trim() !== "" ||
     filters.district !== "all" ||
@@ -195,7 +218,6 @@ function HomePage() {
 
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
@@ -372,7 +394,6 @@ function HomePage() {
           </div>
         </div>
       </section>
-
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
           <div>
@@ -423,6 +444,31 @@ function HomePage() {
           </div>
         </div>
 
+        {filters.intent === "partners" ? (
+          <section className="mb-8 rounded-2xl border border-primary/25 bg-card p-5 shadow-sm sm:p-6">
+            <div className="mb-4 space-y-1">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-primary uppercase">
+                <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                {pt ? "Experiências & Tours Oficiais (GetYourGuide)" : "Official Tours & Experiences (GetYourGuide)"}
+              </p>
+              <h3 className="font-display text-xl font-bold text-foreground">
+                {pt
+                  ? "Atividades mais procuradas com reserva imediata"
+                  : "Top-rated activities with instant booking"}
+              </h3>
+            </div>
+            <div
+              key={`${gygHomeLocationId}-${gygLocaleCode}`}
+              data-gyg-href={"https://widget.getyourguide" + ".com/default/city.frame"}
+              data-gyg-location-id={gygHomeLocationId}
+              data-gyg-locale-code={gygLocaleCode}
+              data-gyg-widget="city"
+              data-gyg-partner-id="KQ9YODF"
+              data-gyg-cmp="portugal365_operators"
+            />
+          </section>
+        ) : null}
+
         {feed.failed && visiblePlaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
@@ -439,23 +485,25 @@ function HomePage() {
             ))}
           </div>
         ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
-            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
-            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              {pt
-                ? "Experimenta outra palavra, outro concelho ou outra categoria."
-                : "Try another word, municipality or category."}
-            </p>
-            <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
-              {t(UI_COPY.clearFilters)}
-            </Button>
-            {sparse || filters.context === "kids" ? (
-              <div className="mt-5">
-                <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
-              </div>
-            ) : null}
-          </div>
+          filters.intent === "partners" ? null : (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+              <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+              <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
+              <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+                {pt
+                  ? "Experimenta outra palavra, outro concelho ou outra categoria."
+                  : "Try another word, municipality or category."}
+              </p>
+              <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
+                {t(UI_COPY.clearFilters)}
+              </Button>
+              {sparse || filters.context === "kids" ? (
+                <div className="mt-5">
+                  <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
+                </div>
+              ) : null}
+            </div>
+          )
         ) : viewMode === "list" ? (
           <div className="space-y-8">
             {visiblePlaces.length > 0 ? (
@@ -536,36 +584,3 @@ function HomePage() {
             ) : null}
           </div>
         ) : (
-          <div className="space-y-3">
-            {mapPlaces.length === 0 && !feed.mapPending ? (
-              <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
-                {pt
-                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
-                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
-              </p>
-            ) : null}
-            {feed.mapPending ? (
-              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
-            ) : (
-              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
-                </Suspense>
-              </ClientOnly>
-            )}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
-
-function MapPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
-      {label}
-    </div>
-  );
-}
