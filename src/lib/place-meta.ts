@@ -124,7 +124,6 @@ export function matchesContext(place: Place, chip: ContextChip, now: Date): bool
   if (chip === "shade") return isShadeAndWaterPick(place);
   return getPlaceOpenStatus(place, now)?.open === true;
 }
-
 /** Every word of the query must appear in the place's name, description, area or categories. */
 export function matchesQuery(place: Place, query: string): boolean {
   const words = plain(query).split(/\s+/).filter(Boolean);
@@ -239,3 +238,68 @@ export function getNearbyPartners(
     seed,
   );
   const sameMunicipality = partners.filter((item) => item.municipality === place.municipality);
+  const origin = { lat: place.lat, lng: place.lng };
+  const rest = sortByProximity(
+    partners.filter((item) => item.municipality !== place.municipality && distanceKm(origin, item) <= 60),
+    origin,
+  );
+  return [...sameMunicipality, ...rest].slice(0, limit);
+}
+
+/** Site path of a place's own page. */
+export function getPlacePath(place: Pick<Place, "id">): string {
+  if (place.id.startsWith("empresa:")) return `/empresas/${encodeURIComponent(place.id.replace("empresa:", ""))}`;
+  const slug = getLocalSlug(place.id);
+  return slug ? `/local/${encodeURIComponent(slug)}` : `/locais/${encodeURIComponent(place.id)}`;
+}
+
+const LOCAL_PREFIXES = ["recurso:", "monumento:", "miradouro:"];
+
+/** Slug of the `/local/<slug>` page of an inventory place (resource, monument or viewpoint); null for the others. */
+export function getLocalSlug(placeId: string): string | null {
+  const prefix = LOCAL_PREFIXES.find((value) => placeId.startsWith(value));
+  return prefix && placeId.length > prefix.length ? placeId.slice(prefix.length) : null;
+}
+
+/** What "É o proprietário? Ative a sua ficha" carries to Para Empresas. */
+export function getOwnerClaimSearch(place: Pick<Place, "name" | "municipality">): {
+  negocio: string;
+  concelho: string;
+  plano: "comercio_local";
+  periodo: "anual";
+} {
+  return { negocio: place.name.pt, concelho: place.municipality, plano: "comercio_local", periodo: "anual" };
+}
+
+export const NEARBY_RADIUS_KM = 25;
+/** A municipality with fewer results than this also shows what is around it. */
+export const SPARSE_RESULTS = 4;
+
+export interface NearbyPlace {
+  place: Place;
+  km: number;
+}
+
+/** Real places around a point, nearest first, leaving out the ones already listed. */
+export function getPlacesWithinRadius(
+  candidates: readonly Place[],
+  origin: Coordinates,
+  excludeIds: ReadonlySet<string>,
+  radiusKm = NEARBY_RADIUS_KM,
+  limit = 12,
+): NearbyPlace[] {
+  return candidates
+    .filter((place) => !excludeIds.has(place.id))
+    .map((place) => ({ place, km: distanceKm(origin, place) }))
+    .filter((item) => item.km <= radiusKm)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, limit);
+}
+
+/** Entry cost per person: 0 when free, null when no price is published. */
+export function getPlaceCost(place: Place): number | null {
+  if (isFreeAccess(place)) return 0;
+  if (place.inventory) return place.inventory.preco_entrada;
+  const price = place.priceFrom ?? 0;
+  return price > 0 ? price : null;
+}
