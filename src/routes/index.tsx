@@ -65,8 +65,6 @@ const GYG_DISTRICT_LOCATIONS: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/")({
-  // Server read of the first 24 cards and the total, so they are in the first render and never
-  // depend on the visitor's network reaching the database host. Never throws.
   loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
   head: () => ({
     meta: [
@@ -135,7 +133,6 @@ function HomePage() {
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
   const initial = Route.useLoaderData();
-  // Fair rotation seed: one random order per visit, chosen with the first page.
   const [seed, setSeed] = useState(initial.seed);
 
   useEffect(() => {
@@ -143,7 +140,6 @@ function HomePage() {
   }, [seed]);
 
   const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
-  // Cards whose own photo fails to load are hidden, and leave the counter.
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
   const hidePhotoless = useCallback((id: string) => {
     setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
@@ -584,3 +580,36 @@ function HomePage() {
             ) : null}
           </div>
         ) : (
+          <div className="space-y-3">
+            {mapPlaces.length === 0 && !feed.mapPending ? (
+              <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
+                {pt
+                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
+                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
+              </p>
+            ) : null}
+            {feed.mapPending ? (
+              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
+            ) : (
+              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
+                </Suspense>
+              </ClientOnly>
+            )}
+          </div>
+        )}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
+
+function MapPlaceholder({ label }: { label: string }) {
+  return (
+    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+      {label}
+    </div>
+  );
+}
