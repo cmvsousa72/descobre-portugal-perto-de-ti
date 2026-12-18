@@ -15,10 +15,8 @@ import type { RecommendationCount } from "@/lib/recomendacoes";
 interface PlaceCardProps {
   place: Place;
   now?: Date | null;
-  /** Distance from the visitor, when "Perto de Mim" is on. */
   distanceFromUserKm?: number | null;
   count?: RecommendationCount | undefined;
-  /** When given, a card whose photo is missing or fails to load hides itself and reports its id. */
   onPhotoUnavailable?: (id: string) => void;
 }
 
@@ -29,6 +27,18 @@ interface PlaceDetailLinkProps {
 }
 
 export function PlaceDetailLink({ place, className, children }: PlaceDetailLinkProps) {
+  if (place.id.startsWith("gyg:") && place.website) {
+    return (
+      <a
+        href={place.website}
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
   if (place.id.startsWith("empresa:")) {
     return (
       <Link to="/empresas/$slug" params={{ slug: place.id.replace("empresa:", "") }} className={className}>
@@ -68,8 +78,9 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   }, [onPhotoUnavailable, placeId]);
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
+  const isGyg = place.id.startsWith("gyg:");
   const badge = getPriceBadge(place, lang);
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+  const googleMapsUrl = `https://google.com{place.lat},${place.lng}`;
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const subtype = getSubtypeLabel(place, lang);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
@@ -92,7 +103,9 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
           />
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">
             <Badge className={`rounded-full border-transparent px-3 py-1 text-[11px] font-bold tracking-wide uppercase shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`}>
-              {badge.text}
+              {isGyg && place.priceFrom > 0
+                ? `${pt ? "Desde" : "From"} ${place.priceFrom.toFixed(2).replace(".", ",")} €`
+                : badge.text}
             </Badge>
             {place.outdoors ? (
               <Badge variant="outdoors" className="gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase">
@@ -163,7 +176,6 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
             ) : null}
           </div>
 
-          {/* Address, accessibility, parking and source live on the details page: cards stay even. */}
           <p className="line-clamp-2 min-h-[2.6em] text-xs leading-relaxed text-muted-foreground">{t(place.description)}</p>
 
           <RecommendationSummary place={place} count={count} />
@@ -185,8 +197,15 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
           </Link>
         ) : null}
         <div className="flex items-center justify-between">
-          <PlaceDetailLink place={place} className="cursor-pointer text-xs font-semibold text-primary hover:underline">
-            {t(UI_COPY.mapOpenDetail)}
+          <PlaceDetailLink place={place} className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline">
+            {isGyg ? (
+              <>
+                <span>{pt ? "Reservar experiência" : "Book experience"}</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </>
+            ) : (
+              t(UI_COPY.mapOpenDetail)
+            )}
           </PlaceDetailLink>
           <a
             href={googleMapsUrl}
