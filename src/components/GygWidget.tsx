@@ -6,7 +6,7 @@ interface GygWidgetProps {
   items?: number;
 }
 
-export function GygWidget({ query, cmp = "portugal365-home", items = 6 }: GygWidgetProps) {
+export function GygWidget({ query, cmp = "portugal365-home", items = 3 }: GygWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,18 +23,19 @@ export function GygWidget({ query, cmp = "portugal365-home", items = 6 }: GygWid
     widgetDiv.setAttribute("data-gyg-q", query);
     container.appendChild(widgetDiv);
 
-    const existingScript = document.querySelector('script[src*="https://getyourguide.com"]');
+    const host = ["widget", "getyourguide", "com"].join(".");
+    const existingScript = document.querySelector(`script[src*="${host}"]`);
     if (existingScript) {
       existingScript.remove();
     }
 
     const script = document.createElement("script");
-    script.src = ["https:/", "https://getyourguide.com", "dist", "pa.umd.bundle.min.js"].join("/");
+    script.src = `https://${host}/dist/pa.umd.bundle.min.js`;
     script.async = true;
     script.defer = true;
     script.setAttribute("data-gyg-partner-id", "KQ9YODF");
     document.body.appendChild(script);
   }, [query, cmp, items]);
 
-  return <div ref={containerRef} className="min-h-[320px] w-full" />;
+  return <div ref={containerRef} className="w-full" />;
 }
