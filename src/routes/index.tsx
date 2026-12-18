@@ -14,6 +14,7 @@ import {
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import heroPortugal from "@/assets/hero-portugal.jpg";
+import { GygWidget } from "@/components/GygWidget";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -102,6 +103,7 @@ const INTENTS: ReadonlyArray<{
     idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
   },
 ];
+
 function HomePage() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
@@ -144,11 +146,27 @@ function HomePage() {
       ? t(NATIONAL_DISTRICTS.find((d) => d.id === filters.district)?.label ?? { pt: "Portugal", en: "Portugal" })
       : "Portugal";
 
+  const activeZoneLabel = filters.municipality !== "all" ? filters.municipality : selectedDistrictLabel;
+  const gygSearchQuery =
+    filters.query.trim() ||
+    (filters.municipality !== "all"
+      ? filters.municipality
+      : filters.district !== "all"
+        ? selectedDistrictLabel
+        : "Portugal");
+
+  const showGygTop =
+    filters.intent !== "free" &&
+    (filters.intent === "partners" ||
+      filters.district !== "all" ||
+      filters.municipality !== "all" ||
+      filters.query.trim() !== "");
+
   const resultsLabel =
     filters.intent === "partners"
       ? pt
-        ? `Experiências & Operadores em ${selectedDistrictLabel}`
-        : `Experiences & Operators in ${selectedDistrictLabel}`
+        ? `Experiências & Operadores em ${activeZoneLabel}`
+        : `Experiences & Operators in ${activeZoneLabel}`
       : feed.pending
         ? pt
           ? "A carregar descobertas…"
@@ -156,7 +174,6 @@ function HomePage() {
         : shownTotal === 1
           ? `1 ${t(UI_COPY.resultsSingular)}`
           : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
-
   const handleNearMe = () => {
     if (userCoords) {
       setUserCoords(null);
@@ -200,6 +217,7 @@ function HomePage() {
 
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
@@ -328,6 +346,7 @@ function HomePage() {
           </div>
         </div>
       </section>
+
       <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -375,8 +394,28 @@ function HomePage() {
           </div>
         </div>
       </section>
-
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        {showGygTop ? (
+          <section
+            aria-labelledby="gyg-top-heading"
+            className="mb-8 rounded-2xl border border-primary/25 bg-accent/40 p-4 sm:p-6"
+          >
+            <div className="mb-4">
+              <h2 id="gyg-top-heading" className="font-display text-xl font-bold text-foreground sm:text-2xl">
+                {pt
+                  ? `Experiências & Atividades em ${activeZoneLabel}`
+                  : `Experiences & Activities in ${activeZoneLabel}`}
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                {pt
+                  ? "Passeios guiados, cruzeiros e entradas com reserva imediata."
+                  : "Guided tours, cruises and tickets with instant booking."}
+              </p>
+            </div>
+            <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} />
+          </section>
+        ) : null}
+
         <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
