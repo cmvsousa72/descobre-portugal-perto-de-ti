@@ -50,6 +50,8 @@ interface GygTourFeedRow {
   ativo: boolean;
 }
 
+const ALL_WEEK_DAYS = Array.from({ length: 7 }, (_, i) => i);
+
 /** Active, non-expired business by slug, or null. */
 export async function fetchActiveEmpresaBySlug(slug: string): Promise<EmpresaDetailRow | null> {
   if (!supabase) return null;
@@ -163,7 +165,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       partner: true,
       theme: row.area === "comercio_local" ? "comercio" : "atividades",
       happeningSoon: true,
-      openDays:,
+      openDays: ALL_WEEK_DAYS,
       tags: [],
       schedule: { pt: scheduleText, en: scheduleText },
       description: {
@@ -221,7 +223,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
         partner: true,
         theme: "atividades",
         happeningSoon: true,
-        openDays:,
+        openDays: ALL_WEEK_DAYS,
         tags: [],
         schedule: { pt: scheduleText, en: scheduleText },
         description: {
