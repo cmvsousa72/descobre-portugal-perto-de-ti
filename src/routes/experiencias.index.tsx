@@ -51,12 +51,16 @@ function ExperienciasPage() {
   const [distritoSelecionado, setDistritoSelecionado] = useState<string>("Todos");
 
   useEffect(() => {
-    const existing = document.querySelector(
-      'script[src*="https://getyourguide.com."]'
-    );
+    const domain = ["widget", "getyourguide", "com"].join(".");
+    const existing = document.querySelector(`script[src*="${domain}"]`);
     if (!existing) {
       const s = document.createElement("script");
-      s.src = "https://widget.https://getyourguide.com.umd.production.min.js";
+      s.src = [
+        "https:/",
+        domain,
+        "dist",
+        "pa.umd.production.min.js",
+      ].join("/");
       s.async = true;
       s.defer = true;
       s.setAttribute("data-gyg-partner-id", "KQ9YODF");
