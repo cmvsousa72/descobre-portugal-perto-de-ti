@@ -19,6 +19,8 @@ export type GygTour = {
   affiliate_url: string;
 };
 
+const GYG_FEATURED_IDS = ["397373", "304398", "398746"].join(",");
+
 export const Route = createFileRoute("/experiencias/")({
   loader: async () => {
     if (!supabase) return { tours: [] as GygTour[] };
@@ -101,92 +103,102 @@ function ExperienciasPage() {
           </p>
         </div>
 
-        {distritos.length > 1 && (
-          <div className="flex flex-wrap gap-2 mb-6">
-            {distritos.map((distrito) => (
-              <button
-                key={distrito}
-                onClick={() => setDistritoSelecionado(distrito)}
-                className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
-                  distritoSelecionado === distrito
-                    ? "bg-emerald-900 text-white"
-                    : "bg-white text-stone-700 border border-stone-200 hover:border-emerald-700"
-                }`}
-              >
-                {distrito}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* Grelha Oficial GetYourGuide alimentada por IDs (fotos, preços e disponibilidade automáticos) */}
+        <section className="mb-10 bg-white rounded-2xl border border-stone-200 p-4 sm:p-6 shadow-sm">
+          <div
+            data-gyg-widget="activities"
+            data-gyg-partner-id="KQ9YODF"
+            data-gyg-locale-code="pt-PT"
+            data-gyg-currency="EUR"
+            data-gyg-number-of-items="6"
+            data-gyg-tour-ids={GYG_FEATURED_IDS}
+          />
+        </section>
 
-        {toursFiltrados.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {toursFiltrados.map((tour) => (
-              <article
-                key={tour.id}
-                className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
-              >
-                <div className="aspect-[16/10] w-full bg-stone-100 overflow-hidden">
-                  <img
-                    src={tour.foto_url}
-                    alt={tour.titulo}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+        {tours.length > 0 && (
+          <>
+            {distritos.length > 1 && (
+              <div className="flex flex-wrap gap-2 mb-6">
+                {distritos.map((distrito) => (
+                  <button
+                    key={distrito}
+                    onClick={() => setDistritoSelecionado(distrito)}
+                    className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
+                      distritoSelecionado === distrito
+                        ? "bg-emerald-900 text-white"
+                        : "bg-white text-stone-700 border border-stone-200 hover:border-emerald-700"
+                    }`}
+                  >
+                    {distrito}
+                  </button>
+                ))}
+              </div>
+            )}
 
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between text-xs text-stone-500 mb-1.5">
-                      <span>
-                        {[tour.distrito, tour.concelho].filter(Boolean).join(" • ") || "Portugal"}
-                      </span>
-                      {tour.duracao && <span>⏱ {tour.duracao}</span>}
-                    </div>
-
-                    <h3 className="font-serif text-lg font-bold text-stone-900 line-clamp-2">
-                      {tour.titulo}
-                    </h3>
-
-                    {tour.avaliacao && (
-                      <p className="mt-2 text-xs font-medium text-amber-700">
-                        ★ {Number(tour.avaliacao).toFixed(1)}
-                        {tour.total_reviews ? ` (${tour.total_reviews} avaliações)` : ""}
-                      </p>
-                    )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {toursFiltrados.map((tour) => (
+                <article
+                  key={tour.id}
+                  className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
+                >
+                  <div className="aspect-[16/10] w-full bg-stone-100 overflow-hidden">
+                    <img
+                      src={tour.foto_url}
+                      alt={tour.titulo}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between">
+                  <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
-                      {tour.preco_desde != null && (
-                        <>
-                          <span className="block text-[11px] uppercase text-stone-400">
-                            Desde
-                          </span>
-                          <span className="text-lg font-bold text-stone-900">
-                            {Number(tour.preco_desde).toFixed(2)} €
-                          </span>
-                        </>
+                      <div className="flex items-center justify-between text-xs text-stone-500 mb-1.5">
+                        <span>
+                          {[tour.distrito, tour.concelho].filter(Boolean).join(" • ") || "Portugal"}
+                        </span>
+                        {tour.duracao && <span>⏱ {tour.duracao}</span>}
+                      </div>
+
+                      <h3 className="font-serif text-lg font-bold text-stone-900 line-clamp-2">
+                        {tour.titulo}
+                      </h3>
+
+                      {tour.avaliacao && (
+                        <p className="mt-2 text-xs font-medium text-amber-700">
+                          ★ {Number(tour.avaliacao).toFixed(1)}
+                          {tour.total_reviews ? ` (${tour.total_reviews} avaliações)` : ""}
+                        </p>
                       )}
                     </div>
 
-                    <a
-                      href={tour.affiliate_url}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      className="px-4 py-2 rounded-xl bg-emerald-900 text-white text-sm font-semibold hover:bg-emerald-800 transition"
-                    >
-                      Reservar →
-                    </a>
+                    <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between">
+                      <div>
+                        {tour.preco_desde != null && (
+                          <>
+                            <span className="block text-[11px] uppercase text-stone-400">
+                              Desde
+                            </span>
+                            <span className="text-lg font-bold text-stone-900">
+                              {Number(tour.preco_desde).toFixed(2)} €
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      <a
+                        href={tour.affiliate_url}
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        className="px-4 py-2 rounded-xl bg-emerald-900 text-white text-sm font-semibold hover:bg-emerald-800 transition"
+                      >
+                        Reservar →
+                      </a>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-stone-600">
-            Em breve teremos novas experiências selecionadas para este distrito.
-          </div>
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>
