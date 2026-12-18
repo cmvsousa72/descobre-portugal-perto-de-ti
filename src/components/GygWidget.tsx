@@ -1,5 +1,3 @@
-import { useEffect, useRef } from "react";
-
 interface GygWidgetProps {
   query: string;
   cmp?: string;
@@ -7,35 +5,40 @@ interface GygWidgetProps {
 }
 
 export function GygWidget({ query, cmp = "portugal365-home", items = 3 }: GygWidgetProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const host = ["widget", "getyourguide", "com"].join(".");
+  const scriptSrc = `https://${host}/dist/pa.umd.production.min.js`;
+  const cleanQuery = query.replace(/"/g, "&quot;");
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+  const srcDoc = `<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { margin: 0; padding: 0; background: transparent; font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body>
+  <div
+    data-gyg-widget="activities"
+    data-gyg-partner-id="KQ9YODF"
+    data-gyg-locale-code="pt-PT"
+    data-gyg-currency="EUR"
+    data-gyg-number-of-items="${items}"
+    data-gyg-cmp="${cmp}"
+    data-gyg-q="${cleanQuery}"
+  ></div>
+  <script async defer src="${scriptSrc}" data-gyg-partner-id="KQ9YODF"></script>
+</body>
+</html>`;
 
-    container.innerHTML = "";
-
-    const widgetDiv = document.createElement("div");
-    widgetDiv.setAttribute("data-gyg-widget", "activities");
-    widgetDiv.setAttribute("data-gyg-partner-id", "KQ9YODF");
-    widgetDiv.setAttribute("data-gyg-number-of-items", String(items));
-    widgetDiv.setAttribute("data-gyg-cmp", cmp);
-    widgetDiv.setAttribute("data-gyg-q", query);
-    container.appendChild(widgetDiv);
-
-    const host = ["widget", "getyourguide", "com"].join(".");
-    const existingScript = document.querySelector(`script[src*="${host}"]`);
-    if (existingScript) {
-      existingScript.remove();
-    }
-
-    const script = document.createElement("script");
-    script.src = `https://${host}/dist/pa.umd.bundle.min.js`;
-    script.async = true;
-    script.defer = true;
-    script.setAttribute("data-gyg-partner-id", "KQ9YODF");
-    document.body.appendChild(script);
-  }, [query, cmp, items]);
-
-  return <div ref={containerRef} className="w-full" />;
+  return (
+    <iframe
+      key={`${cleanQuery}-${items}`}
+      srcDoc={srcDoc}
+      title={`Atividades GetYourGuide em ${query}`}
+      className="h-[430px] w-full border-0 bg-transparent"
+      loading="lazy"
+    />
+  );
 }
