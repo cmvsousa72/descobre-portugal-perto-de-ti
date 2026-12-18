@@ -36,6 +36,20 @@ export interface EmpresaDetailRow extends EmpresaPublicRow {
   galeria: string[] | null;
 }
 
+interface GygTourFeedRow {
+  id: string;
+  titulo: string;
+  slug: string;
+  descricao: string | null;
+  distrito: string | null;
+  concelho: string | null;
+  preco_desde: number | null;
+  duracao: string | null;
+  foto_url: string;
+  affiliate_url: string;
+  ativo: boolean;
+}
+
 /** Active, non-expired business by slug, or null. */
 export async function fetchActiveEmpresaBySlug(slug: string): Promise<EmpresaDetailRow | null> {
   if (!supabase) return null;
@@ -73,39 +87,60 @@ const VALID_CATEGORIES: readonly CategoryId[] = [
   "gastronomy",
 ];
 
+function resolveDistrictId(raw: string | null | undefined, municipality: string): PlaceDistrictId {
+  const normalized = (raw || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+  const matched = NATIONAL_DISTRICTS.find(
+    (d) =>
+      d.id === normalized ||
+      d.label.pt
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase() === normalized,
+  );
+
+  const savedDistrict: PlaceDistrictId = matched
+    ? matched.id
+    : VALID_DISTRICTS.includes(normalized as PlaceDistrictId)
+      ? (normalized as PlaceDistrictId)
+      : "algarve";
+
+  const island = getNationalDistrictForMunicipality(municipality);
+  return island === "madeira" || island === "acores" ? island : savedDistrict;
+}
+
 export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
   if (!supabase) return [];
 
-  const { data, error } = await supabase
-    .from("empresas")
-    .select("*")
-    .eq("estado", "ativo");
-
-  if (error || !data) return [];
+  const [empresasRes, gygRes] = await Promise.all([
+    supabase.from("empresas").select("*").eq("estado", "ativo"),
+    supabase.from("gyg_tours").select("*").eq("ativo", true),
+  ]);
 
   const now = new Date();
 
-  const validRows = (data as EmpresaPublicRow[])
+  const validEmpresas = ((empresasRes.data ?? []) as EmpresaPublicRow[])
     .filter((row) => {
       if (!row.data_expiracao) return true;
       return new Date(row.data_expiracao) > now;
     })
     .sort((a, b) => getEmpresaPlanPriority(a.plano) - getEmpresaPlanPriority(b.plano));
 
-  return validRows.map((row): Place => {
-    const savedDistrict: PlaceDistrictId = VALID_DISTRICTS.includes(row.distrito as PlaceDistrictId)
-      ? (row.distrito as PlaceDistrictId)
-      : "algarve";
-    const municipality = canonicalMunicipality(savedDistrict, row.concelho || "");
-    // An island listing saved under an old mainland region still shows in its archipelago.
-    const island = getNationalDistrictForMunicipality(municipality);
-    const district: PlaceDistrictId = island === "madeira" || island === "acores" ? island : savedDistrict;
+  const empresaPlaces: Place[] = validEmpresas.map((row): Place => {
+    const municipality = canonicalMunicipality(
+      resolveDistrictId(row.distrito, row.concelho || ""),
+      row.concelho || "",
+    );
+    const district = resolveDistrictId(row.distrito, municipality);
 
     const category: CategoryId = VALID_CATEGORIES.includes(row.categoria as CategoryId)
       ? (row.categoria as CategoryId)
       : "tours";
 
-    // Without its own coordinates a business sits at its town centre, never in another region.
     const fallbackCoords =
       getMunicipalityCoords(municipality) ??
       DISTRICT_COORDS[district as DistrictId] ??
@@ -128,7 +163,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       partner: true,
       theme: row.area === "comercio_local" ? "comercio" : "atividades",
       happeningSoon: true,
-      openDays: [0, 1, 2, 3, 4, 5, 6],
+      openDays:,
       tags: [],
       schedule: { pt: scheduleText, en: scheduleText },
       description: {
@@ -155,5 +190,63 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       ...(isProOrHigher && row.website ? { website: row.website } : {}),
     };
   });
-}
 
+  const gygPlaces: Place[] = ((gygRes.data ?? []) as GygTourFeedRow[])
+    .filter((row) => Boolean(row.foto_url) && Boolean(row.affiliate_url))
+    .map((row): Place => {
+      const municipality = canonicalMunicipality(
+        resolveDistrictId(row.distrito, row.concelho || ""),
+        row.concelho || "",
+      );
+      const district = resolveDistrictId(row.distrito, municipality);
+      const fallbackCoords =
+        getMunicipalityCoords(municipality) ??
+        DISTRICT_COORDS[district as DistrictId] ??
+        DISTRICT_COORDS.lisboa;
+
+      const scheduleText = row.duracao
+        ? `${row.duracao} • Reserva imediata`
+        : "Reserva imediata • Parceiro GetYourGuide";
+
+      return {
+        id: `gyg:${row.slug}`,
+        name: { pt: row.titulo, en: row.titulo },
+        district,
+        municipality: municipality || "Portugal",
+        type: "paid",
+        outdoors: true,
+        category: "tours",
+        priceFrom: row.preco_desde ? Number(row.preco_desde) : 0,
+        featured: false,
+        partner: true,
+        theme: "atividades",
+        happeningSoon: true,
+        openDays:,
+        tags: [],
+        schedule: { pt: scheduleText, en: scheduleText },
+        description: {
+          pt: row.descricao || `${row.titulo} — reserva online com confirmação imediata.`,
+          en: row.descricao || `${row.titulo} — book online with instant confirmation.`,
+        },
+        address: {
+          pt: municipality || "Portugal",
+          en: municipality || "Portugal",
+        },
+        distanceKm: 1.0,
+        duration: { pt: row.duracao || "Variável", en: row.duracao || "Flexible" },
+        difficulty: "easy",
+        bestTime: { pt: "Todo o ano", en: "Year-round" },
+        freeParkingTip: { pt: "Confirmar ponto de encontro", en: "Check meeting point" },
+        petFriendly: false,
+        familyFriendly: true,
+        whatToBring: { pt: [], en: [] },
+        tips: { pt: [], en: [] },
+        lat: fallbackCoords.lat,
+        lng: fallbackCoords.lng,
+        image: row.foto_url,
+        website: row.affiliate_url,
+      };
+    });
+
+  return [...empresaPlaces, ...gygPlaces];
+}
