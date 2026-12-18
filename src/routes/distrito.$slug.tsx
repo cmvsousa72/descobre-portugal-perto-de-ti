@@ -1,119 +1,608 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { AreaError, AreaNotFound, AreaPlaceList, AreaShell, AreaStats } from "@/components/AreaPage";
-import { buildDistritoSeo, fetchDistritoPage, inArea } from "@/lib/areas";
-import { getDistritoPage } from "@/lib/areas.functions";
-import { useLanguage } from "@/lib/i18n";
-import { SITE_URL } from "@/lib/plan-generator";
+import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  CloudRain,
+  Clock3,
+  FerrisWheel,
+  LayoutGrid,
+  LocateFixed,
+  Map as MapIcon,
+  RotateCcw,
+  Search,
+  SearchX,
+  Umbrella,
+} from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import heroPortugal from "@/assets/hero-portugal.jpg";
+import { PlaceCard } from "@/components/PlaceCard";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SuggestPlaceDialog } from "@/components/SuggestPlaceDialog";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { THEMES, type Place, type ThemeId } from "@/data/places";
+import { getMapFrameForDistrict, NATIONAL_DISTRICTS } from "@/data/distritos";
+import type { NationalDistrictId } from "@/data/place-types";
+import { useHomeFeed } from "@/hooks/use-home-feed";
+import { EMPTY_HOME_START, getHomeStart, type HomeStart } from "@/lib/home-feed.functions";
+import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type ContextChip, type Coordinates } from "@/lib/place-meta";
+import {
+  DEFAULT_FILTERS,
+  getMunicipalitiesForDistrict,
+  type IntentFilter,
+  type PlaceFilterState,
+} from "@/lib/places-filter";
+import { useNow } from "@/lib/visitor";
 
-const ORIGIN = SITE_URL.replace(/\/$/, "");
+const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
-export const Route = createFileRoute("/distrito/$slug")({
-  loader: async ({ params }) => {
-    // Server read first; direct read when the server call fails.
-    const data = await getDistritoPage({ data: { slug: params.slug } }).catch(() => fetchDistritoPage(params.slug));
-    if (!data) throw notFound();
-    return data;
-  },
-  head: ({ params, loaderData }) => {
-    if (!loaderData) {
-      return { meta: [{ title: "Distrito não encontrado | Portugal365" }, { name: "robots", content: "noindex" }] };
-    }
-    const seo = buildDistritoSeo(loaderData.area);
-    const url = `${ORIGIN}/distrito/${params.slug}`;
-    return {
-      meta: [
-        { title: seo.title },
-        { name: "description", content: seo.description },
-        { property: "og:title", content: seo.title },
-        { property: "og:description", content: seo.description },
-        { property: "og:type", content: "website" },
-        { property: "og:url", content: url },
-        { name: "twitter:card", content: "summary" },
-      ],
-      links: [{ rel: "canonical", href: url }],
-      scripts: [
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Portugal365", item: `${ORIGIN}/` },
-              { "@type": "ListItem", position: 2, name: loaderData.area.name, item: url },
-            ],
-          }),
-        },
-      ],
-    };
-  },
-  errorComponent: AreaError,
-  notFoundComponent: AreaNotFound,
-  component: DistritoPage,
+export const Route = createFileRoute("/")({
+  loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
+  head: () => ({
+    meta: [
+      { title: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais" },
+      {
+        name: "description",
+        content:
+          "Guia bilingue para descobrir cultura, natureza, feiras e mercados gratuitos, operadores turísticos e comércio local sem comissões em Portugal Continental, Madeira e Açores.",
+      },
+      { property: "og:title", content: "Portugal365 — Inventário Turístico de Portugal" },
+      { property: "og:description", content: "Descobre locais, museus, passadiços, jardins, mercados e comércio local nos 18 distritos de Portugal Continental, na Madeira e nos Açores." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: HomePage,
 });
 
-function DistritoPage() {
-  const { area, concelhos, page } = Route.useLoaderData();
-  const { lang } = useLanguage();
+const CONTEXT_CHIPS: ReadonlyArray<{
+  id: ContextChip;
+  icon: typeof Clock3;
+  label: { pt: string; en: string };
+}> = [
+  { id: "now", icon: Clock3, label: { pt: "Atividades Agora", en: "Open Right Now" } },
+  { id: "rain", icon: CloudRain, label: { pt: "Programa para Chuva", en: "Rainy Day Plans" } },
+  { id: "shade", icon: Umbrella, label: { pt: "Sombra & Água", en: "Shade & Water" } },
+  { id: "kids", icon: FerrisWheel, label: { pt: "Parques & Crianças", en: "Parks & Kids" } },
+];
+
+const INTENTS: ReadonlyArray<{
+  id: IntentFilter;
+  title: { pt: string; en: string };
+  subtitle: { pt: string; en: string };
+  active: string;
+  idle: string;
+}> = [
+  {
+    id: "all",
+    title: { pt: "Todos", en: "All" },
+    subtitle: { pt: "Todas as descobertas", en: "Every discovery" },
+    active: "border-foreground bg-foreground text-background",
+    idle: "border-border bg-card text-foreground hover:border-foreground/40",
+  },
+  {
+    id: "free",
+    title: { pt: "Grátis", en: "Free" },
+    subtitle: { pt: "Acesso livre e tesouros públicos", en: "Free access and public treasures" },
+    active: "border-free bg-free text-free-foreground",
+    idle: "border-free/40 bg-free-soft text-free hover:bg-free/15",
+  },
+  {
+    id: "partners",
+    title: { pt: "Operadores & Parceiros", en: "Operators & Partners" },
+    subtitle: { pt: "Tours e experiências", en: "Tours and experiences" },
+    active: "border-primary bg-primary text-primary-foreground",
+    idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
+  },
+];
+
+function HomePage() {
+  const { lang, t } = useLanguage();
   const pt = lang === "pt";
-  const island = area.slug === "madeira" || area.slug === "acores";
+  const navigate = useNavigate();
+  const now = useNow();
+  const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
+  const initial = Route.useLoaderData();
+  const [seed, setSeed] = useState(initial.seed);
+
+  useEffect(() => {
+    if (seed === 0) setSeed(Math.floor(Math.random() * 1_000_000) + 1);
+  }, [seed]);
+
+  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
+  const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
+  const hidePhotoless = useCallback((id: string) => {
+    setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
+  }, []);
+  const visiblePlaces = feed.places.filter((place) => !brokenPhotos.has(place.id));
+  const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
+  const { sparse } = feed;
+  const nearby = feed.nearby.filter((item) => !brokenPhotos.has(item.place.id));
+  const mapPlaces = [...feed.mapPlaces, ...nearby.map((item) => item.place)];
+
+  const municipalities = getMunicipalitiesForDistrict(filters.district);
+  const mapFrame = getMapFrameForDistrict(filters.district);
+  const hasActiveFilters =
+    filters.query.trim() !== "" ||
+    filters.district !== "all" ||
+    filters.municipality !== "all" ||
+    filters.intent !== "all" ||
+    filters.theme !== "all" ||
+    filters.context !== null;
+
+  const selectedDistrictLabel =
+    filters.district !== "all"
+      ? t(NATIONAL_DISTRICTS.find((d) => d.id === filters.district)?.label ?? { pt: "Portugal", en: "Portugal" })
+      : "Portugal";
+
+  const activeZoneLabel = filters.municipality !== "all" ? filters.municipality : selectedDistrictLabel;
+  const gygSearchQuery =
+    filters.query.trim() ||
+    (filters.municipality !== "all"
+      ? filters.municipality
+      : filters.district !== "all"
+        ? selectedDistrictLabel
+        : "Portugal");
+
+  const resultsLabel =
+    filters.intent === "partners"
+      ? pt
+        ? `Experiências & Operadores em ${selectedDistrictLabel}`
+        : `Experiences & Operators in ${selectedDistrictLabel}`
+      : feed.pending
+        ? pt
+          ? "A carregar descobertas…"
+          : "Loading discoveries…"
+        : shownTotal === 1
+          ? `1 ${t(UI_COPY.resultsSingular)}`
+          : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
+  const handleNearMe = () => {
+    if (userCoords) {
+      setUserCoords(null);
+      return;
+    }
+    if (!("geolocation" in navigator)) {
+      toast.error(pt ? "O teu navegador não permite obter a localização." : "Your browser cannot share its location.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false);
+        setUserCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
+      },
+      () => {
+        setLocating(false);
+        toast.error(
+          pt
+            ? "Não foi possível obter a tua localização. Verifica a permissão no navegador."
+            : "Could not get your location. Check the browser permission.",
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
+  };
+
+  const handleSelectPlace = (place: Place) => {
+    if (place.id.startsWith("empresa:")) {
+      const slug = place.id.replace("empresa:", "");
+      void navigate({ to: "/empresas/$slug", params: { slug } });
+      return;
+    }
+    const localSlug = getLocalSlug(place.id);
+    if (localSlug) {
+      void navigate({ to: "/local/$slug", params: { slug: localSlug } });
+      return;
+    }
+    void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
+  };
+
+  const toggleTheme = (theme: ThemeId) =>
+    setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
 
   return (
-    <AreaShell crumbs={[{ label: area.name }]}>
-      <header className="mt-4">
-        <h1 className="font-display text-3xl leading-tight font-bold text-foreground sm:text-4xl">
-          {pt ? `O que visitar ${inArea(area.slug, area.name)}` : `What to visit in ${area.name}`}
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {pt
-            ? `${area.total} locais ${island ? inArea(area.slug, area.name) : `no distrito de ${area.name}`}, ${area.free} de entrada gratuita: museus, monumentos, miradouros, praias, jardins e passadiços com horários, preços e mapa.`
-            : `${area.total} places in ${area.name}, ${area.free} of them free: museums, monuments, viewpoints, beaches, gardens and boardwalks with opening hours, prices and map.`}
-        </p>
-        <AreaStats
-          items={[
-            { value: area.total, label: pt ? "locais" : "places" },
-            { value: area.free, label: pt ? "gratuitos" : "free" },
-            { value: area.municipalities, label: pt ? "concelhos" : "municipalities" },
-          ]}
-        />
-      </header>
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SiteHeader currentPath="/" />
 
-      <section aria-label={pt ? "Tours e atividades" : "Tours and activities"} className="mt-8">
-        <div
-          key={area.slug}
-          data-gyg-widget="auto"
-          data-gyg-partner-id="KQ9YODF"
-          data-gyg-cmp="portugal365-auto"
+      <section className="relative overflow-hidden">
+        <img
+          src={heroPortugal}
+          alt="Costa atlântica portuguesa ao nascer do sol"
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
-      </section>
+        <div className="hero-scrim absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-14">
+          <h1 className="max-w-3xl font-display text-3xl leading-[1.1] font-bold tracking-tight text-hero-foreground sm:text-5xl">
+            {t(UI_COPY.heroTitle)}
+          </h1>
 
-      {concelhos.length > 0 ? (
-        <section aria-labelledby="concelhos-heading" className="mt-8">
-          <h2 id="concelhos-heading" className="font-display text-xl font-bold text-foreground">
-            {pt ? "Concelhos" : "Municipalities"}
-          </h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {concelhos.map((concelho) => (
-              <li key={concelho.slug}>
-                <Link
-                  to="/concelho/$slug"
-                  params={{ slug: concelho.slug }}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="mt-6 grid grid-cols-1 gap-2 rounded-2xl bg-card p-2.5 shadow-lg sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+          >
+            <label className="relative block sm:col-span-2 lg:col-span-1">
+              <span className="sr-only">{pt ? "Pesquisar" : "Search"}</span>
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <input
+                type="search"
+                value={filters.query}
+                onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
+                placeholder={
+                  pt
+                    ? "O que queres explorar hoje? (ex: passadiços, museus, artesanato...)"
+                    : "What do you want to explore today? (e.g. boardwalks, museums, crafts...)"
+                }
+                className="h-12 w-full rounded-xl border border-input bg-background pr-3 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              />
+            </label>
+
+            <Select
+              value={filters.district}
+              onValueChange={(value) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  district: value as NationalDistrictId | "all",
+                  municipality: "all",
+                }))
+              }
+            >
+              <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{pt ? "Distrito ou região: todos" : "District or region: all"}</SelectItem>
+                {NATIONAL_DISTRICTS.map((district) => (
+                  <SelectItem key={district.id} value={district.id}>
+                    {t(district.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={filters.municipality}
+              onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality }))}
+            >
+              <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{pt ? "Concelho: todos" : "Municipality: all"}</SelectItem>
+                {municipalities.map((municipality) => (
+                  <SelectItem key={municipality} value={municipality}>
+                    {municipality}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Button
+              type="button"
+              variant="free"
+              aria-pressed={userCoords !== null}
+              onClick={handleNearMe}
+              disabled={locating}
+              className="h-12 gap-2 rounded-xl px-5 text-sm font-semibold sm:col-span-2 lg:col-span-1"
+            >
+              <LocateFixed className="h-4 w-4" aria-hidden="true" />
+              {locating
+                ? pt
+                  ? "A localizar..."
+                  : "Locating..."
+                : userCoords
+                  ? pt
+                    ? "Perto de Mim ✓"
+                    : "Near Me ✓"
+                  : pt
+                    ? "Perto de Mim"
+                    : "Near Me"}
+            </Button>
+          </form>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CONTEXT_CHIPS.map((chip) => {
+              const active = filters.context === chip.id;
+              const Icon = chip.icon;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilters((prev) => ({ ...prev, context: active ? null : chip.id }))}
+                  className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
+                    active
+                      ? "border-paid bg-paid text-paid-foreground"
+                      : "border-hero-foreground/50 bg-foreground/35 text-hero-foreground backdrop-blur-sm hover:bg-foreground/55"
+                  }`}
                 >
-                  {concelho.name}
-                  <span className="text-xs text-muted-foreground tabular-nums">{concelho.total}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section aria-labelledby="locais-heading" className="mt-10">
-        <h2 id="locais-heading" className="font-display text-xl font-bold text-foreground">
-          {pt ? `Locais ${inArea(area.slug, area.name)}` : `Places in ${area.name}`}
-        </h2>
-        <AreaPlaceList key={area.slug} district={area.name} municipality={null} first={page} />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {t(chip.label)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
-    </AreaShell>
+
+      <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
+        <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {INTENTS.map((intent) => {
+              const active = filters.intent === intent.id;
+              return (
+                <button
+                  key={intent.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilters((prev) => ({ ...prev, intent: intent.id }))}
+                  className={`cursor-pointer rounded-2xl border-2 px-4 py-3 text-left transition-colors ${active ? intent.active : intent.idle}`}
+                >
+                  <span className="block font-display text-lg leading-tight font-bold">{t(intent.title)}</span>
+                  <span className="block text-xs opacity-85">{t(intent.subtitle)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
+            {THEMES.map((theme) => {
+              const active = filters.theme === theme.id;
+              const terracotta = theme.id === "comercio";
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleTheme(theme.id)}
+                  className={`min-h-11 shrink-0 cursor-pointer rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
+                    active
+                      ? terracotta
+                        ? "border-paid bg-paid text-paid-foreground"
+                        : "border-primary bg-primary text-primary-foreground"
+                      : terracotta
+                        ? "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
+                        : "border-border bg-card text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  {t(theme.label)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+              {userCoords
+                ? pt
+                  ? "Ordenado por Proximidade"
+                  : "Sorted by Proximity"
+                : pt
+                  ? "Ordenado por Proximidade & Rotação Justa"
+                  : "Sorted by Proximity & Fair Rotation"}
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={() => setFilters(DEFAULT_FILTERS)}
+                  className="ml-3 inline-flex cursor-pointer items-center gap-1 font-semibold text-primary hover:underline"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  {t(UI_COPY.clearFilters)}
+                </button>
+              ) : null}
+            </p>
+          </div>
+
+          <div className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs">
+            {(
+              [
+                { id: "list", icon: LayoutGrid, label: pt ? "Vista Lista" : "List View" },
+                { id: "map", icon: MapIcon, label: pt ? "Mapa Interativo" : "Interactive Map" },
+              ] as const
+            ).map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={viewMode === mode.id}
+                onClick={() => setViewMode(mode.id)}
+                className={`inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  viewMode === mode.id
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <mode.icon className="h-4 w-4" aria-hidden="true" />
+                {mode.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {feed.failed && visiblePlaces.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+            <h3 className="font-display text-xl font-semibold text-foreground">
+              {pt ? "Não foi possível carregar a lista" : "The list could not be loaded"}
+            </h3>
+            <Button type="button" onClick={feed.retry} className="mt-5 h-10 rounded-full px-6">
+              {pt ? "Tentar novamente" : "Try again"}
+            </Button>
+          </div>
+        ) : feed.pending ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-sand/60" />
+            ))}
+          </div>
+        ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
+            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
+            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+              {pt
+                ? "Experimenta outra palavra, outro concelho ou outra categoria."
+                : "Try another word, municipality or category."}
+            </p>
+            <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
+              {t(UI_COPY.clearFilters)}
+            </Button>
+            {sparse || filters.context === "kids" ? (
+              <div className="mt-5">
+                <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
+              </div>
+            ) : null}
+          </div>
+        ) : viewMode === "list" ? (
+          <div className="space-y-8">
+            {visiblePlaces.length > 0 ? (
+              <div
+                aria-busy={feed.updating}
+                className={`grid auto-rows-fr grid-cols-1 gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${feed.updating ? "opacity-60" : ""}`}
+              >
+                {visiblePlaces.map((place) => (
+                  <PlaceCard
+                    key={place.id}
+                    place={place}
+                    now={now}
+                    distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
+                    count={initial.recommendations[place.id]}
+                    onPhotoUnavailable={hidePhotoless}
+                  />
+                ))}
+              </div>
+            ) : null}
+            {visiblePlaces.length > 0 ? (
+              <div className="flex flex-col items-center gap-3">
+                <p role="status" className="text-sm text-muted-foreground tabular-nums">
+                  {pt
+                    ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
+                    : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
+                </p>
+                {feed.hasMore ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={feed.loadMore}
+                    disabled={feed.loadingMore}
+                    className="h-11 rounded-full px-8 text-sm font-semibold"
+                  >
+                    {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {sparse ? (
+              <section aria-labelledby="perto-heading" className="space-y-4">
+                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-sand/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h3 id="perto-heading" className="font-display text-xl font-bold text-foreground">
+                      {pt
+                        ? `Perto de ${filters.municipality} (até ${NEARBY_RADIUS_KM} km)`
+                        : `Near ${filters.municipality} (within ${NEARBY_RADIUS_KM} km)`}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                      {nearby.length > 0
+                        ? pt
+                          ? `Ainda há poucas fichas em ${filters.municipality}. Estas são opções reais à volta, das mais próximas para as mais distantes.`
+                          : `There are still few listings in ${filters.municipality}. These are real options around it, nearest first.`
+                        : pt
+                          ? `Ainda há poucas fichas em ${filters.municipality} e à sua volta.`
+                          : `There are still few listings in and around ${filters.municipality}.`}
+                    </p>
+                  </div>
+                  <SuggestPlaceDialog municipality={filters.municipality} />
+                </div>
+                {nearby.length > 0 ? (
+                  <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                    {nearby.map(({ place, km }) => (
+                      <PlaceCard
+                        key={place.id}
+                        place={place}
+                        now={now}
+                        distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
+                        count={initial.recommendations[place.id]}
+                        onPhotoUnavailable={hidePhotoless}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+
+            {filters.intent !== "free" ? (
+              <section aria-labelledby="gyg-home-heading" className="space-y-4 border-t border-border pt-8">
+                <div>
+                  <h3 id="gyg-home-heading" className="font-display text-xl font-bold text-foreground sm:text-2xl">
+                    {pt
+                      ? `Experiências & Atividades em ${activeZoneLabel}`
+                      : `Experiences & Activities in ${activeZoneLabel}`}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                    {pt
+                      ? "Passeios guiados, cruzeiros e entradas com reserva imediata."
+                      : "Guided tours, cruises and tickets with instant booking."}
+                  </p>
+                </div>
+                <div
+                  key={`${filters.district}-${filters.municipality}-${filters.query.trim()}`}
+                  data-gyg-widget="activities"
+                  data-gyg-partner-id="KQ9YODF"
+                  data-gyg-number-of-items="6"
+                  data-gyg-cmp="portugal365-home"
+                  data-gyg-q={gygSearchQuery}
+                />
+              </section>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {mapPlaces.length === 0 && !feed.mapPending ? (
+              <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
+                {pt
+                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
+                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
+              </p>
+            ) : null}
+            {feed.mapPending ? (
+              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
+            ) : (
+              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
+                </Suspense>
+              </ClientOnly>
+            )}
+          </div>
+        )}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
+
+function MapPlaceholder({ label }: { label: string }) {
+  return (
+    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+      {label}
+    </div>
   );
 }
