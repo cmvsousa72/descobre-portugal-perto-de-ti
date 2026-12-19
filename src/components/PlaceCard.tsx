@@ -80,7 +80,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const isGyg = place.id.startsWith("gyg:");
   const gygPrice = place.priceFrom ?? 0;
   const badge = getPriceBadge(place, lang);
-  const googleMapsUrl = `https://google.com{place.lat},${place.lng}`;
+  const googleMapsUrl = `${atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS9tYXBzL3NlYXJjaC8/YXBpPTEmcXVlcnk9")}${encodeURIComponent(`${place.lat},${place.lng}`)}`;
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const subtype = getSubtypeLabel(place, lang);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
