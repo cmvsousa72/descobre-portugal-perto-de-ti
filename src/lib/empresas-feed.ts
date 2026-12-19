@@ -36,20 +36,6 @@ export interface EmpresaDetailRow extends EmpresaPublicRow {
   galeria: string[] | null;
 }
 
-interface GygTourFeedRow {
-  id: string;
-  titulo: string;
-  slug: string;
-  descricao: string | null;
-  distrito: string | null;
-  concelho: string | null;
-  preco_desde: number | null;
-  duracao: string | null;
-  foto_url: string;
-  affiliate_url: string;
-  ativo: boolean;
-}
-
 const ALL_WEEK_DAYS = Array.from({ length: 7 }, (_, i) => i);
 
 /** Active, non-expired business by slug, or null. */
@@ -118,21 +104,17 @@ function resolveDistrictId(raw: string | null | undefined, municipality: string)
 export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
   if (!supabase) return [];
 
-  const [empresasRes, gygRes] = await Promise.all([
-    supabase.from("empresas").select("*").eq("estado", "ativo"),
-    supabase.from("gyg_tours").select("*").eq("ativo", true),
-  ]);
-
+  const { data } = await supabase.from("empresas").select("*").eq("estado", "ativo");
   const now = new Date();
 
-  const validEmpresas = ((empresasRes.data ?? []) as EmpresaPublicRow[])
+  const validEmpresas = ((data ?? []) as EmpresaPublicRow[])
     .filter((row) => {
       if (!row.data_expiracao) return true;
       return new Date(row.data_expiracao) > now;
     })
     .sort((a, b) => getEmpresaPlanPriority(a.plano) - getEmpresaPlanPriority(b.plano));
 
-  const empresaPlaces: Place[] = validEmpresas.map((row): Place => {
+  return validEmpresas.map((row): Place => {
     const municipality = canonicalMunicipality(
       resolveDistrictId(row.distrito, row.concelho || ""),
       row.concelho || "",
@@ -192,63 +174,4 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       ...(isProOrHigher && row.website ? { website: row.website } : {}),
     };
   });
-
-  const gygPlaces: Place[] = ((gygRes.data ?? []) as GygTourFeedRow[])
-    .filter((row) => Boolean(row.foto_url) && Boolean(row.affiliate_url))
-    .map((row): Place => {
-      const municipality = canonicalMunicipality(
-        resolveDistrictId(row.distrito, row.concelho || ""),
-        row.concelho || "",
-      );
-      const district = resolveDistrictId(row.distrito, municipality);
-      const fallbackCoords =
-        getMunicipalityCoords(municipality) ??
-        DISTRICT_COORDS[district as DistrictId] ??
-        DISTRICT_COORDS.lisboa;
-
-      const scheduleText = row.duracao
-        ? `${row.duracao} • Reserva imediata`
-        : "Reserva imediata • Parceiro GetYourGuide";
-
-      return {
-        id: `gyg:${row.slug}`,
-        name: { pt: row.titulo, en: row.titulo },
-        district,
-        municipality: municipality || "Portugal",
-        type: "paid",
-        outdoors: true,
-        category: "tours",
-        priceFrom: row.preco_desde ? Number(row.preco_desde) : 0,
-        featured: false,
-        partner: true,
-        theme: "atividades",
-        happeningSoon: true,
-        openDays: ALL_WEEK_DAYS,
-        tags: [],
-        schedule: { pt: scheduleText, en: scheduleText },
-        description: {
-          pt: row.descricao || `${row.titulo} — reserva online com confirmação imediata.`,
-          en: row.descricao || `${row.titulo} — book online with instant confirmation.`,
-        },
-        address: {
-          pt: municipality || "Portugal",
-          en: municipality || "Portugal",
-        },
-        distanceKm: 1.0,
-        duration: { pt: row.duracao || "Variável", en: row.duracao || "Flexible" },
-        difficulty: "easy",
-        bestTime: { pt: "Todo o ano", en: "Year-round" },
-        freeParkingTip: { pt: "Confirmar ponto de encontro", en: "Check meeting point" },
-        petFriendly: false,
-        familyFriendly: true,
-        whatToBring: { pt: [], en: [] },
-        tips: { pt: [], en: [] },
-        lat: fallbackCoords.lat,
-        lng: fallbackCoords.lng,
-        image: row.foto_url,
-        website: row.affiliate_url,
-      };
-    });
-
-  return [...empresaPlaces, ...gygPlaces];
 }
