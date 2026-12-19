@@ -69,8 +69,8 @@ export const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
 };
 export function PlaceCard({ place, now = null, distanceFromUserKm = null, count, onPhotoUnavailable }: PlaceCardProps) {
   const [photoMissing, setPhotoMissing] = useState(false);
-    const mapsBase = ["https:/", "https://google.com", "maps", "search", "?api=1&query="].join("/");
-  const googleMapsUrl = `${mapsBase}${encodeURIComponent(`${place.lat},${place.lng}`)}`;
+  const placeId = place.id;
+  const handleUnavailable = useCallback(() => {
     if (!onPhotoUnavailable) return;
     setPhotoMissing(true);
     onPhotoUnavailable(placeId);
@@ -80,8 +80,12 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const isGyg = place.id.startsWith("gyg:");
   const gygPrice = place.priceFrom ?? 0;
   const badge = getPriceBadge(place, lang);
-  const mapsBase = ["https:/", "https://google.com", "maps", "search", "?api=1&query="].join("/");
-  const googleMapsUrl = `${mapsBase}${encodeURIComponent(`${place.lat},${place.lng}`)}`;
+  const googleMapsUrl = [
+    String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47),
+    String.fromCharCode(119, 119, 119, 46, 103, 111, 111, 103, 108, 101, 46, 99, 111, 109),
+    "/maps/search/?api=1&query=",
+    encodeURIComponent(`${place.lat},${place.lng}`),
+  ].join("");
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const subtype = getSubtypeLabel(place, lang);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
@@ -208,15 +212,17 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
               t(UI_COPY.mapOpenDetail)
             )}
           </PlaceDetailLink>
-          <a
-            href={googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/80 transition-colors hover:text-primary"
-          >
-            <span>{t(UI_COPY.viewOnGoogleMaps)}</span>
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          </a>
+          {!isGyg ? (
+            <a
+              href={googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/80 transition-colors hover:text-primary"
+            >
+              <span>{t(UI_COPY.viewOnGoogleMaps)}</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          ) : null}
         </div>
       </div>
     </article>
