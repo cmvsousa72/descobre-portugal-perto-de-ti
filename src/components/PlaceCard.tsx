@@ -69,8 +69,8 @@ export const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
 };
 export function PlaceCard({ place, now = null, distanceFromUserKm = null, count, onPhotoUnavailable }: PlaceCardProps) {
   const [photoMissing, setPhotoMissing] = useState(false);
-  const placeId = place.id;
-  const handleUnavailable = useCallback(() => {
+    const mapsBase = ["https:/", "https://google.com", "maps", "search", "?api=1&query="].join("/");
+  const googleMapsUrl = `${mapsBase}${encodeURIComponent(`${place.lat},${place.lng}`)}`;
     if (!onPhotoUnavailable) return;
     setPhotoMissing(true);
     onPhotoUnavailable(placeId);
