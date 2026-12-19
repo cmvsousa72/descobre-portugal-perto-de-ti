@@ -79,6 +79,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
   const isGyg = place.id.startsWith("gyg:");
+  const gygPrice = place.priceFrom ?? 0;
   const badge = getPriceBadge(place, lang);
   const googleMapsUrl = `https://google.com{place.lat},${place.lng}`;
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
@@ -103,8 +104,8 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
           />
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">
             <Badge className={`rounded-full border-transparent px-3 py-1 text-[11px] font-bold tracking-wide uppercase shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`}>
-              {isGyg && place.priceFrom > 0
-                ? `${pt ? "Desde" : "From"} ${place.priceFrom.toFixed(2).replace(".", ",")} €`
+              {isGyg && gygPrice > 0
+                ? `${pt ? "Desde" : "From"} ${gygPrice.toFixed(2).replace(".", ",")} €`
                 : badge.text}
             </Badge>
             {place.outdoors ? (

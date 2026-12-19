@@ -20,7 +20,7 @@ export type GygTour = {
 };
 
 export const Route = createFileRoute("/experiencias/")({
-  loader: async () => {
+  loader: async (): Promise<{ tours: GygTour[] }> => {
     if (!supabase) return { tours: [] as GygTour[] };
     const { data, error } = await supabase
       .from("gyg_tours")
@@ -68,17 +68,17 @@ function ExperienciasPage() {
     }
   }, []);
 
-  const distritos = [
+  const distritos: string[] = [
     "Todos",
     ...Array.from(
-      new Set(tours.map((t) => t.distrito).filter((d): d is string => Boolean(d)))
+      new Set<string>(tours.map((t: GygTour) => t.distrito).filter((d): d is string => Boolean(d)))
     ).sort(),
   ];
 
-  const toursFiltrados =
+  const toursFiltrados: GygTour[] =
     distritoSelecionado === "Todos"
       ? tours
-      : tours.filter((t) => t.distrito === distritoSelecionado);
+      : tours.filter((t: GygTour) => t.distrito === distritoSelecionado);
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       <div className="max-w-6xl mx-auto px-4 py-10">

@@ -121,6 +121,7 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
   const whatsappUrl = place.whatsapp
     ? `${waBase}${place.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappMessage)}`
     : "";
+  const badge = getPriceBadge(place, lang);
   const priceBadgeText = badge.text;
   const correctionHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
     `Sugestão de correção: ${place.name.pt}`,

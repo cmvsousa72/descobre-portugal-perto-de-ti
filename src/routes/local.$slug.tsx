@@ -113,7 +113,7 @@ function LocalPage() {
       />
       <section className="mx-auto max-w-5xl px-4 pb-12">
         <div
-          key={place.slug}
+          key={place.id}
           data-gyg-widget="auto"
           data-gyg-partner-id="KQ9YODF"
           data-gyg-cmp="portugal365-auto"

@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { canonicalMunicipality, getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
-import type { DistrictId, Place, PlaceDistrictId } from "@/data/place-types";
+import type { DayOfWeek, DistrictId, Place, PlaceDistrictId } from "@/data/place-types";
 import { getMunicipalityCoords } from "@/lib/concelhos";
 import { FEED_PAGE_SIZE, fetchHomeFeedPage, fetchNearbyFeed, type FeedPage } from "@/lib/home-feed";
 import { getHomeFeedPage, getHomeNearby, type HomeStart } from "@/lib/home-feed.functions";
@@ -13,7 +13,7 @@ import { supabase } from "@/lib/supabase";
 const FRESH_FOR = 5 * 60_000;
 const NO_PLACES: readonly Place[] = [];
 const NO_NEARBY: readonly NearbyPlace[] = [];
-const ALL_WEEK_DAYS = Array.from({ length: 7 }, (_, i) => i);
+const ALL_WEEK_DAYS: readonly DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
 
 const DISTRICT_COORDS: Record<DistrictId, { lat: number; lng: number }> = {
   porto: { lat: 41.1579, lng: -8.6291 },
