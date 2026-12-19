@@ -1,199 +1,356 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { useServerFn } from "@tanstack/react-start";
+import { CheckCircle2, CreditCard, Loader2, Mail, ShieldCheck, Shuffle, Store } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
+import type { CategoryId, NationalDistrictId } from "@/data/places";
+import {
+  formatEuro,
+  getAreaForPlan,
+  getPlanById,
+  isBillingPeriod,
+  isEmpresaPlan,
+  validateEmpresaForm,
+  type BillingPeriod,
+  type EmpresaFormValues,
+  type EmpresaPlanId,
+} from "@/lib/empresas";
+import { submitEmpresaRegistration } from "@/lib/empresas.functions";
+import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
-export type GygTour = {
-  id: string;
-  gyg_id: string;
-  titulo: string;
-  slug: string;
-  descricao: string | null;
-  distrito: string | null;
-  concelho: string | null;
-  preco_desde: number | null;
-  moeda: string | null;
-  duracao: string | null;
-  avaliacao: number | null;
-  total_reviews: number | null;
-  foto_url: string;
-  affiliate_url: string;
-};
+const STRIPE_HOST = "buy." + "stripe.com";
+const RENEWAL_LINK = "https://" + STRIPE_HOST + "/fZu7sDgO6aRW04xcOH43S03";
 
-export const Route = createFileRoute("/experiencias/")({
-  loader: async () => {
-    if (!supabase) return { tours: [] as GygTour[] };
-    const { data, error } = await supabase
-      .from("gyg_tours")
-      .select("*")
-      .eq("ativo", true)
-      .order("total_reviews", { ascending: false });
+interface EmpresasSearch {
+  renovar?: string;
+  pagamento?: string;
+  plano?: string;
+  periodo?: string;
+  /** Business name and municipality carried by "É o proprietário? Ative a sua ficha". */
+  negocio?: string;
+  concelho?: string;
+}
 
-    if (error) {
-      return { tours: [] as GygTour[] };
+export const Route = createFileRoute("/empresas/")({
+  validateSearch: (search: Record<string, unknown>): EmpresasSearch => {
+    const result: EmpresasSearch = {};
+    for (const key of ["renovar", "pagamento", "plano", "periodo", "negocio", "concelho"] as const) {
+      const value = search[key];
+      if (typeof value === "string" && value) result[key] = value.slice(0, 160);
     }
-    return { tours: (data ?? []) as GygTour[] };
+    return result;
   },
   head: () => ({
     meta: [
-      { title: "Experiências & Atividades em Portugal | Portugal365" },
+      { title: "Para Empresas — Portugal365" },
       {
         name: "description",
         content:
-          "Reserva passeios, cruzeiros, bilhetes e experiências verificadas em todo o Portugal com confirmação imediata.",
+          "Planos para comércio local e operadores turísticos no Portugal365: 0% de comissões, rotação justa e contacto direto.",
       },
+      { property: "og:title", content: "Para Empresas — Portugal365" },
+      { property: "og:description", content: "Regista o teu negócio local no Portugal365 com contacto direto e sem comissões." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: ExperienciasPage,
+  component: ForBusinessesPage,
 });
 
-function ExperienciasPage() {
-  const { tours } = Route.useLoaderData();
-  const [distritoSelecionado, setDistritoSelecionado] = useState<string>("Todos");
+const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; en: string } }> = [
+  { id: "tours", label: { pt: "Tours, barcos e experiências guiadas", en: "Tours, boats and guided experiences" } },
+  { id: "gastronomy", label: { pt: "Gastronomia, vinhos e restauração", en: "Food, wine and restaurants" } },
+  { id: "markets", label: { pt: "Loja, artesanato e produtos regionais", en: "Shop, crafts and regional products" } },
+];
 
-  useEffect(() => {
-    const existing = document.querySelector('script[src*="pa.umd.production.min.js"]');
-    if (!existing) {
-      const s = document.createElement("script");
-      s.src = ["https:", "", "https://getyourguide.com", "dist", "pa.umd.production.min.js"].join("/");
-      s.async = true;
-      s.defer = true;
-      s.setAttribute("data-gyg-partner-id", "KQ9YODF");
-      document.head.appendChild(s);
+interface Saved {
+  slug: string;
+  nome: string;
+  concelho: string;
+  emailSent: boolean;
+}
+function ForBusinessesPage() {
+  const { lang, t } = useLanguage();
+  const pt = lang === "pt";
+  const search = Route.useSearch();
+  const paid = search.pagamento === "sucesso";
+  const submit = useServerFn(submitEmpresaRegistration);
+  const [form, setForm] = useState<EmpresaFormValues>(() => {
+    const plan: EmpresaPlanId = isEmpresaPlan(search.plano) ? search.plano : "operador_turistico";
+    const period: BillingPeriod = isBillingPeriod(search.periodo) ? search.periodo : "anual";
+    const claimedDistrict = search.concelho ? getNationalDistrictForMunicipality(search.concelho) : undefined;
+    return {
+      plan,
+      period,
+      area: getAreaForPlan(plan),
+      name: search.negocio ?? "",
+      district: claimedDistrict ?? "faro",
+      municipality: claimedDistrict && search.concelho ? search.concelho : "Lagoa",
+      category: plan === "comercio_local" ? "markets" : "tours",
+      priceFrom: "0",
+      whatsapp: "",
+      email: "",
+      website: "",
+      description: "",
+    };
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const municipalities = getMunicipalitiesForDistrict(form.district);
+  const selectedPlan = getPlanById(form.plan);
+
+  const selectPlan = (plan: EmpresaPlanId) =>
+    setForm((prev) => ({
+      ...prev,
+      plan,
+      area: getAreaForPlan(plan),
+      category: plan === "comercio_local" ? "markets" : prev.category === "markets" ? "tours" : prev.category,
+    }));
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const validationError = validateEmpresaForm(form, lang);
+    if (validationError) {
+      setError(validationError);
+      return;
     }
-  }, []);
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await submit({ data: form });
+      if (result.ok) setSaved(result);
+      else setError(result.message);
+    } catch {
+      setError(pt ? "Não foi possível enviar a ficha. Tenta de novo." : "Could not send the listing. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-  const distritos = [
-    "Todos",
-    ...Array.from(
-      new Set(tours.map((t) => t.distrito).filter((d): d is string => Boolean(d)))
-    ).sort(),
-  ];
+  const renewalUrl = (() => {
+    const url = new URL(RENEWAL_LINK);
+    if (search.renovar) url.searchParams.set("client_reference_id", search.renovar);
+    return url.toString();
+  })();
 
-  const toursFiltrados =
-    distritoSelecionado === "Todos"
-      ? tours
-      : tours.filter((t) => t.distrito === distritoSelecionado);
+  const summaryText = saved ? `Ficha Portugal365 pendente: ${saved.nome} — ${saved.concelho} (${saved.slug})` : "";
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
-      <div className="max-w-6xl mx-auto px-4 py-10">
-        <div className="mb-8">
-          <Link
-            to="/"
-            className="text-sm font-medium text-emerald-800 hover:underline"
-          >
-            ← Voltar ao Portugal365
-          </Link>
-          <span className="mt-3 block text-xs font-semibold uppercase tracking-wider text-amber-700">
-            Parceiro Oficial GetYourGuide
-          </span>
-          <h1 className="mt-1 font-serif text-3xl sm:text-4xl font-bold text-stone-900">
-            Experiências & Atividades em Portugal
-          </h1>
-          <p className="mt-2 text-stone-600 max-w-2xl">
-            Passeios guiados, cruzeiros, entradas sem fila e atividades locais com reserva online imediata.
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SiteHeader currentPath="/empresas" />
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        {search.renovar ? (
+          <div className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-primary/40 bg-primary/5 p-6 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-xs font-bold text-primary uppercase">Condição Especial Fundador</p>
+              <h2 className="font-display text-2xl font-bold">Renovar ({search.renovar}) por 29€/ano</h2>
+            </div>
+            <Button asChild size="lg" className="gap-2 rounded-full px-6">
+              <a href={renewalUrl} target="_blank" rel="noopener noreferrer">
+                <CreditCard className="h-4 w-4" />
+                Pagar Renovação (29€/ano)
+              </a>
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="max-w-3xl space-y-3">
+          <p className="text-xs font-semibold tracking-[0.18em] text-paid-ink uppercase">{t(UI_COPY.bizEyebrow)}</p>
+          <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">{t(UI_COPY.bizTitle)}</h1>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {pt
+              ? "No Portugal365 cobramos 0% de comissões: os clientes falam diretamente contigo. Os parceiros aparecem em rotação justa junto dos locais gratuitos do teu concelho."
+              : "Portugal365 charges 0% commission: customers contact you directly. Partners appear in fair rotation next to the free places in your municipality."}
           </p>
         </div>
 
-        <section className="mb-12 bg-white rounded-2xl border border-stone-200 p-4 sm:p-6 shadow-sm">
-          <div
-            data-gyg-widget="auto"
-            data-gyg-partner-id="KQ9YODF"
-            data-gyg-locale-code="pt-PT"
-            data-gyg-currency="EUR"
-          />
-        </section>
-
-        {tours.length > 0 && (
-          <>
-            <h2 className="font-serif text-2xl font-bold text-stone-900 mb-4">
-              Destaques Selecionados em Portugal
-            </h2>
-
-            {distritos.length > 1 && (
-              <div className="flex flex-wrap gap-2 mb-6">
-                {distritos.map((distrito) => (
-                  <button
-                    key={distrito}
-                    onClick={() => setDistritoSelecionado(distrito)}
-                    className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
-                      distritoSelecionado === distrito
-                        ? "bg-emerald-900 text-white"
-                        : "bg-white text-stone-700 border border-stone-200 hover:border-emerald-700"
-                    }`}
-                  >
-                    {distrito}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {toursFiltrados.map((tour) => (
-                <article
-                  key={tour.id}
-                  className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
-                >
-                  <div className="aspect-[16/10] w-full bg-stone-100 overflow-hidden">
-                    <img
-                      src={tour.foto_url}
-                      alt={tour.titulo}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between text-xs text-stone-500 mb-1.5">
-                        <span>
-                          {[tour.distrito, tour.concelho].filter(Boolean).join(" • ") || "Portugal"}
-                        </span>
-                        {tour.duracao && <span>⏱ {tour.duracao}</span>}
-                      </div>
-
-                      <h3 className="font-serif text-lg font-bold text-stone-900 line-clamp-2">
-                        {tour.titulo}
-                      </h3>
-
-                      {tour.avaliacao && (
-                        <p className="mt-2 text-xs font-medium text-amber-700">
-                          ★ {Number(tour.avaliacao).toFixed(1)}
-                          {tour.total_reviews ? ` (${tour.total_reviews} avaliações)` : ""}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between">
-                      <div>
-                        {tour.preco_desde != null && (
-                          <>
-                            <span className="block text-[11px] uppercase text-stone-400">
-                              Desde
-                            </span>
-                            <span className="text-lg font-bold text-stone-900">
-                              {Number(tour.preco_desde).toFixed(2)} €
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      <a
-                        href={tour.affiliate_url}
-                        target="_blank"
-                        rel="noopener noreferrer sponsored"
-                        className="px-4 py-2 rounded-xl bg-emerald-900 text-white text-sm font-semibold hover:bg-emerald-800 transition"
-                      >
-                        Reservar →
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              ))}
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            { icon: ShieldCheck, text: pt ? "0% de Comissões" : "0% Commissions", tone: "text-free" },
+            { icon: Shuffle, text: pt ? "Rotação Justa" : "Fair Rotation", tone: "text-primary" },
+            { icon: Store, text: pt ? "Contacto Direto" : "Direct Contact", tone: "text-paid-ink" },
+          ].map((item) => (
+            <div key={item.text} className="rounded-xl border border-border bg-card/60 p-4">
+              <item.icon className={`mb-2 h-5 w-5 ${item.tone}`} aria-hidden="true" />
+              <p className="text-sm font-semibold">{item.text}</p>
             </div>
-          </>
+          ))}
+        </div>
+        {saved ? (
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" aria-hidden="true" />
+              <div className="space-y-4">
+                <h2 className="font-display text-2xl font-bold">
+                  {pt ? "Ficha recebida — Pendente de Aprovação" : "Listing received — Pending Approval"}
+                </h2>
+                <p className="text-sm text-foreground/85">
+                  {pt ? (
+                    <>
+                      A ficha de <strong>{saved.nome}</strong> ({saved.concelho}) fica invisível no site até a equipa a aprovar.
+                    </>
+                  ) : (
+                    <>
+                      The listing for <strong>{saved.nome}</strong> ({saved.concelho}) stays hidden until our team approves it.
+                    </>
+                  )}
+                </p>
+                {saved.emailSent ? null : (
+                  <p className="text-sm text-foreground/85">
+                    {pt
+                      ? "Não conseguimos avisar a equipa automaticamente. Envia-nos uma mensagem para acelerar a aprovação:"
+                      : "We could not alert the team automatically. Send us a message to speed up approval:"}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-3">
+                  <Button asChild variant="outline" className="gap-2 rounded-full">
+                    <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(summaryText)}`}>
+                      <Mail className="h-4 w-4" />
+                      {CONTACT_EMAIL}
+                    </a>
+                  </Button>
+                </div>
+                <Button asChild variant="link" className="px-0 text-primary">
+                  <Link to="/">{pt ? "Voltar à página inicial" : "Back to the home page"}</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-10 space-y-8">
+            {paid ? (
+              <div className="rounded-2xl border border-free/40 bg-free-soft p-5">
+                <h2 className="font-display text-xl font-bold">
+                  {pt ? "Pagamento recebido. Preenche agora a tua ficha." : "Payment received. Now fill in your listing."}
+                </h2>
+                <p className="mt-1 text-sm text-foreground/80">
+                  {pt
+                    ? "Confirma abaixo o plano que subscreveste. A ficha fica pendente até validarmos o pagamento."
+                    : "Confirm the plan you subscribed to below. The listing stays pending until we validate the payment."}
+                </p>
+              </div>
+            ) : null}
+
+            {search.negocio ? (
+              <div className="rounded-2xl border border-paid/40 bg-paid-soft p-5" data-testid="claim-banner">
+                <h2 className="font-display text-xl font-bold">
+                  {pt ? `Ativar a ficha de ${search.negocio}` : `Activate the listing for ${search.negocio}`}
+                  {search.concelho ? ` (${search.concelho})` : ""}
+                </h2>
+                <p className="mt-1 text-sm text-foreground/80">
+                  {pt
+                    ? "O nome do negócio e o concelho já ficam preenchidos no formulário. Subscreve o plano Comércio Local para o abrir."
+                    : "The business name and municipality are already filled in. Subscribe to the Local Commerce plan to open the form."}
+                </p>
+              </div>
+            ) : null}
+
+            <BusinessPlanSelector
+              selectedPlan={form.plan}
+              period={form.period}
+              onSelectPlan={selectPlan}
+              onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
+            />
+
+            {paid ? (
+              <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
+                <h2 className="font-display text-2xl font-bold">
+                  {pt ? "A tua ficha" : "Your listing"} — {t(selectedPlan.name)}{" "}
+                  <span className="text-base font-normal text-muted-foreground">
+                    ({formatEuro(selectedPlan.prices[form.period].total, lang)} / {form.period === "anual" ? (pt ? "ano" : "year") : pt ? "semestre" : "6 months"})
+                  </span>
+                </h2>
+                {error ? (
+                  <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive">{error}</p>
+                ) : null}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <p className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="biz-name">{pt ? "Nome do negócio *" : "Business name *"}</Label>
+                    <Input id="biz-name" required value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Distrito ou região *" : "District or region *"}</Label>
+                    <Select
+                      value={form.district}
+                      onValueChange={(v) => {
+                        const district = v as NationalDistrictId;
+                        setForm((p) => ({ ...p, district, municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
+                      }}
+                    >
+                      <SelectTrigger aria-label={pt ? "Distrito" : "District"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {NATIONAL_DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Concelho *" : "Municipality *"}</Label>
+                    <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v }))}>
+                      <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {municipalities.map((m) => (<SelectItem key={m} value={m}>{m}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Tipo de negócio *" : "Business type *"}</Label>
+                    <Select value={form.category} onValueChange={(v) => setForm((p) => ({ ...p, category: v as CategoryId }))}>
+                      <SelectTrigger aria-label={pt ? "Tipo de negócio" : "Business type"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {BUSINESS_CATEGORIES.map((c) => (<SelectItem key={c.id} value={c.id}>{t(c.label)}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-whatsapp">WhatsApp / {pt ? "Telefone" : "Phone"} *</Label>
+                    <Input id="biz-whatsapp" required value={form.whatsapp} onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-email">Email *</Label>
+                    <Input id="biz-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-website">Website ({pt ? "opcional" : "optional"} — https://...)</Label>
+                    <Input id="biz-website" value={form.website} onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="biz-desc">{pt ? "Descrição, morada e horários *" : "Description, address and opening hours *"}</Label>
+                    <Textarea id="biz-desc" rows={4} required value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+                  </p>
+                </div>
+                <Button type="submit" size="lg" disabled={submitting} className="rounded-full px-8">
+                  {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  {pt ? "Submeter ficha para aprovação" : "Submit listing for approval"}
+                </Button>
+              </form>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border bg-sand/50 p-5 text-sm text-muted-foreground">
+                {pt
+                  ? "O formulário da ficha abre depois de subscreveres um plano através do pagamento Stripe."
+                  : "The listing form opens after you subscribe to a plan through Stripe payment."}
+              </p>
+            )}
+          </div>
         )}
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }
