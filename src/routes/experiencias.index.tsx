@@ -19,15 +19,6 @@ export type GygTour = {
   affiliate_url: string;
 };
 
-const DESTINOS_GYG = [
-  { nome: "Lisboa", distrito: "Lisboa", locationId: "42" },
-  { nome: "Porto", distrito: "Porto", locationId: "151" },
-  { nome: "Algarve", distrito: "Faro", locationId: "66" },
-  { nome: "Madeira", distrito: "Madeira", locationId: "67" },
-  { nome: "Açores", distrito: "Açores", locationId: "1640" },
-  { nome: "Sintra", distrito: "Lisboa", locationId: "99" },
-];
-
 export const Route = createFileRoute("/experiencias/")({
   loader: async () => {
     if (!supabase) return { tours: [] as GygTour[] };
@@ -77,33 +68,17 @@ function ExperienciasPage() {
     }
   }, []);
 
-  const widgetHref = [
-    "https:/",
-    ["widget", "getyourguide", "com"].join("."),
-    "default",
-    "city.frame",
-  ].join("/");
-
   const distritos = [
     "Todos",
     ...Array.from(
-      new Set([
-        ...DESTINOS_GYG.map((d) => d.distrito),
-        ...tours.map((t) => t.distrito).filter((d): d is string => Boolean(d)),
-      ])
+      new Set(tours.map((t) => t.distrito).filter((d): d is string => Boolean(d)))
     ).sort(),
   ];
-
-  const destinosFiltrados =
-    distritoSelecionado === "Todos"
-      ? DESTINOS_GYG
-      : DESTINOS_GYG.filter((d) => d.distrito === distritoSelecionado);
 
   const toursFiltrados =
     distritoSelecionado === "Todos"
       ? tours
       : tours.filter((t) => t.distrito === distritoSelecionado);
-
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       <div className="max-w-6xl mx-auto px-4 py-10">
@@ -126,45 +101,22 @@ function ExperienciasPage() {
         </div>
 
         {/* Filtro por Região / Distrito */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {distritos.map((distrito) => (
-            <button
-              key={distrito}
-              onClick={() => setDistritoSelecionado(distrito)}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
-                distritoSelecionado === distrito
-                  ? "bg-emerald-900 text-white"
-                  : "bg-white text-stone-700 border border-stone-200 hover:border-emerald-700"
-              }`}
-            >
-              {distrito}
-            </button>
-          ))}
-        </div>
-
-        {/* City Widgets Oficiais GetYourGuide (fotos, preços e disponibilidade automáticos) */}
-        {destinosFiltrados.length > 0 && (
-          <section className="mb-12">
-            <h2 className="font-serif text-2xl font-bold text-stone-900 mb-4">
-              Explorar por Destino
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {destinosFiltrados.map((destino) => (
-                <div
-                  key={destino.locationId}
-                  className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm"
-                >
-                  <div
-                    data-gyg-href={widgetHref}
-                    data-gyg-location-id={destino.locationId}
-                    data-gyg-locale-code="pt-PT"
-                    data-gyg-widget="city"
-                    data-gyg-partner-id="KQ9YODF"
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
+        {distritos.length > 1 && (
+          <div className="flex flex-wrap gap-2 mb-8">
+            {distritos.map((distrito) => (
+              <button
+                key={distrito}
+                onClick={() => setDistritoSelecionado(distrito)}
+                className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
+                  distritoSelecionado === distrito
+                    ? "bg-emerald-900 text-white"
+                    : "bg-white text-stone-700 border border-stone-200 hover:border-emerald-700"
+                }`}
+              >
+                {distrito}
+              </button>
+            ))}
+          </div>
         )}
 
         {/* Destaques Selecionados em Portugal (tabela gyg_tours) */}
