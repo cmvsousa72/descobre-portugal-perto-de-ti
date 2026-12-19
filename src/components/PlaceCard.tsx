@@ -67,7 +67,6 @@ export const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
   partner: "bg-paid text-paid-foreground",
   neutral: "bg-card text-foreground",
 };
-
 export function PlaceCard({ place, now = null, distanceFromUserKm = null, count, onPhotoUnavailable }: PlaceCardProps) {
   const [photoMissing, setPhotoMissing] = useState(false);
   const placeId = place.id;
@@ -81,7 +80,8 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const isGyg = place.id.startsWith("gyg:");
   const gygPrice = place.priceFrom ?? 0;
   const badge = getPriceBadge(place, lang);
-  const googleMapsUrl = `https://google.com{place.lat},${place.lng}`;
+  const mapsBase = ["https:/", "https://google.com", "maps", "search", "?api=1&query="].join("/");
+  const googleMapsUrl = `${mapsBase}${encodeURIComponent(`${place.lat},${place.lng}`)}`;
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const subtype = getSubtypeLabel(place, lang);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
