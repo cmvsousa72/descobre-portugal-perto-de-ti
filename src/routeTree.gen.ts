@@ -17,6 +17,8 @@ import { Route as ConcelhoSlugRouteImport } from './routes/concelho.$slug'
 import { Route as DistritoSlugRouteImport } from './routes/distrito.$slug'
 import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
 import { Route as EmpresasSlugRouteImport } from './routes/empresas.$slug'
+import { Route as ExperienciasIndexRouteImport } from './routes/experiencias.index'
+import { Route as ExperienciasSlugRouteImport } from './routes/experiencias.$slug'
 import { Route as LocaisPlaceIdRouteImport } from './routes/locais.$placeId'
 import { Route as LocalSlugRouteImport } from './routes/local.$slug'
 import { Route as ApiPublicAprovarEmpresaRouteImport } from './routes/api/public/aprovar-empresa'
@@ -61,6 +63,16 @@ const EmpresasSlugRoute = EmpresasSlugRouteImport.update({
   path: '/empresas/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExperienciasIndexRoute = ExperienciasIndexRouteImport.update({
+  id: '/experiencias/',
+  path: '/experiencias/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperienciasSlugRoute = ExperienciasSlugRouteImport.update({
+  id: '/experiencias/$slug',
+  path: '/experiencias/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocaisPlaceIdRoute = LocaisPlaceIdRouteImport.update({
   id: '/locais/$placeId',
   path: '/locais/$placeId',
@@ -85,9 +97,11 @@ export interface FileRoutesByFullPath {
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
+  '/experiencias/$slug': typeof ExperienciasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
   '/local/$slug': typeof LocalSlugRoute
   '/empresas/': typeof EmpresasIndexRoute
+  '/experiencias/': typeof ExperienciasIndexRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRoutesByTo {
@@ -98,9 +112,11 @@ export interface FileRoutesByTo {
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
+  '/experiencias/$slug': typeof ExperienciasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
   '/local/$slug': typeof LocalSlugRoute
   '/empresas': typeof EmpresasIndexRoute
+  '/experiencias': typeof ExperienciasIndexRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRoutesById {
@@ -112,9 +128,11 @@ export interface FileRoutesById {
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
+  '/experiencias/$slug': typeof ExperienciasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
   '/local/$slug': typeof LocalSlugRoute
   '/empresas/': typeof EmpresasIndexRoute
+  '/experiencias/': typeof ExperienciasIndexRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRouteTypes {
@@ -127,9 +145,11 @@ export interface FileRouteTypes {
     | '/concelho/$slug'
     | '/distrito/$slug'
     | '/empresas/$slug'
+    | '/experiencias/$slug'
     | '/locais/$placeId'
     | '/local/$slug'
     | '/empresas/'
+    | '/experiencias/'
     | '/api/public/aprovar-empresa'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -140,9 +160,11 @@ export interface FileRouteTypes {
     | '/concelho/$slug'
     | '/distrito/$slug'
     | '/empresas/$slug'
+    | '/experiencias/$slug'
     | '/locais/$placeId'
     | '/local/$slug'
     | '/empresas'
+    | '/experiencias'
     | '/api/public/aprovar-empresa'
   id:
     | '__root__'
@@ -153,9 +175,11 @@ export interface FileRouteTypes {
     | '/concelho/$slug'
     | '/distrito/$slug'
     | '/empresas/$slug'
+    | '/experiencias/$slug'
     | '/locais/$placeId'
     | '/local/$slug'
     | '/empresas/'
+    | '/experiencias/'
     | '/api/public/aprovar-empresa'
   fileRoutesById: FileRoutesById
 }
@@ -167,9 +191,11 @@ export interface RootRouteChildren {
   ConcelhoSlugRoute: typeof ConcelhoSlugRoute
   DistritoSlugRoute: typeof DistritoSlugRoute
   EmpresasSlugRoute: typeof EmpresasSlugRoute
+  ExperienciasSlugRoute: typeof ExperienciasSlugRoute
   LocaisPlaceIdRoute: typeof LocaisPlaceIdRoute
   LocalSlugRoute: typeof LocalSlugRoute
   EmpresasIndexRoute: typeof EmpresasIndexRoute
+  ExperienciasIndexRoute: typeof ExperienciasIndexRoute
   ApiPublicAprovarEmpresaRoute: typeof ApiPublicAprovarEmpresaRoute
 }
 
@@ -231,6 +257,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmpresasSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/experiencias/': {
+      id: '/experiencias/'
+      path: '/experiencias'
+      fullPath: '/experiencias/'
+      preLoaderRoute: typeof ExperienciasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experiencias/$slug': {
+      id: '/experiencias/$slug'
+      path: '/experiencias/$slug'
+      fullPath: '/experiencias/$slug'
+      preLoaderRoute: typeof ExperienciasSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/locais/$placeId': {
       id: '/locais/$placeId'
       path: '/locais/$placeId'
@@ -263,9 +303,11 @@ const rootRouteChildren: RootRouteChildren = {
   ConcelhoSlugRoute: ConcelhoSlugRoute,
   DistritoSlugRoute: DistritoSlugRoute,
   EmpresasSlugRoute: EmpresasSlugRoute,
+  ExperienciasSlugRoute: ExperienciasSlugRoute,
   LocaisPlaceIdRoute: LocaisPlaceIdRoute,
   LocalSlugRoute: LocalSlugRoute,
   EmpresasIndexRoute: EmpresasIndexRoute,
+  ExperienciasIndexRoute: ExperienciasIndexRoute,
   ApiPublicAprovarEmpresaRoute: ApiPublicAprovarEmpresaRoute,
 }
 export const routeTree = rootRouteImport

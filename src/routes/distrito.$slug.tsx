@@ -43,7 +43,7 @@ import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/distrito/$slug")({
   loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
   head: () => ({
     meta: [
