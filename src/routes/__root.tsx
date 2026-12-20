@@ -162,14 +162,27 @@ function RootShell({ children }: { children: ReactNode }) {
         </noscript>
         {children}
         <Scripts />
+ function RootShell({ children }: { children: ReactNode }) {
+  return (
+    <html lang="pt">
+      <head>
+        <meta charSet="utf-8" />
+        <HeadContent />
+      </head>
+      <body>
+        <noscript>
+          <iframe
+            src={GTM_IFRAME_SRC}
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
+        {children}
+        <Scripts />
       </body>
     </html>
   );
-}
-
-function ChatWithLang() {
-  const { lang } = useLanguage();
-  return <Portugal365Chat lang={lang === "en" ? "en" : "pt"} />;
 }
 
 function RootComponent() {
@@ -182,9 +195,10 @@ function RootComponent() {
           <Outlet />
           <VisitorPanels />
         </VisitorProvider>
-        <ChatWithLang />
+        <Portugal365Chat />
         <Toaster position="bottom-center" />
       </LanguageProvider>
     </QueryClientProvider>
   );
 }
+
