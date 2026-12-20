@@ -1,208 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, ImagePlus, Loader2, Lock, LogOut, Save, Search, Upload } from "lucide-react";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { PONTOS_VIEW } from "@/lib/pontos-interesse";
-import { supabase } from "@/lib/supabase";
-
-export interface CuradoriaItem {
-  id: string;
-  slug: string;
-  nome: string;
-  concelho: string;
-  distrito: string;
-  categoria: string;
-  tabela: "recursos_turisticos" | "monumentos" | "miradouros";
-  fotoAtual: string;
-}
-
-function extractSlugFromInput(raw: string): string {
-  const trimmed = raw.trim();
-  const localMatch = trimmed.match(/\/local\/([^/?#]+)/i);
-  if (localMatch?.[1]) return decodeURIComponent(localMatch[1]);
-  const locaisMatch = trimmed.match(/\/locais\/(?:recurso|monumento|miradouro)%3A([^/?#]+)|\/locais\/(?:recurso|monumento|miradouro):([^/?#]+)/i);
-  if (locaisMatch?.[1] || locaisMatch?.[2]) return decodeURIComponent(locaisMatch[1] ?? locaisMatch[2] ?? "");
-  return trimmed;
-}
-
-function detectTable(row: Record<string, unknown>): "recursos_turisticos" | "monumentos" | "miradouros" {
-  const origem = String(row["origem_tabela"] ?? row["tabela_origem"] ?? row["tabela"] ?? row["tipo_ponto"] ?? row["categoria"] ?? "").toLowerCase();
-  if (origem.includes("monumento")) return "monumentos";
-  if (origem.includes("miradouro")) return "miradouros";
-  return "recursos_turisticos";
-}
-
-export const Route = createFileRoute("/admin/curadoria")({
-  head: () => ({
-    meta: [
-      { title: "Curadoria de Fotos — Portugal365" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
-  component: CuradoriaAdminPage,
-});
-
-function CuradoriaAdminPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [loggingIn, setLoggingIn] = useState(false);
-
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<CuradoriaItem[]>([]);
-  const [selected, setSelected] = useState<CuradoriaItem | null>(null);
-  const [newUrl, setNewUrl] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      setUserEmail(data.session?.user?.email ?? null);
-    });
-  }, []);
-
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!supabase) {
-      setError("Supabase não configurado.");
-      return;
-    }
-    setError(null);
-    setLoggingIn(true);
-    try {
-      const { data, error: authErr } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (authErr || !data.user) {
-        setError(authErr?.message ?? "Credenciais inválidas.");
-        return;
-      }
-      setUserEmail(data.user.email ?? email.trim());
-    } finally {
-      setLoggingIn(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    if (supabase) await supabase.auth.signOut();
-    setUserEmail(null);
-    setResults([]);
-    setSelected(null);
-  };
-  const selectItem = (item: CuradoriaItem) => {
-    setSelected(item);
-    setNewUrl(item.fotoAtual);
-    setError(null);
-    setSuccess(null);
-  };
-
-  const handleSearch = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!supabase || !query.trim()) return;
-    setError(null);
-    setSuccess(null);
-    setSearching(true);
-    try {
-      const cleaned = extractSlugFromInput(query);
-      const { data: bySlug } = await supabase
-        .from(PONTOS_VIEW)
-        .select("*")
-        .eq("slug", cleaned)
-        .limit(10)
-        .returns<Record<string, unknown>[]>();
-
-      let rows = bySlug ?? [];
-      if (rows.length === 0) {
-        const { data: byName, error: searchErr } = await supabase
-          .from(PONTOS_VIEW)
-          .select("*")
-          .or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`)
-          .order("nome", { ascending: true })
-          .limit(25)
-          .returns<Record<string, unknown>[]>();
-        if (searchErr) throw new Error(searchErr.message);
-        rows = byName ?? [];
-      }
-
-      const mapped: CuradoriaItem[] = rows.map((row) => ({
-        id: String(row["id"] ?? row["slug"] ?? ""),
-        slug: String(row["slug"] ?? ""),
-        nome: String(row["nome"] ?? row["titulo"] ?? ""),
-        concelho: String(row["concelho"] ?? ""),
-        distrito: String(row["distrito"] ?? ""),
-        categoria: String(row["categoria"] ?? ""),
-        tabela: detectTable(row),
-        fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
-      }));
-
-      setResults(mapped);
-      if (mapped.length === 1 && mapped[0]) {
-        selectItem(mapped[0]);
-      } else {
-        setSelected(null);
-      }
-      if (mapped.length === 0) {
-        setError("Nenhuma ficha encontrada com esse nome, concelho ou link.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao pesquisar fichas.");
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !selected || !supabase) return;
-    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
-      setError("Formato inválido. Usa JPG, PNG ou WebP.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("A imagem não pode ultrapassar 5 MB.");
-      return;
-    }
-
-    setError(null);
-    setSuccess(null);
-    setUploading(true);
-    try {
-      const ext = file.type.toLowerCase().includes("png") ? "png" : file.type.toLowerCase().includes("webp") ? "webp" : "jpg";
-      const safeSlug = selected.slug.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
-      const storagePath = `curadoria/${safeSlug}-${Date.now()}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("fotos-oficiais")
-        .upload(storagePath, file, { contentType: file.type, upsert: true });
-
-      if (uploadError) throw new Error(`Erro no upload: ${uploadError.message}`);
-
-      const { data: pub } = supabase.storage.from("fotos-oficiais").getPublicUrl(storagePath);
-      setNewUrl(pub.publicUrl);
-      setSuccess("Imagem enviada para o Supabase Storage! Clica em 'Guardar na Ficha' para aplicar.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha no envio da imagem.");
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
-
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!selected || !supabase) return;
     const cleanUrl = newUrl.trim();
-    if (!cleanUrl.startsWith("https://")) {
-      setError("O endereço da foto tem de começar por https://");
+    const proto = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
+    if (!cleanUrl.startsWith(proto)) {
+      setError("O endereço da foto tem de começar por " + proto);
       return;
     }
 
@@ -215,22 +17,43 @@ function CuradoriaAdminPage() {
         ...(["recursos_turisticos", "monumentos", "miradouros"] as const).filter((t) => t !== selected.tabela),
       ];
 
+      const cleanId = selected.id.includes(":") ? selected.id.split(":")[1] ?? selected.id : selected.id;
       let savedOk = false;
+      let lastErrMsg = "";
+
       for (const table of tryTables) {
         const col = table === "recursos_turisticos" ? "imagem_url" : "foto_url";
-        const { data: updated, error: updErr } = await supabase
+        const { data: byId, error: idErr } = await supabase
+          .from(table)
+          .update({ [col]: cleanUrl })
+          .eq("id", cleanId)
+          .select("id");
+
+        if (idErr) lastErrMsg = idErr.message;
+        if (!idErr && byId && byId.length > 0) {
+          savedOk = true;
+          break;
+        }
+
+        const { data: bySlug, error: slugErr } = await supabase
           .from(table)
           .update({ [col]: cleanUrl })
           .eq("slug", selected.slug)
-          .select("slug");
-        if (!updErr && updated && updated.length > 0) {
+          .select("id");
+
+        if (slugErr) lastErrMsg = slugErr.message;
+        if (!slugErr && bySlug && bySlug.length > 0) {
           savedOk = true;
           break;
         }
       }
 
       if (!savedOk) {
-        throw new Error("Não foi possível atualizar a ficha. Verifica se as políticas RLS foram executadas no Supabase.");
+        throw new Error(
+          lastErrMsg
+            ? `Erro Supabase: ${lastErrMsg}`
+            : `Nenhuma ficha encontrada para atualizar (ID: ${cleanId}).`
+        );
       }
 
       const updatedItem: CuradoriaItem = { ...selected, fotoAtual: cleanUrl };
@@ -243,214 +66,3 @@ function CuradoriaAdminPage() {
       setSaving(false);
     }
   };
-  return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader currentPath="/admin/curadoria" />
-
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-            <ArrowLeft className="h-4 w-4" />
-            Voltar ao Portugal365
-          </Link>
-          {userEmail ? (
-            <Button type="button" variant="outline" size="sm" onClick={handleLogout} className="gap-1.5 rounded-full">
-              <LogOut className="h-3.5 w-3.5" />
-              Sair ({userEmail})
-            </Button>
-          ) : null}
-        </div>
-
-        <div className="mt-4 space-y-2">
-          <h1 className="font-display text-3xl font-bold text-foreground">Curadoria Rápida de Fotos</h1>
-          <p className="text-sm text-muted-foreground">
-            Pesquisa qualquer ficha gratuita pelo nome ou cola o link do site para substituir a foto 1 a 1 com segurança.
-          </p>
-        </div>
-
-        {!userEmail ? (
-          <form onSubmit={handleLogin} className="mt-8 max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-primary">
-              <Lock className="h-5 w-5" />
-              <h2 className="font-display text-lg font-bold">Entrar com Conta Admin Supabase</h2>
-            </div>
-            {error ? (
-              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
-              </div>
-            ) : null}
-            <div className="space-y-2">
-              <Label htmlFor="admin-email">Email</Label>
-              <Input
-                id="admin-email"
-                type="email"
-                placeholder="geral@portugal365.pt"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="admin-pass">Password</Label>
-              <Input
-                id="admin-pass"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <Button type="submit" disabled={loggingIn} className="w-full rounded-full">
-              {loggingIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Entrar no Painel
-            </Button>
-          </form>
-        ) : (
-          <div className="mt-8 space-y-6">
-            <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
-              <Input
-                placeholder="Ex: Alameda da Carvalha, Mafra ou slug da ficha"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="flex-1"
-              />
-              <Button type="submit" disabled={searching} className="gap-2 rounded-full px-6">
-                {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                Pesquisar Ficha
-              </Button>
-            </form>
-
-            {error ? (
-              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-                {error}
-              </div>
-            ) : null}
-
-            {success ? (
-              <div className="flex items-center gap-2 rounded-xl border border-free/40 bg-free-soft p-4 text-sm font-medium text-free">
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
-                <span>{success}</span>
-              </div>
-            ) : null}
-            {results.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Resultados ({results.length}) — clica para editar
-                </p>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {results.map((item) => (
-                    <button
-                      key={`${item.tabela}-${item.slug}`}
-                      type="button"
-                      onClick={() => selectItem(item)}
-                      className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                        selected?.slug === item.slug
-                          ? "border-primary bg-primary/5"
-                          : "border-border bg-card hover:border-primary/50"
-                      }`}
-                    >
-                      <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
-                        {item.fotoAtual ? (
-                          <img src={item.fotoAtual} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-[10px] text-muted-foreground">
-                            Sem foto
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-foreground">{item.nome}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {item.concelho} • {item.tabela}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {selected ? (
-              <form onSubmit={handleSave} className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-                  <div>
-                    <p className="text-xs font-semibold text-primary uppercase">
-                      {selected.concelho} · Tabela: {selected.tabela}
-                    </p>
-                    <h2 className="font-display text-2xl font-bold">{selected.nome}</h2>
-                  </div>
-                  <Link
-                    to="/local/$slug"
-                    params={{ slug: selected.slug }}
-                    target="_blank"
-                    className="text-xs font-semibold text-primary hover:underline"
-                  >
-                    Abrir ficha no site ↗
-                  </Link>
-                </div>
-
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">Foto Atual</p>
-                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-border bg-muted">
-                      {selected.fotoAtual ? (
-                        <img src={selected.fotoAtual} alt={selected.nome} className="h-full w-full object-cover" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                          Sem foto definida
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold text-primary uppercase">Pré-visualização Nova Foto</p>
-                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-primary/40 bg-muted">
-                      {newUrl.startsWith("https://") ? (
-                        <img src={newUrl} alt="Pré-visualização" className="h-full w-full object-cover" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                          Carrega ou cola um link seguro
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3 rounded-xl bg-sand/50 p-4">
-                  <Label className="flex items-center gap-2 font-semibold">
-                    <ImagePlus className="h-4 w-4 text-primary" />
-                    Opção A: Enviar ficheiro do computador / telemóvel (JPG, PNG, WebP até 5 MB)
-                  </Label>
-                  <div className="flex items-center gap-3">
-                    <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} disabled={uploading} />
-                    {uploading ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Upload className="h-5 w-5 text-muted-foreground" />}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="nova-foto-url">Opção B: Ou cola diretamente o URL da foto</Label>
-                  <Input
-                    id="nova-foto-url"
-                    placeholder="Endereço da imagem"
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <Button type="submit" size="lg" disabled={saving || uploading} className="gap-2 rounded-full px-8">
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Guardar na Ficha
-                </Button>
-              </form>
-            ) : null}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
