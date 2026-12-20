@@ -21,6 +21,7 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: "pt" | "en" }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "bot",
@@ -36,15 +37,37 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: "pt" | "en" }) {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open]);
 
+  const getPosition = (): Promise<{ lat: number; lng: number } | null> => {
+    if (coords) return Promise.resolve(coords);
+    if (typeof navigator === "undefined" || !navigator.geolocation) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setCoords(c);
+          resolve(c);
+        },
+        () => resolve(null),
+        { timeout: 5000 }
+      );
+    });
+  };
+
   const sendMessage = async (customText?: string) => {
     const q = (customText ?? input).trim();
     if (!q || loading) return;
 
+    const recentHistory = messages.slice(-4).map((m) => ({ role: m.role, text: m.text }));
     setMessages((prev) => [...prev, { role: "user", text: q }]);
     if (!customText) setInput("");
     setLoading(true);
 
     try {
+      let currentCoords = coords;
+      if (q.toLowerCase().includes("perto") || q.toLowerCase().includes("near")) {
+        currentCoords = await getPosition();
+      }
+
       const base =
         import.meta.env.VITE_SUPABASE_URL ||
         String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47) +
@@ -57,7 +80,13 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: "pt" | "en" }) {
           "Content-Type": "application/json",
           ...(anon ? { apikey: anon, Authorization: `Bearer ${anon}` } : {}),
         },
-        body: JSON.stringify({ message: q, lang }),
+        body: JSON.stringify({
+          message: q,
+          lang,
+          history: recentHistory,
+          lat: currentCoords?.lat ?? null,
+          lng: currentCoords?.lng ?? null,
+        }),
       });
 
       const data = await res.json();
@@ -90,8 +119,8 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: "pt" | "en" }) {
   };
   const quickChips =
     lang === "en"
-      ? ["Free in Lisbon", "Historic Villages", "For Businesses"]
-      : ["Grátis em Évora", "Aldeias Históricas", "Para Empresas"];
+      ? ["📍 Near me now", "Free", "Tours & experiences", "Register business (0% fee)"]
+      : ["📍 Perto de mim agora", "Grátis", "Experiências e tours", "Registar empresa (0% comissão)"];
 
   return (
     <>
