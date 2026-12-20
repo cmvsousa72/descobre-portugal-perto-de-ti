@@ -1,15 +1,11 @@
 import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
-  CloudRain,
-  Clock3,
-  FerrisWheel,
   LayoutGrid,
   LocateFixed,
   Map as MapIcon,
   RotateCcw,
   Search,
   SearchX,
-  Umbrella,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -33,7 +29,7 @@ import type { NationalDistrictId } from "@/data/place-types";
 import { useHomeFeed } from "@/hooks/use-home-feed";
 import { EMPTY_HOME_START, getHomeStart, type HomeStart } from "@/lib/home-feed.functions";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type ContextChip, type Coordinates } from "@/lib/place-meta";
+import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type Coordinates } from "@/lib/place-meta";
 import {
   DEFAULT_FILTERS,
   getMunicipalitiesForDistrict,
@@ -62,17 +58,6 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
-
-const CONTEXT_CHIPS: ReadonlyArray<{
-  id: ContextChip;
-  icon: typeof Clock3;
-  label: { pt: string; en: string };
-}> = [
-  { id: "now", icon: Clock3, label: { pt: "Atividades Agora", en: "Open Right Now" } },
-  { id: "rain", icon: CloudRain, label: { pt: "Programa para Chuva", en: "Rainy Day Plans" } },
-  { id: "shade", icon: Umbrella, label: { pt: "Sombra & Água", en: "Shade & Water" } },
-  { id: "kids", icon: FerrisWheel, label: { pt: "Parques & Crianças", en: "Parks & Kids" } },
-];
 
 const INTENTS: ReadonlyArray<{
   id: IntentFilter;
@@ -103,7 +88,6 @@ const INTENTS: ReadonlyArray<{
     idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
   },
 ];
-
 function HomePage() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
@@ -174,6 +158,7 @@ function HomePage() {
         : shownTotal === 1
           ? `1 ${t(UI_COPY.resultsSingular)}`
           : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
+
   const handleNearMe = () => {
     if (userCoords) {
       setUserCoords(null);
@@ -217,7 +202,6 @@ function HomePage() {
 
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
@@ -241,13 +225,16 @@ function HomePage() {
               event.preventDefault();
               document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
             }}
-            className="mt-6 grid grid-cols-1 gap-2 rounded-2xl bg-card p-2.5 shadow-lg sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+            className="mt-6 grid grid-cols-1 gap-2.5 rounded-2xl bg-card p-3 shadow-lg sm:grid-cols-2"
           >
-            <label className="relative block sm:col-span-2 lg:col-span-1">
-              <span className="sr-only">{pt ? "Pesquisar" : "Search"}</span>
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <div className="relative flex items-center sm:col-span-2">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
               <input
                 type="search"
+                aria-label={pt ? "Pesquisar" : "Search"}
                 value={filters.query}
                 onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
                 placeholder={
@@ -255,9 +242,16 @@ function HomePage() {
                     ? "O que queres explorar hoje? (ex: passadiços, museus, artesanato...)"
                     : "What do you want to explore today? (e.g. boardwalks, museums, crafts...)"
                 }
-                className="h-12 w-full rounded-xl border border-input bg-background pr-3 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                className="h-12 w-full rounded-xl border border-input bg-background pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
               />
-            </label>
+              <Button
+                type="submit"
+                size="sm"
+                className="absolute right-1.5 h-9 rounded-lg px-4 text-xs font-semibold sm:text-sm"
+              >
+                {pt ? "Pesquisar" : "Search"}
+              </Button>
+            </div>
 
             <Select
               value={filters.district}
@@ -298,51 +292,30 @@ function HomePage() {
                 ))}
               </SelectContent>
             </Select>
+          </form>
 
+          <div className="mt-3">
             <Button
               type="button"
               variant="free"
               aria-pressed={userCoords !== null}
               onClick={handleNearMe}
               disabled={locating}
-              className="h-12 gap-2 rounded-xl px-5 text-sm font-semibold sm:col-span-2 lg:col-span-1"
+              className="h-13 w-full gap-2.5 rounded-2xl px-6 text-base font-bold shadow-md sm:w-auto sm:min-w-[280px]"
             >
-              <LocateFixed className="h-4 w-4" aria-hidden="true" />
+              <LocateFixed className="h-5 w-5" aria-hidden="true" />
               {locating
                 ? pt
                   ? "A localizar..."
                   : "Locating..."
                 : userCoords
                   ? pt
-                    ? "Perto de Mim ✓"
-                    : "Near Me ✓"
+                    ? "Perto de Mim ✓ (Ativo)"
+                    : "Near Me ✓ (Active)"
                   : pt
-                    ? "Perto de Mim"
-                    : "Near Me"}
+                    ? "Perto de Mim — Descobrir ao meu redor"
+                    : "Near Me — Discover around me"}
             </Button>
-          </form>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            {CONTEXT_CHIPS.map((chip) => {
-              const active = filters.context === chip.id;
-              const Icon = chip.icon;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setFilters((prev) => ({ ...prev, context: active ? null : chip.id }))}
-                  className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors sm:text-sm ${
-                    active
-                      ? "border-paid bg-paid text-paid-foreground"
-                      : "border-hero-foreground/50 bg-foreground/35 text-hero-foreground backdrop-blur-sm hover:bg-foreground/55"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {t(chip.label)}
-                </button>
-              );
-            })}
           </div>
         </div>
       </section>
