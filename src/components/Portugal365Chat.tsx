@@ -125,7 +125,7 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: "pt" | "en" }) {
   return (
     <>
       {open && (
-        <div className="fixed bottom-20 right-4 z-50 flex w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
+        <div className="fixed bottom-36 right-4 z-50 flex w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl sm:bottom-20">
           <div className="flex items-center justify-between bg-[#14532d] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-emerald-950">
@@ -239,7 +239,7 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: "pt" | "en" }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[#14532d] px-4 py-2.5 text-xs font-semibold text-white shadow-lg transition hover:bg-[#166534]"
+        className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full border-2 border-white bg-[#14532d] px-4 py-3 text-xs font-semibold text-white shadow-xl transition hover:bg-[#166534] sm:bottom-6"
       >
         <Sparkles className="h-4 w-4 text-emerald-300" />
         <span>{lang === "en" ? "Portugal365 Guide" : "Guia Portugal365"}</span>
