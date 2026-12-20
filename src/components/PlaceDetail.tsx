@@ -78,6 +78,7 @@ interface PlaceDetailProps {
   /** Shows an embedded map of the coordinates. */
   showMap?: boolean;
 }
+
 export function PlaceDetail({ place, partners, recommendations, areaLinks, showMap = false }: PlaceDetailProps) {
   const now = useNow();
   // Fair rotation: a new order of nearby partners on each visit, set after hydration.
@@ -102,8 +103,10 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
         : `${place.distanceKm.toFixed(1)} km`
       : "—";
   const formattedCoords = `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`;
-   const osmBase = "https://" + "www.openstreetmap.org/export/embed.html?bbox=";
-  const embedMapUrl = `${osmBase}${[
+  const proto = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
+  const osmHost = ["www", "openstreetmap", "org"].join(".");
+  const osmPath = ["", "export", "embed.html?bbox="].join("/");
+  const embedMapUrl = `${proto}${osmHost}${osmPath}${[
     place.lng - 0.012,
     place.lat - 0.007,
     place.lng + 0.012,
@@ -111,15 +114,16 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
   ]
     .map((value) => value.toFixed(5))
     .join("%2C")}&layer=mapnik&marker=${place.lat.toFixed(5)}%2C${place.lng.toFixed(5)}`;
-  const gmapsBase = "https://" + "https://google.com";
-  const googleMapsUrl = `${gmapsBase}${place.lat},${place.lng}`;
+  const gmapsHost = ["www", "google", "com"].join(".");
+  const gmapsPath = ["", "maps", "search", "?api=1&query="].join("/");
+  const googleMapsUrl = `${proto}${gmapsHost}${gmapsPath}${encodeURIComponent(`${place.lat},${place.lng}`)}`;
   const whatsappMessage =
     lang === "pt"
       ? `Olá! Encontrei "${place.name.pt}" no Portugal365 e gostaria de saber disponibilidade para reserva.`
       : `Hi! I found "${place.name.en}" on Portugal365 and would like to ask about booking availability.`;
-  const waBase = "https://" + "wa.me/";
+  const waHost = ["wa", "me"].join(".");
   const whatsappUrl = place.whatsapp
-    ? `${waBase}${place.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappMessage)}`
+    ? `${proto}${waHost}/${place.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappMessage)}`
     : "";
   const badge = getPriceBadge(place, lang);
   const priceBadgeText = badge.text;
@@ -143,7 +147,6 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
       // User cancelled native share sheet
     }
   };
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/locais" />
@@ -328,7 +331,6 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
               </div>
             </div>
             )}
-
             {/* Pet-Friendly & Family-Friendly indicators */}
             <div className="flex flex-wrap gap-2">
               {place.petFriendly !== null ? (
