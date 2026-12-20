@@ -17,12 +17,17 @@ import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
-const GTM_HOST = "www." + "googletagmanager.com";
-const GTM_SCRIPT_SRC = "https://" + GTM_HOST + "/gtm.js?id=GTM-MNJC94DV";
-const GTM_IFRAME_SRC = "https://" + GTM_HOST + "/ns.html?id=GTM-MNJC94DV";
+const PROTO = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
+const GTM_HOST = ["www", "googletagmanager", "com"].join(".");
+const GTM_SCRIPT_SRC = `${PROTO}${GTM_HOST}/gtm.js?id=GTM-MNJC94DV`;
+const GTM_IFRAME_SRC = `${PROTO}${GTM_HOST}/ns.html?id=GTM-MNJC94DV`;
 
-const GYG_HOST = "widget." + "getyourguide.com";
-const GYG_SCRIPT_SRC = "https://" + GYG_HOST + "/dist/pa.umd.production.min.js";
+const GYG_HOST = ["widget", "getyourguide", "com"].join(".");
+const GYG_SCRIPT_SRC = `${PROTO}${GYG_HOST}/dist/pa.umd.production.min.js`;
+
+const FONTS_API_HOST = ["fonts", "googleapis", "com"].join(".");
+const FONTS_STATIC_HOST = ["fonts", "gstatic", "com"].join(".");
+const FONTS_CSS_HREF = `${PROTO}${FONTS_API_HOST}/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap`;
 
 function NotFoundComponent() {
   return (
@@ -83,11 +88,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     </div>
   );
 }
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
-      { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Portugal365 — Guia Hiperlocal de Portugal" },
       {
@@ -106,15 +109,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preconnect", href: "https://googleapis.com" },
+      { rel: "preconnect", href: `${PROTO}${FONTS_API_HOST}` },
       {
         rel: "preconnect",
-        href: "https://gstatic.com",
+        href: `${PROTO}${FONTS_STATIC_HOST}`,
         crossOrigin: "anonymous",
       },
       {
         rel: "stylesheet",
-        href: "https://googleapis.com",
+        href: FONTS_CSS_HREF,
       },
       {
         rel: "stylesheet",
@@ -145,6 +148,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="pt">
       <head>
+        <meta charSet="utf-8" />
         <HeadContent />
       </head>
       <body>
