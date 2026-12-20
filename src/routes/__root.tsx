@@ -1,4 +1,3 @@
-import { LanguageProvider } from "@/lib/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -13,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
-import { LanguageProvider, useLanguage } from "@/lib/i18n";
+import { LanguageProvider } from "@/lib/i18n";
 import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
 import { Portugal365Chat } from "@/components/Portugal365Chat";
@@ -52,6 +51,7 @@ function NotFoundComponent() {
     </div>
   );
 }
+
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
@@ -89,7 +89,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     </div>
   );
 }
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -145,25 +144,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
+
 function RootShell({ children }: { children: ReactNode }) {
-  return (
-    <html lang="pt">
-      <head>
-        <meta charSet="utf-8" />
-        <HeadContent />
-      </head>
-      <body>
-        <noscript>
-          <iframe
-            src={GTM_IFRAME_SRC}
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-          />
-        </noscript>
-        {children}
-        <Scripts />
- function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="pt">
       <head>
@@ -202,20 +184,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
-        <VisitorProvider>
-          <Outlet />
-          <VisitorPanels />
-        </VisitorProvider>
-        <Portugal365Chat />
-        <Toaster position="bottom-center" />
-      </LanguageProvider>
-    </QueryClientProvider>
-  );
-}
-
