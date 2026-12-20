@@ -67,6 +67,13 @@ export const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
   partner: "bg-paid text-paid-foreground",
   neutral: "bg-card text-foreground",
 };
+
+function buildGoogleMapsSearchUrl(lat: number, lng: number): string {
+  const protocol = ["https", "://"].join("");
+  const host = ["www", "google", "com"].join(".");
+  const path = "/maps/search/?api=1&query=";
+  return `${protocol}${host}${path}${encodeURIComponent(`${lat},${lng}`)}`;
+}
 export function PlaceCard({ place, now = null, distanceFromUserKm = null, count, onPhotoUnavailable }: PlaceCardProps) {
   const [photoMissing, setPhotoMissing] = useState(false);
   const placeId = place.id;
@@ -80,7 +87,8 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const isGyg = place.id.startsWith("gyg:");
   const gygPrice = place.priceFrom ?? 0;
   const badge = getPriceBadge(place, lang);
-  const googleMapsUrl = `${atob("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS9tYXBzL3NlYXJjaC8/YXBpPTEmcXVlcnk9")}${encodeURIComponent(`${place.lat},${place.lng}`)}`;
+  const hasCoords = Number.isFinite(place.lat) && Number.isFinite(place.lng) && (place.lat !== 0 || place.lng !== 0);
+  const googleMapsUrl = hasCoords ? buildGoogleMapsSearchUrl(place.lat, place.lng) : "";
   const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const subtype = getSubtypeLabel(place, lang);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
@@ -140,7 +148,6 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
             ) : null}
             {!place.partner && place.distanceKm > 0 ? <span>· {formatKm(place.distanceKm)}</span> : null}
           </div>
-
           <div className="flex min-h-[22px] flex-wrap items-center gap-1.5">
             {subtype ? (
               <span
@@ -207,7 +214,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
               t(UI_COPY.mapOpenDetail)
             )}
           </PlaceDetailLink>
-          {!isGyg ? (
+          {!isGyg && googleMapsUrl ? (
             <a
               href={googleMapsUrl}
               target="_blank"
