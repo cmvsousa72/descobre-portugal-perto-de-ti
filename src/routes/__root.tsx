@@ -1,3 +1,4 @@
+import { LanguageProvider } from "@/lib/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -185,6 +186,22 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function RootComponent() {
+  const { queryClient } = Route.useRouteContext();
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <LanguageProvider>
+        <VisitorProvider>
+          <Outlet />
+          <VisitorPanels />
+        </VisitorProvider>
+        <Portugal365Chat />
+        <Toaster position="bottom-center" />
+      </LanguageProvider>
+    </QueryClientProvider>
+  );
+}
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
