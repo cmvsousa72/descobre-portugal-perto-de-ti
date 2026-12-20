@@ -16,9 +16,14 @@ export interface CuradoriaItem {
   fotoAtual: string;
 }
 
+function readServerEnv(name: string): string {
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  return (proc?.env?.[name] ?? "").trim();
+}
+
 function getAdminClient() {
-  const url = resolveSupabaseUrl(process.env["VITE_SUPABASE_URL"] ?? process.env["SUPABASE_URL"]);
-  const serviceKey = (process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "").trim();
+  const url = resolveSupabaseUrl(readServerEnv("VITE_SUPABASE_URL") || readServerEnv("SUPABASE_URL"));
+  const serviceKey = readServerEnv("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceKey) {
     throw new Error("Falta a variável SUPABASE_SERVICE_ROLE_KEY no servidor (Vercel).");
   }
@@ -28,7 +33,7 @@ function getAdminClient() {
 }
 
 function verifyPin(pin: string): void {
-  const expected = (process.env["CURADORIA_PIN"] ?? process.env["ADMIN_PIN"] ?? "portugal365").trim();
+  const expected = readServerEnv("CURADORIA_PIN") || readServerEnv("ADMIN_PIN") || "portugal365";
   if (!pin || pin.trim() !== expected) {
     throw new Error("PIN de curadoria inválido.");
   }
