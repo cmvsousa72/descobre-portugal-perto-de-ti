@@ -12,9 +12,10 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
-import { LanguageProvider } from "@/lib/i18n";
+import { LanguageProvider, useLanguage } from "@/lib/i18n";
 import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
+import { Portugal365Chat } from "@/components/Portugal365Chat";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 const PROTO = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
@@ -50,7 +51,6 @@ function NotFoundComponent() {
     </div>
   );
 }
-
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
@@ -88,6 +88,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     </div>
   );
 }
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -143,7 +144,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
-
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="pt">
@@ -167,6 +167,11 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function ChatWithLang() {
+  const { lang } = useLanguage();
+  return <Portugal365Chat lang={lang === "en" ? "en" : "pt"} />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -177,6 +182,7 @@ function RootComponent() {
           <Outlet />
           <VisitorPanels />
         </VisitorProvider>
+        <ChatWithLang />
         <Toaster position="bottom-center" />
       </LanguageProvider>
     </QueryClientProvider>
