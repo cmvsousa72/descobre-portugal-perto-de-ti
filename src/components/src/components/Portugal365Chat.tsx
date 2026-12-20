@@ -117,11 +117,10 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: "pt" | "en" }) {
       setLoading(false);
     }
   };
-  const quickChips =
+    const quickChips =
     lang === "en"
-      ? ["📍 Near me now", "Free in Lisbon", "Historic Villages", "For Businesses"]
-      : ["📍 Perto de mim agora", "Grátis em Évora", "Aldeias Históricas", "Para Empresas"];
-
+      ? ["📍 Near me now", "Free", "Tours & experiences", "Register business (0% fee)"]
+      : ["📍 Perto de mim agora", "Grátis", "Experiências e tours", "Registar empresa (0% comissão)"];
   return (
     <>
       {open && (
