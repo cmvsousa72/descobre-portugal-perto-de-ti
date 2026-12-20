@@ -1,18 +1,40 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, CheckCircle2, ImagePlus, Loader2, Lock, Save, Search, Upload } from "lucide-react";
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { ArrowLeft, CheckCircle2, ImagePlus, Loader2, Lock, LogOut, Save, Search, Upload } from "lucide-react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  searchCuradoriaPlaces,
-  updateCuradoriaPhoto,
-  uploadCuradoriaPhoto,
-  type CuradoriaItem,
-} from "@/lib/curadoria.functions";
+import { PONTOS_VIEW } from "@/lib/pontos-interesse";
+import { supabase } from "@/lib/supabase";
+
+export interface CuradoriaItem {
+  id: string;
+  slug: string;
+  nome: string;
+  concelho: string;
+  distrito: string;
+  categoria: string;
+  tabela: "recursos_turisticos" | "monumentos" | "miradouros";
+  fotoAtual: string;
+}
+
+function extractSlugFromInput(raw: string): string {
+  const trimmed = raw.trim();
+  const localMatch = trimmed.match(/\/local\/([^/?#]+)/i);
+  if (localMatch?.[1]) return decodeURIComponent(localMatch[1]);
+  const locaisMatch = trimmed.match(/\/locais\/(?:recurso|monumento|miradouro)%3A([^/?#]+)|\/locais\/(?:recurso|monumento|miradouro):([^/?#]+)/i);
+  if (locaisMatch?.[1] || locaisMatch?.[2]) return decodeURIComponent(locaisMatch[1] ?? locaisMatch[2] ?? "");
+  return trimmed;
+}
+
+function detectTable(row: Record<string, unknown>): "recursos_turisticos" | "monumentos" | "miradouros" {
+  const origem = String(row["origem_tabela"] ?? row["tabela_origem"] ?? row["tabela"] ?? row["tipo_ponto"] ?? row["categoria"] ?? "").toLowerCase();
+  if (origem.includes("monumento")) return "monumentos";
+  if (origem.includes("miradouro")) return "miradouros";
+  return "recursos_turisticos";
+}
 
 export const Route = createFileRoute("/admin/curadoria")({
   head: () => ({
@@ -25,8 +47,11 @@ export const Route = createFileRoute("/admin/curadoria")({
 });
 
 function CuradoriaAdminPage() {
-  const [pin, setPin] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CuradoriaItem[]>([]);
   const [selected, setSelected] = useState<CuradoriaItem | null>(null);
@@ -37,32 +62,95 @@ function CuradoriaAdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const runSearch = useServerFn(searchCuradoriaPlaces);
-  const runUpload = useServerFn(uploadCuradoriaPhoto);
-  const runUpdate = useServerFn(updateCuradoriaPhoto);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setUserEmail(data.session?.user?.email ?? null);
+    });
+  }, []);
 
-  const handleUnlock = (e: FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!pin.trim()) return;
+    if (!supabase) {
+      setError("Supabase não configurado.");
+      return;
+    }
     setError(null);
-    setUnlocked(true);
+    setLoggingIn(true);
+    try {
+      const { data, error: authErr } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (authErr || !data.user) {
+        setError(authErr?.message ?? "Credenciais inválidas.");
+        return;
+      }
+      setUserEmail(data.user.email ?? email.trim());
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    if (supabase) await supabase.auth.signOut();
+    setUserEmail(null);
+    setResults([]);
+    setSelected(null);
+  };
+  const selectItem = (item: CuradoriaItem) => {
+    setSelected(item);
+    setNewUrl(item.fotoAtual);
+    setError(null);
+    setSuccess(null);
   };
 
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
+    if (!supabase || !query.trim()) return;
     setError(null);
     setSuccess(null);
     setSearching(true);
     try {
-      const items = await runSearch({ data: { pin, query } });
-      setResults(items);
-      if (items.length === 1 && items[0]) {
-        selectItem(items[0]);
+      const cleaned = extractSlugFromInput(query);
+      const { data: bySlug } = await supabase
+        .from(PONTOS_VIEW)
+        .select("*")
+        .eq("slug", cleaned)
+        .limit(10)
+        .returns<Record<string, unknown>[]>();
+
+      let rows = bySlug ?? [];
+      if (rows.length === 0) {
+        const { data: byName, error: searchErr } = await supabase
+          .from(PONTOS_VIEW)
+          .select("*")
+          .or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`)
+          .order("nome", { ascending: true })
+          .limit(25)
+          .returns<Record<string, unknown>[]>();
+        if (searchErr) throw new Error(searchErr.message);
+        rows = byName ?? [];
+      }
+
+      const mapped: CuradoriaItem[] = rows.map((row) => ({
+        id: String(row["id"] ?? row["slug"] ?? ""),
+        slug: String(row["slug"] ?? ""),
+        nome: String(row["nome"] ?? row["titulo"] ?? ""),
+        concelho: String(row["concelho"] ?? ""),
+        distrito: String(row["distrito"] ?? ""),
+        categoria: String(row["categoria"] ?? ""),
+        tabela: detectTable(row),
+        fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
+      }));
+
+      setResults(mapped);
+      if (mapped.length === 1 && mapped[0]) {
+        selectItem(mapped[0]);
       } else {
         setSelected(null);
       }
-      if (items.length === 0) {
+      if (mapped.length === 0) {
         setError("Nenhuma ficha encontrada com esse nome, concelho ou link.");
       }
     } catch (err) {
@@ -72,15 +160,9 @@ function CuradoriaAdminPage() {
     }
   };
 
-  const selectItem = (item: CuradoriaItem) => {
-    setSelected(item);
-    setNewUrl(item.fotoAtual);
-    setError(null);
-    setSuccess(null);
-  };
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !selected) return;
+    if (!file || !selected || !supabase) return;
     if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
       setError("Formato inválido. Usa JPG, PNG ou WebP.");
       return;
@@ -94,27 +176,18 @@ function CuradoriaAdminPage() {
     setSuccess(null);
     setUploading(true);
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const res = String(reader.result ?? "");
-          const comma = res.indexOf(",");
-          resolve(comma >= 0 ? res.slice(comma + 1) : res);
-        };
-        reader.onerror = () => reject(new Error("Não foi possível ler o ficheiro."));
-        reader.readAsDataURL(file);
-      });
+      const ext = file.type.toLowerCase().includes("png") ? "png" : file.type.toLowerCase().includes("webp") ? "webp" : "jpg";
+      const safeSlug = selected.slug.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
+      const storagePath = `curadoria/${safeSlug}-${Date.now()}.${ext}`;
 
-      const uploaded = await runUpload({
-        data: {
-          pin,
-          slug: selected.slug,
-          fileName: file.name,
-          mimeType: file.type,
-          base64,
-        },
-      });
-      setNewUrl(uploaded.url);
+      const { error: uploadError } = await supabase.storage
+        .from("fotos-oficiais")
+        .upload(storagePath, file, { contentType: file.type, upsert: true });
+
+      if (uploadError) throw new Error(`Erro no upload: ${uploadError.message}`);
+
+      const { data: pub } = supabase.storage.from("fotos-oficiais").getPublicUrl(storagePath);
+      setNewUrl(pub.publicUrl);
       setSuccess("Imagem enviada para o Supabase Storage! Clica em 'Guardar na Ficha' para aplicar.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha no envio da imagem.");
@@ -126,7 +199,7 @@ function CuradoriaAdminPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selected) return;
+    if (!selected || !supabase) return;
     const cleanUrl = newUrl.trim();
     if (!cleanUrl.startsWith("https://")) {
       setError("O endereço da foto tem de começar por https://");
@@ -137,16 +210,29 @@ function CuradoriaAdminPage() {
     setSuccess(null);
     setSaving(true);
     try {
-      await runUpdate({
-        data: {
-          pin,
-          id: selected.id,
-          slug: selected.slug,
-          tabela: selected.tabela,
-          colunaFoto: selected.colunaFoto,
-          novaUrl: cleanUrl,
-        },
-      });
+      const tryTables: Array<"recursos_turisticos" | "monumentos" | "miradouros"> = [
+        selected.tabela,
+        ...(["recursos_turisticos", "monumentos", "miradouros"] as const).filter((t) => t !== selected.tabela),
+      ];
+
+      let savedOk = false;
+      for (const table of tryTables) {
+        const col = table === "recursos_turisticos" ? "imagem_url" : "foto_url";
+        const { data: updated, error: updErr } = await supabase
+          .from(table)
+          .update({ [col]: cleanUrl })
+          .eq("slug", selected.slug)
+          .select("slug");
+        if (!updErr && updated && updated.length > 0) {
+          savedOk = true;
+          break;
+        }
+      }
+
+      if (!savedOk) {
+        throw new Error("Não foi possível atualizar a ficha. Verifica se as políticas RLS foram executadas no Supabase.");
+      }
+
       const updatedItem: CuradoriaItem = { ...selected, fotoAtual: cleanUrl };
       setSelected(updatedItem);
       setResults((prev) => prev.map((it) => (it.slug === updatedItem.slug ? updatedItem : it)));
@@ -162,10 +248,18 @@ function CuradoriaAdminPage() {
       <SiteHeader currentPath="/admin/curadoria" />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-          <ArrowLeft className="h-4 w-4" />
-          Voltar ao Portugal365
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <ArrowLeft className="h-4 w-4" />
+            Voltar ao Portugal365
+          </Link>
+          {userEmail ? (
+            <Button type="button" variant="outline" size="sm" onClick={handleLogout} className="gap-1.5 rounded-full">
+              <LogOut className="h-3.5 w-3.5" />
+              Sair ({userEmail})
+            </Button>
+          ) : null}
+        </div>
 
         <div className="mt-4 space-y-2">
           <h1 className="font-display text-3xl font-bold text-foreground">Curadoria Rápida de Fotos</h1>
@@ -174,24 +268,41 @@ function CuradoriaAdminPage() {
           </p>
         </div>
 
-        {!unlocked ? (
-          <form onSubmit={handleUnlock} className="mt-8 max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
+        {!userEmail ? (
+          <form onSubmit={handleLogin} className="mt-8 max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
             <div className="flex items-center gap-2 text-primary">
               <Lock className="h-5 w-5" />
-              <h2 className="font-display text-lg font-bold">Acesso Restrito</h2>
+              <h2 className="font-display text-lg font-bold">Entrar com Conta Admin Supabase</h2>
             </div>
+            {error ? (
+              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                {error}
+              </div>
+            ) : null}
             <div className="space-y-2">
-              <Label htmlFor="admin-pin">PIN de Administração</Label>
+              <Label htmlFor="admin-email">Email</Label>
               <Input
-                id="admin-pin"
-                type="password"
-                placeholder="Introduz o PIN"
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
+                id="admin-email"
+                type="email"
+                placeholder="geral@portugal365.pt"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
-            <Button type="submit" className="w-full rounded-full">
+            <div className="space-y-2">
+              <Label htmlFor="admin-pass">Password</Label>
+              <Input
+                id="admin-pass"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <Button type="submit" disabled={loggingIn} className="w-full rounded-full">
+              {loggingIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Entrar no Painel
             </Button>
           </form>
@@ -199,7 +310,7 @@ function CuradoriaAdminPage() {
           <div className="mt-8 space-y-6">
             <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
               <Input
-                placeholder="Ex: Alameda da Carvalha, Mafra ou https://portugal365.pt..."
+                placeholder="Ex: Alameda da Carvalha, Mafra ou slug da ficha"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="flex-1"
@@ -222,7 +333,6 @@ function CuradoriaAdminPage() {
                 <span>{success}</span>
               </div>
             ) : null}
-
             {results.length > 0 ? (
               <div className="space-y-2">
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -301,7 +411,7 @@ function CuradoriaAdminPage() {
                         <img src={newUrl} alt="Pré-visualização" className="h-full w-full object-cover" />
                       ) : (
                         <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                          Carrega ou cola um link https://
+                          Carrega ou cola um link seguro
                         </div>
                       )}
                     </div>
@@ -320,10 +430,10 @@ function CuradoriaAdminPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="nova-foto-url">Opção B: Ou cola diretamente o URL da foto (https://...)</Label>
+                  <Label htmlFor="nova-foto-url">Opção B: Ou cola diretamente o URL da foto</Label>
                   <Input
                     id="nova-foto-url"
-                    placeholder="https://..."
+                    placeholder="Endereço da imagem"
                     value={newUrl}
                     onChange={(e) => setNewUrl(e.target.value)}
                     required
