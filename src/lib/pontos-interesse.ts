@@ -43,7 +43,7 @@ function resolveCategory(raw: RawRow): RecursoCategoryId | undefined {
   for (const key of ["categoria", "subcategoria", ...ORIGIN_COLUMNS]) {
     const category = resolveRecursoCategory(raw[key]);
     if (category) return category;
-  }
+  export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
   return undefined;
 }
 
