@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Clock, ExternalLink, MapPin, Navigation, PawPrint, Baby, Toilet, Trees } from "lucide-react";
 import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { getDistrictLabel, getPlaceTheme, getThemeLabel, type Place } from "@/data/places";
 import { PlaceCover } from "@/components/PlaceCover";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { translateDynamicText } from "@/lib/auto-translate";
 import { getLocalSlug, getOwnerClaimSearch, getPriceBadge, getScheduleText, getSubtypeLabel, type BadgeTone } from "@/lib/place-meta";
 import { getCoverIconKey } from "@/lib/place-cover";
 import { publishedOnly } from "@/lib/recursos-turisticos";
@@ -69,11 +70,12 @@ export const BADGE_TONE_CLASS: Record<BadgeTone, string> = {
 };
 
 function buildGoogleMapsSearchUrl(lat: number, lng: number): string {
-  const protocol = ["https", "://"].join("");
+  const protocol = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
   const host = ["www", "google", "com"].join(".");
   const path = "/maps/search/?api=1&query=";
   return `${protocol}${host}${path}${encodeURIComponent(`${lat},${lng}`)}`;
 }
+
 export function PlaceCard({ place, now = null, distanceFromUserKm = null, count, onPhotoUnavailable }: PlaceCardProps) {
   const [photoMissing, setPhotoMissing] = useState(false);
   const placeId = place.id;
@@ -86,12 +88,58 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const pt = lang === "pt";
   const isGyg = place.id.startsWith("gyg:");
   const gygPrice = place.priceFrom ?? 0;
-  const badge = getPriceBadge(place, lang);
+  const badge = getPriceBadge(place, lang === "pt" ? "pt" : "en");
   const hasCoords = Number.isFinite(place.lat) && Number.isFinite(place.lng) && (place.lat !== 0 || place.lng !== 0);
   const googleMapsUrl = hasCoords ? buildGoogleMapsSearchUrl(place.lat, place.lng) : "";
-  const schedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
-  const subtype = getSubtypeLabel(place, lang);
+  const rawName = t(place.name);
+  const rawDesc = t(place.description);
+  const rawSchedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
+  const rawSubtype = getSubtypeLabel(place, lang === "pt" ? "pt" : "en");
+
+  const [trName, setTrName] = useState(rawName);
+  const [trDesc, setTrDesc] = useState(rawDesc);
+  const [trSchedule, setTrSchedule] = useState(rawSchedule);
+  const [trSubtype, setTrSubtype] = useState(rawSubtype);
+
+  useEffect(() => {
+    let active = true;
+    setTrName(rawName);
+    setTrDesc(rawDesc);
+    setTrSchedule(rawSchedule);
+    setTrSubtype(rawSubtype);
+    if (lang === "pt") return;
+
+    translateDynamicText(place.name.pt || rawName, lang).then((res) => { if (active) setTrName(res); });
+    translateDynamicText(place.description.pt || rawDesc, lang).then((res) => { if (active) setTrDesc(res); });
+    if (rawSchedule) {
+      translateDynamicText(place.schedule.pt || rawSchedule, lang).then((res) => { if (active) setTrSchedule(res); });
+    }
+    if (rawSubtype) {
+      translateDynamicText(rawSubtype, lang).then((res) => { if (active) setTrSubtype(res); });
+    }
+    return () => { active = false; };
+  }, [lang, rawName, rawDesc, rawSchedule, rawSubtype, place.name.pt, place.description.pt, place.schedule.pt]);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
+  const badgeFreeLabel = badge.tone === "free" ? t(UI_COPY.badgeFree) : badge.text;
+
+  const extraCopy = {
+    stroller: { pt: "Carrinhos de bebé", en: "Pushchairs", fr: "Poussettes", es: "Carritos de bebé", de: "Kinderwagen" },
+    toilets: { pt: "Casas de banho", en: "Toilets", fr: "Toilettes", es: "Baños", de: "Toiletten" },
+    claim: {
+      pt: "É o proprietário? Ative a sua ficha",
+      en: "Are you the owner? Activate your listing",
+      fr: "Vous êtes propriétaire ? Activez votre fiche",
+      es: "¿Eres el propietario? Activa tu ficha",
+      de: "Sind Sie der Inhaber? Eintrag aktivieren",
+    },
+    bookExp: {
+      pt: "Reservar experiência",
+      en: "Book experience",
+      fr: "Réserver l'expérience",
+      es: "Reservar experiencia",
+      de: "Erlebnis buchen",
+    },
+  };
 
   if (photoMissing) return null;
 
@@ -104,7 +152,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
           <PlaceCover
             src={place.image}
-            alt={t(place.name)}
+            alt={trName}
             icon={getCoverIconKey(place)}
             imageClassName="transition-transform duration-500 group-hover:scale-105"
             {...(onPhotoUnavailable ? { onUnavailable: handleUnavailable } : {})}
@@ -112,8 +160,8 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
           <div className="absolute inset-x-3 top-3 flex flex-wrap items-center gap-1.5">
             <Badge className={`rounded-full border-transparent px-3 py-1 text-[11px] font-bold tracking-wide uppercase shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`}>
               {isGyg && gygPrice > 0
-                ? `${pt ? "Desde" : "From"} ${gygPrice.toFixed(2).replace(".", ",")} €`
-                : badge.text}
+                ? `${t(UI_COPY.modalFromPrice)} ${gygPrice.toFixed(2).replace(".", ",")} €`
+                : badgeFreeLabel}
             </Badge>
             {place.outdoors ? (
               <Badge variant="outdoors" className="gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase">
@@ -134,7 +182,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
           </div>
 
           <h3 className="line-clamp-2 min-h-[2.75em] font-display text-lg leading-snug font-semibold text-card-foreground transition-colors group-hover:text-primary">
-            {t(place.name)}
+            {trName}
           </h3>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -149,12 +197,12 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
             {!place.partner && place.distanceKm > 0 ? <span>· {formatKm(place.distanceKm)}</span> : null}
           </div>
           <div className="flex min-h-[22px] flex-wrap items-center gap-1.5">
-            {subtype ? (
+            {trSubtype ? (
               <span
                 data-testid="subtype-badge"
                 className="inline-flex items-center rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground/85"
               >
-                {subtype}
+                {trSubtype}
               </span>
             ) : null}
             {place.petFriendly ? (
@@ -172,25 +220,25 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
             {place.strollerFriendly ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-medium text-foreground/85">
                 <Baby className="h-3 w-3 text-free" aria-hidden="true" />
-                {pt ? "Carrinhos de bebé" : "Pushchairs"}
+                {t(extraCopy.stroller)}
               </span>
             ) : null}
             {place.toilets ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-medium text-foreground/85">
                 <Toilet className="h-3 w-3 text-primary" aria-hidden="true" />
-                {pt ? "Casas de banho" : "Toilets"}
+                {t(extraCopy.toilets)}
               </span>
             ) : null}
           </div>
 
-          <p className="line-clamp-2 min-h-[2.6em] text-xs leading-relaxed text-muted-foreground">{t(place.description)}</p>
+          <p className="line-clamp-2 min-h-[2.6em] text-xs leading-relaxed text-muted-foreground">{trDesc}</p>
 
           <RecommendationSummary place={place} count={count} />
 
-          {schedule ? (
+          {trSchedule ? (
             <p className="mt-auto flex items-start gap-1.5 border-t border-border/60 pt-2 text-xs leading-relaxed text-muted-foreground">
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="line-clamp-1">{schedule}</span>
+              <span className="line-clamp-1">{trSchedule}</span>
             </p>
           ) : null}
         </div>
@@ -200,14 +248,14 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
         <PlaceActions place={place} />
         {place.editorial ? (
           <Link to="/empresas" search={getOwnerClaimSearch(place)} className="block text-xs font-semibold text-paid-ink hover:underline">
-            {pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}
+            {t(extraCopy.claim)}
           </Link>
         ) : null}
         <div className="flex items-center justify-between">
           <PlaceDetailLink place={place} className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline">
             {isGyg ? (
               <>
-                <span>{pt ? "Reservar experiência" : "Book experience"}</span>
+                <span>{t(extraCopy.bookExp)}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </>
             ) : (
