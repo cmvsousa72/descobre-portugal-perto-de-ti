@@ -35,7 +35,6 @@ function slugify(value: string): string {
 }
 
 function resolveCategory(raw: RawRow): RecursoCategoryId | undefined {
-  // The source table decides first: a monument stays a monument whatever its own sub-type says.
   for (const key of ORIGIN_COLUMNS) {
     const origin = resolveRecursoCategory(raw[key]);
     if (origin === "monumentos" || origin === "miradouros") return origin;
@@ -43,11 +42,10 @@ function resolveCategory(raw: RawRow): RecursoCategoryId | undefined {
   for (const key of ["categoria", "subcategoria", ...ORIGIN_COLUMNS]) {
     const category = resolveRecursoCategory(raw[key]);
     if (category) return category;
-  export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
+  }
   return undefined;
 }
 
-/**
 export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
   if (raw["ativo"] === false) return null;
   const nome = first(raw, ["nome", "titulo", "designacao", "name"]);
@@ -85,7 +83,6 @@ export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
   });
   return row && row.estado_funcionamento === "ativo" ? row : null;
 }
-/** Table rows keep their full facts; the view adds every point the table does not hold. */
 export function mergePontos(recursos: readonly Place[], pontos: readonly Place[]): Place[] {
   const seen = new Set(recursos.map((place) => place.id));
   const result = [...recursos];
@@ -112,10 +109,6 @@ async function readView(ordered: boolean): Promise<RawRow[] | null> {
   return rows;
 }
 
-/**
- * Every point of the unified view as a place. Empty when the view cannot be read yet
- * (public read not granted on the tables behind it), so the page keeps the table read.
- */
 export async function fetchPontosInteresseAsPlaces(): Promise<Place[]> {
   const rows = (await readView(true)) ?? (await readView(false));
   if (!rows) {
@@ -130,7 +123,6 @@ export async function fetchPontosInteresseAsPlaces(): Promise<Place[]> {
   return places;
 }
 
-/** The public inventory behind the home list, the counter, the plan generator and the sitemap. */
 export async function fetchInventoryPlaces(): Promise<Place[]> {
   const [recursos, pontos] = await Promise.all([
     fetchRecursosTuristicosAsPlaces(),
@@ -139,7 +131,6 @@ export async function fetchInventoryPlaces(): Promise<Place[]> {
   return mergePontos(recursos, pontos);
 }
 
-/** The kind of each viewpoint (coast, mountain range...), which the unified view does not carry. */
 export async function fetchMiradouroTipos(slugs: readonly string[] | null): Promise<Record<string, string>> {
   if (!supabase || slugs?.length === 0) return {};
   const base = supabase.from("miradouros").select("slug, tipo");
@@ -152,7 +143,6 @@ export async function fetchMiradouroTipos(slugs: readonly string[] | null): Prom
   return tipos;
 }
 
-/** One monument or viewpoint by its place id (`monumento:<slug>` / `miradouro:<slug>`). */
 export async function fetchPontoPlaceById(placeId: string): Promise<Place | null> {
   if (!supabase) return null;
   const slug = placeId.slice(placeId.indexOf(":") + 1);
@@ -166,6 +156,5 @@ export async function fetchPontoPlaceById(placeId: string): Promise<Place | null
     const place = row ? mapRecursoTuristicoToPlace(row) : null;
     if (place?.id === placeId) return place;
   }
-  // The view may have no slug column: find the point in the full list.
   return (await fetchInventoryPlaces()).find((place) => place.id === placeId) ?? null;
 }
