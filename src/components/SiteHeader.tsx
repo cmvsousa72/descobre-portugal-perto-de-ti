@@ -13,9 +13,9 @@ export function SiteHeader({
 }) {
   const { lang, setLang, t } = useLanguage();
   const visitor = useVisitor();
-  const pt = lang === "pt";
   const visits = visitor.visited.length;
   const level = getVisitorLevel(visits);
+  const levelText = t(level.label);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md">
@@ -30,13 +30,13 @@ export function SiteHeader({
             aria-label="Language switcher"
             className="inline-flex h-9 items-center rounded-full border border-border bg-sand p-0.5"
           >
-            {(["pt", "en"] as const).map((code) => (
+            {(["pt", "en", "fr", "es", "de"] as const).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setLang(code)}
                 aria-pressed={lang === code}
-                className={`h-8 cursor-pointer rounded-full px-2 text-xs font-semibold transition-colors sm:px-3 ${
+                className={`h-8 cursor-pointer rounded-full px-1.5 text-[11px] font-semibold transition-colors sm:px-2.5 sm:text-xs ${
                   lang === code
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -46,7 +46,6 @@ export function SiteHeader({
               </button>
             ))}
           </div>
-
           {currentPath === "/empresas" ? (
             <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-2.5 sm:px-4">
               <Link to="/">{t(UI_COPY.backToGuide)}</Link>
@@ -55,7 +54,7 @@ export function SiteHeader({
             <Button asChild variant="default" size="sm" className="h-9 gap-1.5 rounded-full px-2.5 sm:gap-2 sm:px-4">
               <Link to="/empresas">
                 <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="text-xs font-semibold sm:text-sm">{t(UI_COPY.forBusinesses)}</span>
+                <span className="hidden text-xs font-semibold md:inline sm:text-sm">{t(UI_COPY.forBusinesses)}</span>
               </Link>
             </Button>
           )}
@@ -71,24 +70,24 @@ export function SiteHeader({
           >
             <Stamp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
-              {pt ? "Nível" : "Level"}: <strong className="text-foreground">{level.label[lang]}</strong> • {visits}{" "}
-              {pt ? (visits === 1 ? "visita" : "visitas") : visits === 1 ? "visit" : "visits"}
+              {t(UI_COPY.navLevel)}: <strong className="text-foreground">{levelText}</strong> • {visits}{" "}
+              {visits === 1 ? t(UI_COPY.navVisitSingular) : t(UI_COPY.navVisitPlural)}
             </span>
           </button>
-          <nav aria-label={pt ? "Menu" : "Menu"} className="flex shrink-0 items-center gap-3 sm:gap-5">
+          <nav aria-label="Menu" className="flex shrink-0 items-center gap-3 sm:gap-5">
             <Link to="/experiencias" className="inline-flex items-center gap-1.5 font-semibold text-amber-800 hover:underline">
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{pt ? "Experiências" : "Experiences"}</span>
+              <span>{t(UI_COPY.navExperiences)}</span>
             </Link>
             <Link to="/sugerir" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
               <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sm:hidden">{pt ? "Sugerir" : "Suggest"}</span>
-              <span className="hidden sm:inline">{pt ? "Sugerir um Local" : "Suggest a Place"}</span>
+              <span className="sm:hidden">{t(UI_COPY.navSuggestShort)}</span>
+              <span className="hidden sm:inline">{t(UI_COPY.navSuggestLong)}</span>
             </Link>
             <Link to="/roteiro" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
               <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sm:hidden">{pt ? "Roteiro" : "Itinerary"}</span>
-              <span className="hidden sm:inline">{pt ? "O Meu Roteiro" : "My Itinerary"}</span> ({visitor.itinerary.length})
+              <span className="sm:hidden">{t(UI_COPY.navItineraryShort)}</span>
+              <span className="hidden sm:inline">{t(UI_COPY.navItineraryLong)}</span> ({visitor.itinerary.length})
             </Link>
           </nav>
         </div>
