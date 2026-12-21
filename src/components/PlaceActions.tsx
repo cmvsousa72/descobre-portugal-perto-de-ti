@@ -18,7 +18,7 @@ const pill =
 
 /** "👍 18 recomendações" plus the most voted seal. Positive only: no stars, no comments. */
 export function RecommendationSummary({ place, count }: PlaceActionsProps) {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const visitor = useVisitor();
   const total = (count?.total ?? 0) + (visitor.sessionRecommended.has(place.id) ? 1 : 0);
   if (total <= 0) return null;
@@ -33,7 +33,7 @@ export function RecommendationSummary({ place, count }: PlaceActionsProps) {
       </span>
       {seal ? (
         <span className="rounded-full bg-free-soft px-2 py-0.5 text-[11px] text-foreground/85">
-          {seal.emoji} {seal.label[lang]}
+          {seal.emoji} {t(seal.label)}
         </span>
       ) : null}
     </p>
@@ -41,7 +41,7 @@ export function RecommendationSummary({ place, count }: PlaceActionsProps) {
 }
 
 export function PlaceActions({ place }: PlaceActionsProps) {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const visitor = useVisitor();
   const recommend = useServerFn(recommendPlace);
   const [choosing, setChoosing] = useState(false);
@@ -119,7 +119,7 @@ export function PlaceActions({ place }: PlaceActionsProps) {
                 onClick={() => sendRecommendation(seal.id)}
                 className="h-8 cursor-pointer rounded-full border border-border bg-card px-2.5 text-xs font-medium hover:border-free"
               >
-                {seal.emoji} {seal.label[lang]}
+                {seal.emoji} {t(seal.label)}
               </button>
             ))}
             <button

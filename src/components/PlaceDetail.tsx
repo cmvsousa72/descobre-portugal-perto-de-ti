@@ -37,6 +37,7 @@ import { BADGE_TONE_CLASS, PlaceDetailLink } from "@/components/PlaceCard";
 import { PlaceCover } from "@/components/PlaceCover";
 import { getCoverIconKey } from "@/lib/place-cover";
 import { RecursoFacts } from "@/components/RecursoFacts";
+import { getRecursoLocalizedText } from "@/lib/recursos-turisticos";
 import { PLACES, getThemeLabel, getPlaceTheme } from "@/data/places";
 import type { Place } from "@/data/place-types";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -89,12 +90,8 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
   const { lang, t } = useLanguage();
   const safeLang = lang === "pt" ? "pt" : "en";
 
-  const inv = place.inventory as Record<string, any> | undefined;
-  const invTitle = lang !== "pt" && inv?.[`nome_${lang}`] ? String(inv[`nome_${lang}`]) : "";
-  const invDesc = lang !== "pt" && inv?.[`descricao_${lang}`] ? String(inv[`descricao_${lang}`]) : "";
-
-  const rawTitle = invTitle || t(place.name);
-  const rawDesc = invDesc || t(place.description);
+  const rawTitle = getRecursoLocalizedText(place.inventory, "nome", lang) ?? t(place.name);
+  const rawDesc = getRecursoLocalizedText(place.inventory, "descricao", lang) ?? t(place.description);
   const rawSchedule = t(place.schedule);
   const [title, setTitle] = useState(rawTitle);
   const [description, setDescription] = useState(rawDesc);
@@ -423,7 +420,7 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
                     {t(UI_COPY.whatToBringTitle)}
                   </h2>
                   <div className="flex flex-wrap gap-2">
-                    {(place.whatToBring[lang] ?? place.whatToBring.en ?? place.whatToBring.pt).map((item) => (
+                    {place.whatToBring[safeLang].map((item) => (
                       <span
                         key={item}
                         className="rounded-full border border-border bg-sand/50 px-3.5 py-1 text-xs font-medium text-foreground"
@@ -440,7 +437,7 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
                     {t(UI_COPY.modalTipsTitle)}
                   </h2>
                   <ul className="space-y-2 text-sm text-muted-foreground">
-                    {(place.tips[lang] ?? place.tips.en ?? place.tips.pt).map((tip) => (
+                    {place.tips[safeLang].map((tip) => (
                       <li key={tip} className="flex items-start gap-2.5">
                         <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                         <span>{tip}</span>

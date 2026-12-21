@@ -9,7 +9,7 @@ import { getVisitorLevel } from "@/lib/visitor-level";
 export function SiteHeader({
   currentPath = "/",
 }: {
-  currentPath?: "/" | "/empresas" | "/locais" | "/experiencias";
+  currentPath?: "/" | "/empresas" | "/locais" | "/experiencias" | "/admin/curadoria";
 }) {
   const { lang, setLang, t } = useLanguage();
   const visitor = useVisitor();

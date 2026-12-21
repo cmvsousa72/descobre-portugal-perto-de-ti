@@ -79,6 +79,7 @@ function Choice<T extends string>({
 export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
   const { lang } = useLanguage();
   const pt = lang === "pt";
+  const safeLang = pt ? "pt" : "en";
   const visitor = useVisitor();
   const loadInventory = useServerFn(getHomeInventory);
   const [open, setOpen] = useState(false);
@@ -259,9 +260,9 @@ export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
         </button>
       </div>
 
-      <Choice legend={pt ? "Companhia" : "Company"} options={COMPANIES} value={company} onChange={setCompany} lang={lang} />
-      <Choice legend={pt ? "Orçamento" : "Budget"} options={BUDGETS} value={budget} onChange={setBudget} lang={lang} />
-      <Choice legend={pt ? "Clima" : "Weather"} options={WEATHERS} value={weather} onChange={setWeather} lang={lang} />
+      <Choice legend={pt ? "Companhia" : "Company"} options={COMPANIES} value={company} onChange={setCompany} lang={safeLang} />
+      <Choice legend={pt ? "Orçamento" : "Budget"} options={BUDGETS} value={budget} onChange={setBudget} lang={safeLang} />
+      <Choice legend={pt ? "Clima" : "Weather"} options={WEATHERS} value={weather} onChange={setWeather} lang={safeLang} />
 
       <Button type="button" onClick={handleGenerate} disabled={!ready || loading} className="h-11 w-full gap-2 rounded-xl">
         {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
@@ -289,19 +290,19 @@ export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
               {plan.stops.map((item, index) => (
                 <li key={`${item.kind}-${item.place?.id ?? "livre"}`} className="rounded-xl border border-border bg-card p-3">
                   <p className="text-[11px] font-bold tracking-wide text-primary uppercase tabular-nums">
-                    {formatStopTime(item)} · {STOP_LABELS[item.kind][lang]}
+                    {formatStopTime(item)} · {STOP_LABELS[item.kind][safeLang]}
                   </p>
                   {item.place ? (
                     <>
                       <PlaceDetailLink place={item.place} className="mt-0.5 block text-sm font-semibold text-foreground hover:text-primary hover:underline">
-                        <span onClick={onNavigate} className="block">{item.place.name[lang]}</span>
+                        <span onClick={onNavigate} className="block">{item.place.name[safeLang]}</span>
                       </PlaceDetailLink>
                       <p className="text-xs text-muted-foreground">
                         {item.place.municipality} · {getPriceBadge(item.place, lang).text}
                       </p>
                     </>
                   ) : (
-                    <p className="mt-0.5 text-sm font-semibold text-foreground">{FREE_LUNCH_LABEL[lang]}</p>
+                    <p className="mt-0.5 text-sm font-semibold text-foreground">{FREE_LUNCH_LABEL[safeLang]}</p>
                   )}
                   {item.place || item.kind === "lunch" ? (
                     <button

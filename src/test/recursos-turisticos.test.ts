@@ -13,6 +13,7 @@ import {
   fetchRecursosTuristicos,
   formatRecursoPrice,
   getRecursoFacts,
+  getRecursoLocalizedText,
   normalizeRecursoRow,
   mapRecursoTuristicoToPlace,
   RECURSO_TURISTICO_FIELDS,
@@ -168,6 +169,22 @@ describe("National tourism inventory", () => {
     });
     expect(normalizeRecursoRow({ ...row, latitude: null })).toBeNull();
     expect(normalizeRecursoRow({ ...row, categoria: "hoteis" })).toBeNull();
+  });
+
+  it("uses the requested translation and falls back to Portuguese when it is missing", () => {
+    const translated = {
+      ...row,
+      descricao: "Descrição em português",
+      nome_en: "Morro Garden",
+      nome_fr: " ",
+      descricao_en: "English description",
+      descricao_fr: null,
+    };
+    expect(getRecursoLocalizedText(translated, "nome", "en")).toBe("Morro Garden");
+    expect(getRecursoLocalizedText(translated, "nome", "fr")).toBe("Jardim do Morro");
+    expect(getRecursoLocalizedText(translated, "nome", "pt")).toBe("Jardim do Morro");
+    expect(getRecursoLocalizedText(translated, "descricao", "en")).toBe("English description");
+    expect(getRecursoLocalizedText(translated, "descricao", "fr")).toBe("Descrição em português");
   });
 
   it("shows free, paid and unknown entry prices distinctly", () => {

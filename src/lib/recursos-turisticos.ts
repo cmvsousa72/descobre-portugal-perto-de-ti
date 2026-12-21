@@ -1,4 +1,5 @@
 import { ownPhoto } from "@/lib/place-cover";
+import type { Language } from "@/lib/i18n";
 import type {
   DayOfWeek,
   DifficultyLevel,
@@ -118,6 +119,26 @@ function bilingual(
   };
 }
 
+const LOCALIZED_TEXT_KEYS = {
+  nome: { en: "nome_en", fr: "nome_fr", es: "nome_es", de: "nome_de" },
+  descricao: { en: "descricao_en", fr: "descricao_fr", es: "descricao_es", de: "descricao_de" },
+} as const;
+
+/** Database text in the selected language, falling back to the Portuguese column. */
+export function getRecursoLocalizedText(
+  row: RecursoTuristicoRow | undefined,
+  field: "nome" | "descricao",
+  lang: Language,
+): string | null {
+  if (!row) return null;
+  if (lang !== "pt") {
+    const translated = row[LOCALIZED_TEXT_KEYS[field][lang]];
+    if (typeof translated === "string" && translated.trim()) return translated;
+  }
+  const fallback = row[field];
+  return typeof fallback === "string" && fallback.trim() ? fallback : null;
+}
+
 export function formatRecursoDuration(minutes: number): { pt: string; en: string } {
   const safeMinutes = Number.isFinite(minutes) ? Math.max(0, Math.round(minutes)) : 0;
   if (safeMinutes === 0) return { pt: "—", en: "—" };
@@ -202,7 +223,8 @@ export function mapRecursoTuristicoToPlace(row: RecursoTuristicoRow): Place {
     ...(website ? { website } : {}),
   };
 }
-type Lang = "pt" | "en";
+type Lang = Language;
+type FactLang = "pt" | "en";
 type RawRow = Record<string, unknown>;
 
 const ESTADOS: readonly EstadoFuncionamento[] = ["ativo", "condicionado", "encerrado", "pendente_confirmacao"];
@@ -352,7 +374,7 @@ export function formatRecursoPrice(price: number | null, lang: Lang): string {
   return lang === "pt" ? `${amount.replace(".", ",")} €` : `€${amount}`;
 }
 
-const WEEKDAYS: Record<Lang, readonly string[]> = {
+const WEEKDAYS: Record<FactLang, readonly string[]> = {
   pt: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
 };
@@ -361,7 +383,7 @@ export function formatRecursoDays(days: number[] | null, lang: Lang): string | n
   const valid = [1, 2, 3, 4, 5, 6, 0].filter((day) => (days ?? []).includes(day));
   if (!valid.length) return null;
   if (valid.length === 7) return lang === "pt" ? "Todos os dias" : "Every day";
-  return valid.map((day) => WEEKDAYS[lang][day] ?? "").join(", ");
+  return valid.map((day) => WEEKDAYS[lang === "pt" ? "pt" : "en"][day] ?? "").join(", ");
 }
 
 export type RecursoFactKey =
@@ -377,7 +399,7 @@ export interface RecursoFact {
   href?: string;
 }
 
-const FACT_LABELS: Record<RecursoFactKey, Record<Lang, string>> = {
+const FACT_LABELS: Record<RecursoFactKey, Record<FactLang, string>> = {
   morada: { pt: "Morada", en: "Address" },
   horarios: { pt: "Horários", en: "Opening hours" },
   preco: { pt: "Preço de entrada", en: "Entry price" },
@@ -403,7 +425,7 @@ function asUrl(value: string): string | undefined {
 }
 
 export function getRecursoGoogleMapsUrl(row: Pick<RecursoTuristicoRow, "latitude" | "longitude">): string {
-  return `https://google.com{row.latitude},${row.longitude}`;
+  return `https://www.google.com/maps/search/?api=1&query=${row.latitude},${row.longitude}`;
 }
 
 export function publishedOnly(value: string | null): string | null {
@@ -417,7 +439,7 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
   const add = (key: RecursoFactKey, value: string | null, link = false) => {
     if (!value) return;
     const href = link ? asUrl(value) : undefined;
-    facts.push({ key, label: FACT_LABELS[key][lang], value, ...(href ? { href } : {}) });
+    facts.push({ key, label: FACT_LABELS[key][lang === "pt" ? "pt" : "en"], value, ...(href ? { href } : {}) });
   };
   add("morada", [row.morada, row.freguesia, row.concelho].filter(Boolean).join(", ") || null);
   add("horarios", publishedOnly(row.horarios));
@@ -440,7 +462,7 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
       ? `${lang === "pt" ? String(row.extensao_km).replace(".", ",") : row.extensao_km} km`
       : null,
   );
-  add("duracao", row.duracao_texto ?? (row.duracao_estimada > 0 ? formatRecursoDuration(row.duracao_estimada)[lang] : null));
+  add("duracao", row.duracao_texto ?? (row.duracao_estimada > 0 ? formatRecursoDuration(row.duracao_estimada)[lang === "pt" ? "pt" : "en"] : null));
   add("dificuldade", row.dificuldade);
   add("acessibilidade", publishedOnly(row.acessibilidade));
   add("carrinhos", yesNo(row.acessivel_carrinhos));
@@ -454,13 +476,13 @@ export function getRecursoFacts(row: RecursoTuristicoRow, lang: Lang): RecursoFa
 }
 
 export function getRecursoEstadoLabel(estado: EstadoFuncionamento, lang: Lang): string {
-  const labels: Record<EstadoFuncionamento, Record<Lang, string>> = {
+  const labels: Record<EstadoFuncionamento, Record<FactLang, string>> = {
     ativo: { pt: "Em funcionamento", en: "Open" },
     condicionado: { pt: "Acesso condicionado", en: "Restricted access" },
     encerrado: { pt: "Encerrado", en: "Closed" },
     pendente_confirmacao: { pt: "Por confirmar", en: "To be confirmed" },
   };
-  return labels[estado][lang];
+  return labels[estado][lang === "pt" ? "pt" : "en"];
 }
 
 export async function fetchRecursosTuristicosAsPlaces(): Promise<Place[]> {

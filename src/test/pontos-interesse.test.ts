@@ -54,6 +54,34 @@ describe("unified points of interest view", () => {
     expect(place?.id).toBe("recurso:museu-do-abade-de-bacal");
   });
 
+  it("keeps the translated names and descriptions from the unified view", () => {
+    const place = toPlace({
+      tipo: "recurso",
+      categoria: "museus",
+      slug: "museu-traduzido",
+      nome: "Museu Português",
+      nome_en: "Portuguese Museum",
+      nome_fr: "Musée portugais",
+      descricao: "Descrição portuguesa",
+      descricao_en: "English description",
+      descricao_fr: "Description française",
+      distrito: "porto",
+      concelho: "Porto",
+      latitude: 41.1,
+      longitude: -8.6,
+    });
+    expect(place?.inventory).toMatchObject({
+      nome_en: "Portuguese Museum",
+      nome_fr: "Musée portugais",
+      descricao_en: "English description",
+      descricao_fr: "Description française",
+    });
+    expect(place?.name.en).toBe("Portuguese Museum");
+    expect(place?.name.fr).toBe("Musée portugais");
+    expect(place?.description.en).toBe("English description");
+    expect(place?.description.fr).toBe("Description française");
+  });
+
   it("drops rows that are closed or cannot be placed", () => {
     const base = { tipo: "monumento", nome: "Torre", concelho: "Braga", latitude: 41.5, longitude: -8.4 };
     expect(toPlace({ ...base, estado: "encerrado" })).toBeNull();

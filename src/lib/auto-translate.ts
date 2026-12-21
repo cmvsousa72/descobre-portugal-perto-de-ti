@@ -40,21 +40,3 @@ export function translateDynamicText(text: string, targetLang: Language): Promis
   inflight.set(key, promise);
   return promise;
 }
-  useEffect(() => {
-    let active = true;
-    setTrName(rawName);
-    setTrDesc(rawDesc);
-    setTrSchedule(rawSchedule);
-    setTrSubtype(rawSubtype);
-    if (lang === "pt") return;
-
-    translateDynamicText(rawName, lang).then((res) => { if (active) setTrName(res); });
-    translateDynamicText(rawDesc, lang).then((res) => { if (active) setTrDesc(res); });
-    if (rawSchedule) {
-      translateDynamicText(rawSchedule, lang).then((res) => { if (active) setTrSchedule(res); });
-    }
-    if (rawSubtype) {
-      translateDynamicText(rawSubtype, lang).then((res) => { if (active) setTrSubtype(res); });
-    }
-    return () => { active = false; };
-  }, [lang, rawName, rawDesc, rawSchedule, rawSubtype]);

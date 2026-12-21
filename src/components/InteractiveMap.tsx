@@ -112,9 +112,9 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
 
       // The popup is built when it is opened, not for every pin.
       const buildPopup = () => {
-      const districtLabel = getDistrictLabel(place.district)[lang];
-      const placeName = place.name[lang];
-      const schedule = publishedOnly(place.schedule[lang]) ?? "";
+      const districtLabel = t(getDistrictLabel(place.district));
+      const placeName = t(place.name);
+      const schedule = publishedOnly(t(place.schedule)) ?? "";
       const pt = lang === "pt";
       const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
       const linkStyle = "color:var(--primary);font-weight:600;";
@@ -127,7 +127,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       ]
         .filter(Boolean)
         .join(" · ");
-      const openDetailLabel = UI_COPY.mapOpenDetail[lang];
+      const openDetailLabel = t(UI_COPY.mapOpenDetail);
       const badgeText = getPriceBadge(place, lang).text;
       const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "partner" ? "var(--paid)" : "var(--culture)";
       const badgeFg = pinKind === "free" ? "var(--free-foreground)" : pinKind === "partner" ? "var(--paid-foreground)" : "var(--culture-foreground)";
@@ -143,7 +143,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
             </div>
             <p style="font-family:var(--font-display);font-size:15px;font-weight:700;margin:0 0 4px;color:var(--foreground);line-height:1.25;">${escapeHtml(placeName)}</p>
             ${schedule ? `<p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(schedule)}</p>` : ""}
-            <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(place.address[lang])}<br /><a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${escapeHtml(UI_COPY.viewOnGoogleMaps[lang])} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>
+            <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(t(place.address))}<br /><a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${escapeHtml(t(UI_COPY.viewOnGoogleMaps))} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>
             <p style="font-size:11px;margin:0 0 10px;">${extraLinks}</p>
             ${place.editorial ? `<p style="font-size:11px;margin:0 0 10px;"><a href="/empresas?${escapeHtml(claim)}" style="color:var(--paid-ink);font-weight:700;">${pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}</a></p>` : ""}
             <button type="button" data-open-place style="width:100%;background:var(--primary);color:var(--primary-foreground);border:0;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(openDetailLabel)}</button>

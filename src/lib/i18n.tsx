@@ -179,69 +179,145 @@ export const UI_COPY = {
     es: "Cargando el clima de Portugal...",
     de: "Wetter für Portugal wird geladen...",
   },
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-
-export type Language = "pt" | "en" | "fr" | "es" | "de";
-
-export interface BilingualText {
-  pt: string;
-  en: string;
-  fr?: string;
-  es?: string;
-  de?: string;
-}
-
-interface LanguageContextValue {
-  lang: Language;
-  setLang: (lang: Language) => void;
-  t: (text: BilingualText) => string;
-}
-
-const STORAGE_KEY = "portugal365-lang";
-const LanguageContext = createContext<LanguageContextValue | null>(null);
-
-function applyGoogleTranslate(targetLang: Language) {
-  if (typeof document === "undefined") return;
-  const host = window.location.hostname;
-  const cookieVal = targetLang === "pt" ? "/pt/pt" : `/pt/${targetLang}`;
-  document.cookie = `googtrans=${cookieVal}; path=/`;
-  if (host && host !== "localhost") {
-    document.cookie = `googtrans=${cookieVal}; path=/; domain=.${host}`;
-  }
-  const select = document.querySelector(".goog-te-combo") as HTMLSelectElement | null;
-  if (select && select.value !== targetLang) {
-    select.value = targetLang === "pt" ? "" : targetLang;
-    select.dispatchEvent(new Event("change"));
-  }
-}
-
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Language>("pt");
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY) as Language | null;
-      if (stored === "pt" || stored === "en" || stored === "fr" || stored === "es" || stored === "de") {
-        setLangState(stored);
-        if (stored !== "pt") applyGoogleTranslate(stored);
-      }
-    } catch {}
-  }, []);
-
-  const setLang = (next: Language) => {
-    setLangState(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {}
-    applyGoogleTranslate(next);
-    if (next === "pt") {
-      window.location.reload();
-    }
-  };
-
-  const t = (text: BilingualText) => text[lang] || text.en || text.pt;
-
-  return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>{children}</LanguageContext.Provider>
-  );
-}
+  weatherError: {
+    pt: "Meteorologia temporariamente indisponível — continua a explorar as sugestões abertas hoje.",
+    en: "Weather temporarily unavailable — keep exploring spots open today.",
+    fr: "Météo temporairement indisponible — continuez à explorer les lieux ouverts aujourd'hui.",
+    es: "Clima temporalmente no disponible — sigue explorando los lugares abiertos hoy.",
+    de: "Wetter vorübergehend nicht verfügbar — entdecke weiterhin heute geöffnete Orte.",
+  },
+  weatherApplyOutdoors: {
+    pt: "Ver atividades ao ar livre",
+    en: "Explore outdoor picks",
+    fr: "Voir les activités en plein air",
+    es: "Ver actividades al aire libre",
+    de: "Outdoor-Aktivitäten ansehen",
+  },
+  weatherApplyMarkets: {
+    pt: "Ver mercados cobertos",
+    en: "Explore covered markets",
+    fr: "Voir les marchés couverts",
+    es: "Ver mercados cubiertos",
+    de: "Überdachte Märkte ansehen",
+  },
+  weatherSuggestedSpot: { pt: "Sugestão agora", en: "Suggested now", fr: "Suggestion du moment", es: "Sugerencia ahora", de: "Empfehlung jetzt" },
+  distanceLabel: { pt: "Distância", en: "Distance", fr: "Distance", es: "Distancia", de: "Entfernung" },
+  durationLabel: { pt: "Duração", en: "Duration", fr: "Durée", es: "Duración", de: "Dauer" },
+  difficultyLabel: { pt: "Dificuldade", en: "Difficulty", fr: "Difficulté", es: "Dificultad", de: "Schwierigkeit" },
+  bestTimeLabel: { pt: "Melhor hora / época", en: "Best time / season", fr: "Meilleur moment / saison", es: "Mejor hora / época", de: "Beste Zeit / Saison" },
+  freeParkingLabel: { pt: "Estacionamento gratuito", en: "Free parking tip", fr: "Parking gratuit", es: "Aparcamiento gratuito", de: "Kostenloses Parken" },
+  openDaysLabel: { pt: "Dias abertos", en: "Open days", fr: "Jours d'ouverture", es: "Días abierto", de: "Öffnungstage" },
+  coordinatesLabel: { pt: "Coordenadas GPS", en: "GPS Coordinates", fr: "Coordonnées GPS", es: "Coordenadas GPS", de: "GPS-Koordinaten" },
+  petFriendly: { pt: "Pet-Friendly", en: "Pet-Friendly", fr: "Animaux acceptés", es: "Admiten mascotas", de: "Haustierfreundlich" },
+  notPetFriendly: { pt: "Sem animais", en: "No pets", fr: "Animaux non admis", es: "Sin mascotas", de: "Keine Haustiere" },
+  familyFriendly: { pt: "Para Famílias", en: "Family-Friendly", fr: "Idéal en famille", es: "Para familias", de: "Familienfreundlich" },
+  notFamilyFriendly: { pt: "Recomendado adultos", en: "Adults recommended", fr: "Conseillé aux adultes", es: "Recomendado adultos", de: "Für Erwachsene empfohlen" },
+  whatToBringTitle: { pt: "O que levar", en: "What to bring", fr: "Quoi apporter", es: "Qué llevar", de: "Was mitbringen" },
+  viewOnGoogleMaps: { pt: "Ver no Google Maps", en: "View on Google Maps", fr: "Voir sur Google Maps", es: "Ver en Google Maps", de: "Auf Google Maps ansehen" },
+  openInGoogleMaps: { pt: "Abrir no Google Maps", en: "Open in Google Maps", fr: "Ouvrir dans Google Maps", es: "Abrir en Google Maps", de: "In Google Maps öffnen" },
+  placeNotFoundTitle: { pt: "Local não encontrado", en: "Place not found", fr: "Lieu introuvable", es: "Lugar no encontrado", de: "Ort nicht gefunden" },
+  placeNotFoundBody: {
+    pt: "Não encontrámos este local no guia Portugal365. Volta à listagem para explorar todas as experiências.",
+    en: "We couldn't find this spot in the Portugal365 guide. Head back to explore all experiences.",
+    fr: "Nous n'avons pas trouvé ce lieu dans le guide Portugal365. Retournez à la liste pour explorer toutes les expériences.",
+    es: "No encontramos este lugar en la guía Portugal365. Vuelve al listado para explorar todas las experiencias.",
+    de: "Wir konnten diesen Ort im Portugal365-Guide nicht finden. Kehre zur Liste zurück, um alle Erlebnisse zu entdecken.",
+  },
+  modalTipsTitle: { pt: "Dicas úteis", en: "Useful tips", fr: "Conseils utiles", es: "Consejos útiles", de: "Nützliche Tipps" },
+  modalLocationTitle: { pt: "Localização", en: "Location", fr: "Emplacement", es: "Ubicación", de: "Standort" },
+  modalScheduleTitle: { pt: "Horário / Data", en: "Schedule / Dates", fr: "Horaires / Dates", es: "Horario / Fecha", de: "Öffnungszeiten / Datum" },
+  modalOpenMaps: { pt: "Abrir no Google Maps / Como Chegar", en: "Open in Google Maps / Directions", fr: "Ouvrir dans Google Maps / Itinéraire", es: "Abrir en Google Maps / Cómo llegar", de: "In Google Maps öffnen / Route" },
+  modalShare: { pt: "Partilhar", en: "Share", fr: "Partager", es: "Compartir", de: "Teilen" },
+  modalShareCopied: {
+    pt: "Ligação copiada para partilhar!",
+    en: "Link copied to share!",
+    fr: "Lien copié pour partager !",
+    es: "¡Enlace copiado para compartir!",
+    de: "Link zum Teilen kopiert!",
+  },
+  modalWhatsapp: { pt: "Reservar / Falar no WhatsApp", en: "Book / Chat on WhatsApp", fr: "Réserver / Discuter sur WhatsApp", es: "Reservar / Hablar por WhatsApp", de: "Buchen / Auf WhatsApp schreiben" },
+  modalWebsite: { pt: "Visitar Website", en: "Visit Website", fr: "Visiter le site web", es: "Visitar sitio web", de: "Webseite besuchen" },
+  modalFromPrice: { pt: "Desde", en: "From", fr: "Dès", es: "Desde", de: "Ab" },
+  modalPerPerson: { pt: "por pessoa", en: "per person", fr: "par personne", es: "por persona", de: "pro Person" },
+  mapOpenDetail: { pt: "Ver detalhes", en: "View details", fr: "Voir les détails", es: "Ver detalles", de: "Details ansehen" },
+  mapLegendFree: { pt: "Grátis", en: "Free", fr: "Gratuit", es: "Gratis", de: "Kostenlos" },
+  mapLegendPaid: { pt: "Operador Local", en: "Local Operator", fr: "Opérateur Local", es: "Operador Local", de: "Lokaler Anbieter" },
+  mapLegendFeatured: { pt: "Destaque", en: "Featured", fr: "À la une", es: "Destacado", de: "Highlight" },
+  mapLoading: { pt: "A carregar mapa interativo...", en: "Loading interactive map...", fr: "Chargement de la carte interactive...", es: "Cargando mapa interactivo...", de: "Interaktive Karte wird geladen..." },
+  footerTagline: {
+    pt: "Portugal365 — Guia hiperlocal de eventos gratuitos e operadores turísticos sem comissões.",
+    en: "Portugal365 — Hyperlocal guide to free events and zero-commission local operators.",
+    fr: "Portugal365 — Guide hyperlocal d'événements gratuits et d'opérateurs touristiques sans commission.",
+    es: "Portugal365 — Guía hiperlocal de eventos gratuitos y operadores turísticos sin comisiones.",
+    de: "Portugal365 — Hyperlokaler Guide für kostenlose Events und lokale Anbieter ohne Provisionen.",
+  },
+  bizEyebrow: {
+    pt: "Para Operadores & Negócios Locais • 0% Comissões",
+    en: "For Operators & Local Businesses • 0% Commissions",
+    fr: "Pour Opérateurs & Commerces Locaux • 0% Commission",
+    es: "Para Operadores y Negocios Locales • 0% Comisiones",
+    de: "Für Anbieter & Lokale Geschäfte • 0% Provision",
+  },
+  bizTitle: {
+    pt: "Coloca a tua experiência no radar de quem já está no concelho.",
+    en: "Put your experience in front of travelers already in your municipality.",
+    fr: "Placez votre expérience devant les voyageurs déjà présents dans votre commune.",
+    es: "Pon tu experiencia en el radar de quienes ya están en el municipio.",
+    de: "Bringe dein Erlebnis auf den Radar von Reisenden direkt vor Ort.",
+  },
+  bizSubtitle: {
+    pt: "No Portugal365 cobramos 0% de comissões por reserva: os clientes falam diretamente contigo por WhatsApp, telefone ou site. Regista a tua atividade ou pede o selo de Destaque no topo do concelho.",
+    en: "On Portugal365 we charge 0% booking commissions: travelers contact you directly via WhatsApp, phone, or website. List your experience or request Featured placement in your municipality.",
+    fr: "Sur Portugal365, nous prélevons 0% de commission : les clients vous contactent directement via WhatsApp, téléphone ou site web.",
+    es: "En Portugal365 cobramos 0% de comisiones por reserva: los clientes hablan directamente contigo por WhatsApp, teléfono o web.",
+    de: "Auf Portugal365 berechnen wir 0% Buchungsprovision: Kunden kontaktieren dich direkt per WhatsApp, Telefon oder Website.",
+  },
+  bizAreaLabel: { pt: "Área de atividade", en: "Business area", fr: "Secteur d'activité", es: "Área de actividad", de: "Tätigkeitsbereich" },
+  bizRequestType: { pt: "Tipo de pedido", en: "Request type", fr: "Type de demande", es: "Tipo de solicitud", de: "Anfragetyp" },
+  bizOptionListing: {
+    pt: "Registar operador / experiência",
+    en: "List operator / experience",
+    fr: "Inscrire un opérateur / expérience",
+    es: "Registrar operador / experiencia",
+    de: "Anbieter / Erlebnis eintragen",
+  },
+  bizOptionFeatured: {
+    pt: "Pedir destaque no concelho",
+    en: "Request municipality spotlight",
+    fr: "Demander la mise en avant",
+    es: "Solicitar destacado en el municipio",
+    de: "Highlight in der Gemeinde anfragen",
+  },
+  bizNameLabel: { pt: "Nome do negócio ou experiência", en: "Business or experience name", fr: "Nom de l'entreprise ou expérience", es: "Nombre del negocio o experiencia", de: "Name des Unternehmens oder Erlebnisses" },
+  bizNamePlaceholder: {
+    pt: "Ex.: Passeio de Barco na Ria Formosa",
+    en: "e.g., Ria Formosa Boat Excursion",
+    fr: "Ex. : Excursion en bateau dans la Ria Formosa",
+    es: "Ej.: Paseo en barco por la Ría Formosa",
+    de: "z. B. Bootstour in der Ria Formosa",
+  },
+  bizCategoryLabel: { pt: "Categoria", en: "Category", fr: "Catégorie", es: "Categoría", de: "Kategorie" },
+  bizPriceLabel: { pt: "Preço inicial (€)", en: "Starting price (€)", fr: "Prix de départ (€)", es: "Precio inicial (€)", de: "Startpreis (€)" },
+  bizWhatsappLabel: { pt: "WhatsApp / Telefone", en: "WhatsApp / Phone", fr: "WhatsApp / Téléphone", es: "WhatsApp / Teléfono", de: "WhatsApp / Telefon" },
+  bizEmailLabel: { pt: "Email de contacto", en: "Contact email", fr: "Email de contact", es: "Email de contacto", de: "Kontakt-E-Mail" },
+  bizWebsiteLabel: { pt: "Website ou Instagram (opcional)", en: "Website or Instagram (optional)", fr: "Site web ou Instagram (optionnel)", es: "Web o Instagram (opcional)", de: "Website oder Instagram (optional)" },
+  bizDescLabel: { pt: "Descrição breve e horários", en: "Short description & schedule", fr: "Brève description et horaires", es: "Breve descripción y horarios", de: "Kurze Beschreibung & Zeiten" },
+  bizDescPlaceholder: {
+    pt: "Conta-nos o que inclui a experiência, ponto de encontro e horários habituais...",
+    en: "Tell us what is included, meeting point, and regular schedule...",
+    fr: "Décrivez ce qui est inclus, le point de rendez-vous et les horaires...",
+    es: "Cuéntanos qué incluye la experiencia, punto de encuentro y horarios...",
+    de: "Erzähle uns, was enthalten ist, Treffpunkt und reguläre Zeiten...",
+  },
+  bizSubmit: { pt: "Enviar pedido", en: "Submit request", fr: "Envoyer la demande", es: "Enviar solicitud", de: "Anfrage senden" },
+  bizSubmitting: { pt: "A gravar registo...", en: "Saving registration...", fr: "Enregistrement...", es: "Guardando registro...", de: "Wird gespeichert..." },
+  bizSuccessTitle: { pt: "Registo gravado com sucesso!", en: "Registration saved!", fr: "Inscription enregistrée !", es: "¡Registro guardado con éxito!", de: "Registrierung gespeichert!" },
+  bizSuccessBody: {
+    pt: "Os dados foram gravados na base de dados com estado pendente. A equipa Portugal365 vai rever o teu registo em breve — se preferires acelerar, podes também enviar confirmação por WhatsApp ou Email.",
+    en: "Your details have been saved to our database with pending status. The Portugal365 team will review your listing shortly — if you'd like to speed things up, you can also send confirmation via WhatsApp or Email.",
+    fr: "Vos données ont été enregistrées. L'équipe Portugal365 examinera votre fiche prochainement.",
+    es: "Los datos se han guardado correctamente. El equipo de Portugal365 revisará tu ficha en breve.",
+    de: "Deine Daten wurden gespeichert. Das Portugal365-Team wird deinen Eintrag in Kürze prüfen.",
+  },
+  bizSubmitAnother: { pt: "Submeter outra atividade", en: "Submit another activity", fr: "Soumettre une autre activité", es: "Enviar otra actividad", de: "Weitere Aktivität eintragen" },
+} as const;

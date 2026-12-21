@@ -9,7 +9,7 @@ import { PlaceCover } from "@/components/PlaceCover";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getLocalSlug, getOwnerClaimSearch, getPriceBadge, getScheduleText, getSubtypeLabel, type BadgeTone } from "@/lib/place-meta";
 import { getCoverIconKey } from "@/lib/place-cover";
-import { publishedOnly } from "@/lib/recursos-turisticos";
+import { getRecursoLocalizedText, publishedOnly } from "@/lib/recursos-turisticos";
 import type { RecommendationCount } from "@/lib/recomendacoes";
 
 interface PlaceCardProps {
@@ -91,12 +91,8 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const hasCoords = Number.isFinite(place.lat) && Number.isFinite(place.lng) && (place.lat !== 0 || place.lng !== 0);
   const googleMapsUrl = hasCoords ? buildGoogleMapsSearchUrl(place.lat, place.lng) : "";
 
-  const inv = place.inventory as Record<string, any> | undefined;
-  const invName = lang !== "pt" && inv?.[`nome_${lang}`] ? String(inv[`nome_${lang}`]) : "";
-  const invDesc = lang !== "pt" && inv?.[`descricao_${lang}`] ? String(inv[`descricao_${lang}`]) : "";
-
-  const rawName = invName || t(place.name);
-  const rawDesc = invDesc || t(place.description);
+  const rawName = getRecursoLocalizedText(place.inventory, "nome", lang) ?? t(place.name);
+  const rawDesc = getRecursoLocalizedText(place.inventory, "descricao", lang) ?? t(place.description);
   const rawSchedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const rawSubtype = getSubtypeLabel(place, lang === "pt" ? "pt" : "en");
 
