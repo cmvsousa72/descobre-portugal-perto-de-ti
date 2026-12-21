@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { getDistrictLabel, getPlaceTheme, getThemeLabel, type Place } from "@/data/places";
 import { PlaceCover } from "@/components/PlaceCover";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { translateDynamicText } from "@/lib/auto-translate";
 import { getLocalSlug, getOwnerClaimSearch, getPriceBadge, getScheduleText, getSubtypeLabel, type BadgeTone } from "@/lib/place-meta";
 import { getCoverIconKey } from "@/lib/place-cover";
 import { publishedOnly } from "@/lib/recursos-turisticos";
@@ -91,8 +90,13 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const badge = getPriceBadge(place, lang === "pt" ? "pt" : "en");
   const hasCoords = Number.isFinite(place.lat) && Number.isFinite(place.lng) && (place.lat !== 0 || place.lng !== 0);
   const googleMapsUrl = hasCoords ? buildGoogleMapsSearchUrl(place.lat, place.lng) : "";
-  const rawName = t(place.name);
-  const rawDesc = t(place.description);
+
+  const inv = place.inventory as Record<string, any> | undefined;
+  const invName = lang !== "pt" && inv?.[`nome_${lang}`] ? String(inv[`nome_${lang}`]) : "";
+  const invDesc = lang !== "pt" && inv?.[`descricao_${lang}`] ? String(inv[`descricao_${lang}`]) : "";
+
+  const rawName = invName || t(place.name);
+  const rawDesc = invDesc || t(place.description);
   const rawSchedule = place.inventory ? publishedOnly(getScheduleText(place)) : t(place.schedule);
   const rawSubtype = getSubtypeLabel(place, lang === "pt" ? "pt" : "en");
 
@@ -102,23 +106,11 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
   const [trSubtype, setTrSubtype] = useState(rawSubtype);
 
   useEffect(() => {
-    let active = true;
     setTrName(rawName);
     setTrDesc(rawDesc);
     setTrSchedule(rawSchedule);
     setTrSubtype(rawSubtype);
-    if (lang === "pt") return;
-
-    translateDynamicText(place.name.pt || rawName, lang).then((res) => { if (active) setTrName(res); });
-    translateDynamicText(place.description.pt || rawDesc, lang).then((res) => { if (active) setTrDesc(res); });
-    if (rawSchedule) {
-      translateDynamicText(place.schedule.pt || rawSchedule, lang).then((res) => { if (active) setTrSchedule(res); });
-    }
-    if (rawSubtype) {
-      translateDynamicText(rawSubtype, lang).then((res) => { if (active) setTrSubtype(res); });
-    }
-    return () => { active = false; };
-  }, [lang, rawName, rawDesc, rawSchedule, rawSubtype, place.name.pt, place.description.pt, place.schedule.pt]);
+  }, [rawName, rawDesc, rawSchedule, rawSubtype]);
   const formatKm = (km: number) => `${pt ? km.toFixed(1).replace(".", ",") : km.toFixed(1)} km`;
   const badgeFreeLabel = badge.tone === "free" ? t(UI_COPY.badgeFree) : badge.text;
 
