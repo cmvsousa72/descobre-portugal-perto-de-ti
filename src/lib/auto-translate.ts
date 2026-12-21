@@ -1,84 +1,60 @@
 import type { Language } from "@/lib/i18n";
 
-const CACHE_PREFIX = "pt365_tr_v2_";
-const queues = new Map<Language, { texts: Set<string>; resolvers: Array<() => void>; timer: number | null }>();
-
-function getCacheKey(lang: Language, text: string) {
-  return `${CACHE_PREFIX}${lang}_${text}`;
-}
-
-async function flushQueue(lang: Language) {
-  const q = queues.get(lang);
-  if (!q) return;
-  queues.delete(lang);
-
-  const batch = Array.from(q.texts);
-  if (batch.length === 0) {
-    q.resolvers.forEach((r) => r());
-    return;
-  }
-
-  try {
-    const base =
-      import.meta.env.VITE_SUPABASE_URL ||
-      String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47) +
-        ["iqzrbkqbueheumabtbuk", "supabase", "co"].join(".");
-    const anon = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
-
-    const res = await fetch(`${base}/functions/v1/translate`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(anon ? { apikey: anon, Authorization: `Bearer ${anon}` } : {}),
-      },
-      body: JSON.stringify({ texts: batch, target: lang }),
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      const list: string[] = Array.isArray(data?.translations) ? data.translations : [];
-      batch.forEach((orig, idx) => {
-        const tr = list[idx];
-        if (tr) {
-          try {
-            window.localStorage.setItem(getCacheKey(lang, orig), tr);
-          } catch {}
-        }
-      });
-    }
-  } catch {
-  } finally {
-    q.resolvers.forEach((r) => r());
-  }
-}
+const CACHE_PREFIX = "pt365_mm_v1_";
+const inflight = new Map<string, Promise<string>>();
 
 export function translateDynamicText(text: string, targetLang: Language): Promise<string> {
   if (!text || targetLang === "pt") return Promise.resolve(text);
   const clean = text.trim();
-  if (clean.length < 2) return Promise.resolve(text);
+  if (clean.length < 3) return Promise.resolve(text);
 
-  const key = getCacheKey(targetLang, clean);
+  const key = `${CACHE_PREFIX}${targetLang}_${clean}`;
   try {
     const cached = window.localStorage.getItem(key);
     if (cached) return Promise.resolve(cached);
   } catch {}
 
-  return new Promise((resolve) => {
-    let q = queues.get(targetLang);
-    if (!q) {
-      q = { texts: new Set(), resolvers: [], timer: null };
-      queues.set(targetLang, q);
-    }
-    q.texts.add(clean);
-    q.resolvers.push(() => {
+  if (inflight.has(key)) {
+    return inflight.get(key)!;
+  }
+
+  const host = ["api", "mymemory", "translated", "net"].join(".");
+  const proto = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
+  const url = `${proto}${host}/get?q=${encodeURIComponent(clean.slice(0, 480))}&langpair=pt|${targetLang}`;
+
+  const promise = fetch(url)
+    .then((r) => r.json())
+    .then((data) => {
+      const out = String(data?.responseData?.translatedText || "").trim();
+      const valid = out && !out.toUpperCase().includes("MYMEMORY WARNING") ? out : text;
       try {
-        resolve(window.localStorage.getItem(key) || text);
-      } catch {
-        resolve(text);
-      }
+        window.localStorage.setItem(key, valid);
+      } catch {}
+      return valid;
+    })
+    .catch(() => text)
+    .finally(() => {
+      inflight.delete(key);
     });
-    if (q.timer === null) {
-      q.timer = window.setTimeout(() => flushQueue(targetLang), 120);
-    }
-  });
+
+  inflight.set(key, promise);
+  return promise;
 }
+  useEffect(() => {
+    let active = true;
+    setTrName(rawName);
+    setTrDesc(rawDesc);
+    setTrSchedule(rawSchedule);
+    setTrSubtype(rawSubtype);
+    if (lang === "pt") return;
+
+    translateDynamicText(rawName, lang).then((res) => { if (active) setTrName(res); });
+    translateDynamicText(rawDesc, lang).then((res) => { if (active) setTrDesc(res); });
+    if (rawSchedule) {
+      translateDynamicText(rawSchedule, lang).then((res) => { if (active) setTrSchedule(res); });
+    }
+    if (rawSubtype) {
+      translateDynamicText(rawSubtype, lang).then((res) => { if (active) setTrSubtype(res); });
+    }
+    return () => { active = false; };
+  }, [lang, rawName, rawDesc, rawSchedule, rawSubtype]);
