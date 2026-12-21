@@ -48,9 +48,6 @@ function resolveCategory(raw: RawRow): RecursoCategoryId | undefined {
 }
 
 /**
- * One row of the unified view in the inventory shape. The view's column names are read
- * tolerantly (the tables behind it differ); a row that is inactive or cannot be placed is dropped.
- */
 export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
   if (raw["ativo"] === false) return null;
   const nome = first(raw, ["nome", "titulo", "designacao", "name"]);
@@ -61,9 +58,12 @@ export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
   const row = normalizeRecursoRow({
     ...raw,
     nome,
+    nome_en: first(raw, ["nome_en"]),
+    nome_fr: first(raw, ["nome_fr"]),
+    nome_es: first(raw, ["nome_es"]),
+    nome_de: first(raw, ["nome_de"]),
     categoria,
     slug: first(raw, ["slug"]) ?? slugify(`${nome} ${concelhoText}`),
-    // A monument's kind arrives in the view's own category column; a viewpoint's in `tipo`.
     subtipo: [raw["subtipo"], raw["tipo"], raw["categoria"]].find(
       (value) => typeof value === "string" && SUBTYPE_LABELS[categoria === "miradouros" ? "miradouros" : "monumentos"][value],
     ),
@@ -73,6 +73,10 @@ export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
     latitude: first(raw, ["latitude", "lat"]),
     longitude: first(raw, ["longitude", "lng", "lon", "long"]),
     descricao: first(raw, ["descricao", "descricao_pt", "descricao_curta", "description"]),
+    descricao_en: first(raw, ["descricao_en"]),
+    descricao_fr: first(raw, ["descricao_fr"]),
+    descricao_es: first(raw, ["descricao_es"]),
+    descricao_de: first(raw, ["descricao_de"]),
     morada: first(raw, ["morada", "endereco", "localizacao"]),
     horarios: first(raw, ["horarios", "horario"]),
     preco_entrada: first(raw, ["preco_entrada", "preco"]),
@@ -81,7 +85,6 @@ export function normalizePontoRow(raw: RawRow): RecursoTuristicoRow | null {
   });
   return row && row.estado_funcionamento === "ativo" ? row : null;
 }
-
 /** Table rows keep their full facts; the view adds every point the table does not hold. */
 export function mergePontos(recursos: readonly Place[], pontos: readonly Place[]): Place[] {
   const seen = new Set(recursos.map((place) => place.id));
