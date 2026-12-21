@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
-import { LanguageProvider } from "@/lib/i18n";
+import { LanguageProvider, useLanguage } from "@/lib/i18n";
 import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
 import { Portugal365Chat } from "@/components/Portugal365Chat";
@@ -168,6 +168,11 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function ChatWithLang() {
+  const { lang } = useLanguage();
+  return <Portugal365Chat lang={lang} />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -178,7 +183,7 @@ function RootComponent() {
           <Outlet />
           <VisitorPanels />
         </VisitorProvider>
-        <Portugal365Chat />
+        <ChatWithLang />
         <Toaster position="bottom-center" />
       </LanguageProvider>
     </QueryClientProvider>
