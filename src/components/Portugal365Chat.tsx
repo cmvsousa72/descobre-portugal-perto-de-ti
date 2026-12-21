@@ -97,6 +97,12 @@ export function Portugal365Chat({ lang = "pt" }: { lang?: SupportedLang }) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setMessages((prev) =>
+      prev.length === 1 && prev[0].role === "bot" ? [{ role: "bot", text: t.greeting }] : prev
+    );
+  }, [t.greeting]);
+
+  useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open]);
   const sendMessage = async (customText?: string) => {
