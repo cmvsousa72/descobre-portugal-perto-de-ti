@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { Briefcase, Compass, Lightbulb, Route as RouteIcon, Stamp } from "lucide-react";
+import { Briefcase, Compass, Lightbulb, Stamp } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
@@ -35,6 +35,7 @@ export function SiteHeader({
       wrapper_selector: ".gtranslate_wrapper",
       flag_size: 20,
       flag_style: "2d",
+      switcher_horizontal_position: "inline",
     };
 
     const existing = document.getElementById("gtranslate-script");
@@ -42,11 +43,10 @@ export function SiteHeader({
 
     const script = document.createElement("script");
     script.id = "gtranslate-script";
-    script.src = ["https://cdn", "gtranslate", "net/widgets/latest/flags.js"].join(".");
+    script.src = ["https://cdn", "gtranslate", "net/widgets/latest/fc.js"].join(".");
     script.defer = true;
     document.body.appendChild(script);
   }, []);
-
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-1.5 px-3 sm:gap-3 sm:px-6">
@@ -96,11 +96,6 @@ export function SiteHeader({
               <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="sm:hidden">{t(UI_COPY.navSuggestShort)}</span>
               <span className="hidden sm:inline">{t(UI_COPY.navSuggestLong)}</span>
-            </Link>
-            <Link to="/roteiro" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
-              <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sm:hidden">{t(UI_COPY.navItineraryShort)}</span>
-              <span className="hidden sm:inline">{t(UI_COPY.navItineraryLong)}</span> ({visitor.itinerary.length})
             </Link>
           </nav>
         </div>
