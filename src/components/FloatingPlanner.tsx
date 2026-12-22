@@ -56,6 +56,7 @@ export function FloatingPlanner() {
   const [input, setInput] = useState("");
   const [allPlaces, setAllPlaces] = useState<Place[] | null>(null);
   const [loadingPlaces, setLoadingPlaces] = useState(false);
+  const [lastGeoTokens, setLastGeoTokens] = useState<string[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -110,10 +111,13 @@ export function FloatingPlanner() {
     const q = normalizeText(clean);
     const wantsFree = /\b(gratis|gratuito|gratuita|sem pagar|livre|free)\b/.test(q);
     const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos|kids|children|family)\b/.test(q);
+    const wantsFood = /\b(almoco|almocar|jantar|comer|restaurante|restaurantes|tasca|gastronomia|cafe|lunch|dinner|eat|food|restaurant)\b/.test(q);
+
     const stopWords = new Set([
       "o", "a", "os", "as", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas",
       "para", "com", "que", "visitar", "fazer", "ver", "gratis", "gratuito", "criancas",
       "familia", "onde", "perto", "aim", "iam", "what", "can", "today", "the", "and", "for", "free",
+      "lunch", "dinner", "eat", "food", "almoco", "almocar", "comer",
     ]);
 
     const rawTokens = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stopWords.has(w));
@@ -124,21 +128,43 @@ export function FloatingPlanner() {
       }
     }
 
+    const detectedGeo = catalog
+      .filter((p) => {
+        const geo = normalizeText(`${p.municipality} ${p.district}`);
+        return Array.from(expandedTokens).some((t) => geo.includes(t));
+      })
+      .flatMap((p) => [normalizeText(p.municipality), normalizeText(p.district)]);
+
+    const activeGeo = detectedGeo.length > 0 ? Array.from(new Set(detectedGeo)) : lastGeoTokens;
+    if (detectedGeo.length > 0) {
+      setLastGeoTokens(activeGeo);
+    }
+
+    const foodKeywords = ["gastronomia", "restaurante", "tasca", "petisco", "mercado", "padaria", "pastelaria", "adega", "vinho", "marisco"];
+
     const scored = catalog
       .map((p) => {
         const geo = normalizeText(`${p.municipality} ${p.district}`);
         const content = normalizeText(`${p.name.pt} ${p.category} ${p.description.pt}`);
         let score = 0;
+
+        for (const g of activeGeo) {
+          if (geo.includes(g)) score += 6;
+        }
         for (const token of expandedTokens) {
-          if (geo.includes(token)) score += 5;
-          else if (content.includes(token)) score += 2;
+          if (content.includes(token)) score += 3;
+        }
+        if (wantsFood) {
+          const isFood = foodKeywords.some((fk) => content.includes(fk));
+          if (isFood) score += 8;
+          else if (activeGeo.length > 0) score -= 3;
         }
         if (wantsFree && p.isFree) score += 2;
         if (wantsKids && p.familyFriendly) score += 2;
-        if (expandedTokens.size === 0 && (wantsFree || wantsKids)) score += 1;
+        if (activeGeo.length === 0 && expandedTokens.size === 0 && (wantsFree || wantsKids || wantsFood)) score += 1;
         return { place: p, score };
       })
-      .filter((item) => item.score >= 2 && (!wantsFree || item.place.isFree))
+      .filter((item) => item.score >= 3 && (!wantsFree || item.place.isFree))
       .sort((a, b) => b.score - a.score)
       .slice(0, 4)
       .map((item) => item.place);
@@ -149,7 +175,7 @@ export function FloatingPlanner() {
       text:
         scored.length > 0
           ? `Encontrei ${scored.length} sugestões reais para ti. Podes abrir os detalhes ou guardar logo no teu roteiro:`
-          : "Não encontrei uma correspondência exata com essas palavras. Experimenta escrever o nome de um concelho ou distrito (ex: Lagoa, Silves, Évora, Sintra, Braga) ou usa o separador «Criar Plano do Dia».",
+          : "Não encontrei uma correspondência exata com essas palavras. Experimenta escrever o nome de um concelho ou distrito (ex: Albufeira, Lagoa, Évora, Sintra, Braga) ou usa o separador «Criar Plano do Dia».",
       places: scored,
     };
     setMessages((prev) => [...prev, reply]);
