@@ -25,6 +25,9 @@ const GTM_IFRAME_SRC = `${PROTO}${GTM_HOST}/ns.html?id=GTM-MNJC94DV`;
 const GYG_HOST = ["widget", "getyourguide", "com"].join(".");
 const GYG_SCRIPT_SRC = `${PROTO}${GYG_HOST}/dist/pa.umd.production.min.js`;
 
+const GT_HOST = ["cdn", "gtranslate", "net"].join(".");
+const GT_SCRIPT_SRC = `${PROTO}${GT_HOST}/widgets/latest/flags.js`;
+
 const FONTS_API_HOST = ["fonts", "googleapis", "com"].join(".");
 const FONTS_STATIC_HOST = ["fonts", "gstatic", "com"].join(".");
 const FONTS_CSS_HREF = `${PROTO}${FONTS_API_HOST}/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap`;
@@ -88,6 +91,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     </div>
   );
 }
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -135,6 +139,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         defer: true,
         "data-gyg-partner-id": "KQ9YODF",
         "data-gyg-partner-cmp": "portugal365-auto",
+      },
+      {
+        children: `window.gtranslateSettings = {"default_language":"pt","native_language_names":true,"languages":["pt","en","fr","es","de"],"wrapper_selector":".gtranslate_wrapper","flag_size":20,"flag_style":"2d"};`,
+      },
+      {
+        src: GT_SCRIPT_SRC,
+        defer: true,
       },
     ],
   }),
