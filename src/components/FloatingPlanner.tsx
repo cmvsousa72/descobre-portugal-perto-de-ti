@@ -112,9 +112,9 @@ const UI_TEXT: Record<
 
 function detectCookieLang(): LangCode {
   if (typeof document !== "undefined") {
-    const match = document.cookie.match(/googtrans=\/pt\/([a-z]{2})/i);
-    if (match && ["en", "fr", "es", "de"].includes(match[1].toLowerCase())) {
-      return match[1].toLowerCase() as LangCode;
+    const htmlLang = (document.documentElement.lang || "").slice(0, 2).toLowerCase();
+    if (["pt", "en", "fr", "es", "de"].includes(htmlLang)) {
+      return htmlLang as LangCode;
     }
   }
   return "pt";
