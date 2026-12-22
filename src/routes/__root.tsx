@@ -15,6 +15,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/lib/i18n";
 import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
+import { FloatingPlanner } from "@/components/FloatingPlanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 const PROTO = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
@@ -177,6 +178,7 @@ function RootComponent() {
         <VisitorProvider>
           <Outlet />
           <VisitorPanels />
+          <FloatingPlanner />
         </VisitorProvider>
         <Toaster position="bottom-center" />
       </LanguageProvider>
