@@ -42,7 +42,7 @@ export function SiteHeader({
 
     const script = document.createElement("script");
     script.id = "gtranslate-script";
-    script.src = "https://gtranslate.net";
+    script.src = ["https://cdn", "gtranslate", "net/widgets/latest/flags.js"].join(".");
     script.defer = true;
     document.body.appendChild(script);
   }, []);
