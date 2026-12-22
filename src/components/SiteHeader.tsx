@@ -24,6 +24,29 @@ export function SiteHeader({
     }
   }, [lang, setLang]);
 
+  useEffect(() => {
+    const wrapper = document.querySelector(".gtranslate_wrapper");
+    if (!wrapper || wrapper.children.length > 0) return;
+
+    (window as unknown as Record<string, unknown>).gtranslateSettings = {
+      default_language: "pt",
+      native_language_names: true,
+      languages: ["pt", "en", "fr", "es", "de"],
+      wrapper_selector: ".gtranslate_wrapper",
+      flag_size: 20,
+      flag_style: "2d",
+    };
+
+    const existing = document.getElementById("gtranslate-script");
+    if (existing) existing.remove();
+
+    const script = document.createElement("script");
+    script.id = "gtranslate-script";
+    script.src = "https://gtranslate.net";
+    script.defer = true;
+    document.body.appendChild(script);
+  }, []);
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-1.5 px-3 sm:gap-3 sm:px-6">
@@ -34,7 +57,7 @@ export function SiteHeader({
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div
             aria-label="Language switcher"
-            className="gtranslate_wrapper inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-sand px-2.5"
+            className="gtranslate_wrapper flex min-h-9 min-w-[145px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-sand px-2.5 [&>a]:inline-flex [&>a]:shrink-0 [&>a]:items-center [&_img]:h-5 [&_img]:w-5"
           />
           {currentPath === "/empresas" ? (
             <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-2.5 sm:px-4">
