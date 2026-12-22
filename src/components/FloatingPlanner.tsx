@@ -25,6 +25,24 @@ const QUICK_PROMPTS = [
   "Cultura e castelos no Alentejo",
 ];
 
+const LOCAL_ALIASES: Record<string, string[]> = {
+  carvoeiro: ["lagoa", "faro", "algarve"],
+  carvoerio: ["lagoa", "faro", "algarve"],
+  "armacao de pera": ["silves", "faro", "algarve"],
+  alvor: ["portimao", "faro", "algarve"],
+  vilamoura: ["loule", "faro", "algarve"],
+  quarteira: ["loule", "faro", "algarve"],
+  sagres: ["vila do bispo", "faro", "algarve"],
+  ericeira: ["mafra", "lisboa"],
+  comporta: ["alcacer do sal", "setubal"],
+  troia: ["grandola", "setubal"],
+  geres: ["terras de bouro", "braga"],
+  douro: ["peso da regua", "pinhao", "vila real"],
+  monsaraz: ["reguengos de monsaraz", "evora", "alentejo"],
+  algarve: ["faro", "albufeira", "lagos", "portimao", "loule", "tavira", "silves", "lagoa"],
+  alentejo: ["evora", "beja", "portalegre", "elvas", "marvao", "monsaraz", "mora"],
+};
+
 function normalizeText(value: string) {
   return value
     .toLowerCase()
@@ -61,7 +79,7 @@ export function FloatingPlanner() {
       window.dispatchEvent(new Event("resize"));
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [open, tab]);
+  }, [open, tab, messages.length]);
   const ensurePlaces = async (): Promise<Place[]> => {
     if (allPlaces) return allPlaces;
     setLoadingPlaces(true);
@@ -90,24 +108,37 @@ export function FloatingPlanner() {
 
     const catalog = await ensurePlaces();
     const q = normalizeText(clean);
-    const wantsFree = /\b(gratis|gratuito|gratuita|sem pagar|livre)\b/.test(q);
-    const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos)\b/.test(q);
-    const stopWords = new Set(["o", "a", "os", "as", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas", "para", "com", "que", "visitar", "fazer", "ver", "gratis", "gratuito", "criancas", "familia", "onde", "perto"]);
-    const tokens = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stopWords.has(w));
+    const wantsFree = /\b(gratis|gratuito|gratuita|sem pagar|livre|free)\b/.test(q);
+    const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos|kids|children|family)\b/.test(q);
+    const stopWords = new Set([
+      "o", "a", "os", "as", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas",
+      "para", "com", "que", "visitar", "fazer", "ver", "gratis", "gratuito", "criancas",
+      "familia", "onde", "perto", "aim", "iam", "what", "can", "today", "the", "and", "for", "free",
+    ]);
+
+    const rawTokens = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stopWords.has(w));
+    const expandedTokens = new Set<string>(rawTokens);
+    for (const [alias, targets] of Object.entries(LOCAL_ALIASES)) {
+      if (q.includes(alias)) {
+        for (const t of targets) expandedTokens.add(t);
+      }
+    }
 
     const scored = catalog
       .map((p) => {
-        const hay = normalizeText(`${p.name.pt} ${p.municipality} ${p.district} ${p.category} ${p.description.pt}`);
+        const geo = normalizeText(`${p.municipality} ${p.district}`);
+        const content = normalizeText(`${p.name.pt} ${p.category} ${p.description.pt}`);
         let score = 0;
-        for (const token of tokens) {
-          if (hay.includes(token)) score += 3;
+        for (const token of expandedTokens) {
+          if (geo.includes(token)) score += 5;
+          else if (content.includes(token)) score += 2;
         }
         if (wantsFree && p.isFree) score += 2;
         if (wantsKids && p.familyFriendly) score += 2;
-        if (tokens.length === 0 && (wantsFree || wantsKids)) score += 1;
+        if (expandedTokens.size === 0 && (wantsFree || wantsKids)) score += 1;
         return { place: p, score };
       })
-      .filter((item) => item.score > 0 && (!wantsFree || item.place.isFree))
+      .filter((item) => item.score >= 2 && (!wantsFree || item.place.isFree))
       .sort((a, b) => b.score - a.score)
       .slice(0, 4)
       .map((item) => item.place);
@@ -118,7 +149,7 @@ export function FloatingPlanner() {
       text:
         scored.length > 0
           ? `Encontrei ${scored.length} sugestões reais para ti. Podes abrir os detalhes ou guardar logo no teu roteiro:`
-          : "Não encontrei uma correspondência exata com essas palavras. Experimenta escrever o nome de um concelho ou distrito (ex: Évora, Sintra, Braga, Algarve) ou usa o separador «Criar Plano do Dia».",
+          : "Não encontrei uma correspondência exata com essas palavras. Experimenta escrever o nome de um concelho ou distrito (ex: Lagoa, Silves, Évora, Sintra, Braga) ou usa o separador «Criar Plano do Dia».",
       places: scored,
     };
     setMessages((prev) => [...prev, reply]);
