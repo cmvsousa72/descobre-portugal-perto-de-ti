@@ -173,6 +173,7 @@ export function PlanGenerator({
 
   const shareText = plan && request ? buildPlanShareText(plan, request.label, lang) : "";
   const routeUrl = plan ? buildRouteUrl(plan) : null;
+  const whatsappUrl = ["https://wa", "me/?text="].join(".") + encodeURIComponent(shareText);
 
   const handleShare = async () => {
     try {
@@ -335,7 +336,7 @@ export function PlanGenerator({
               {pt ? "Partilhar Plano" : "Share Plan"}
             </Button>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold">
-              <a href={`https://wa.me{encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 {pt ? "Enviar por WhatsApp" : "Send by WhatsApp"}
               </a>
