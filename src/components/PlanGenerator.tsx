@@ -76,13 +76,19 @@ function Choice<T extends string>({
 }
 
 /** "Gerar Plano à Medida": a realistic day from the real places around a municipality. */
-export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
+export function PlanGenerator({
+  onNavigate,
+  defaultOpen = false,
+}: {
+  onNavigate: () => void;
+  defaultOpen?: boolean;
+}) {
   const { lang } = useLanguage();
   const pt = lang === "pt";
   const safeLang = pt ? "pt" : "en";
   const visitor = useVisitor();
   const loadInventory = useServerFn(getHomeInventory);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [district, setDistrict] = useState<NationalDistrictId | "">("");
   const [municipality, setMunicipality] = useState("");
   const [nearMe, setNearMe] = useState<Coordinates | null>(null);
@@ -97,7 +103,6 @@ export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
 
   const municipalities = NATIONAL_DISTRICTS.find((item) => item.id === district)?.municipalities ?? [];
   const ready = nearMe !== null || municipality !== "";
-
   const handleNearMe = () => {
     if (nearMe) {
       setNearMe(null);
@@ -196,7 +201,6 @@ export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
       </Button>
     );
   }
-
   return (
     <section aria-label={pt ? "Gerar Plano à Medida" : "Build a Tailored Plan"} className="space-y-4 rounded-2xl border border-border bg-sand/60 p-4">
       <h3 className="flex items-center gap-2 font-display text-lg font-bold text-foreground">
@@ -331,7 +335,7 @@ export function PlanGenerator({ onNavigate }: { onNavigate: () => void }) {
               {pt ? "Partilhar Plano" : "Share Plan"}
             </Button>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold">
-              <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+              <a href={`https://wa.me{encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 {pt ? "Enviar por WhatsApp" : "Send by WhatsApp"}
               </a>
