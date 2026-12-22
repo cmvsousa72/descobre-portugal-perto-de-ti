@@ -26,19 +26,19 @@ const QUICK_PROMPTS = [
 ];
 
 const LOCAL_ALIASES: Record<string, string[]> = {
-  carvoeiro: ["lagoa", "faro", "algarve"],
-  carvoerio: ["lagoa", "faro", "algarve"],
-  "armacao de pera": ["silves", "faro", "algarve"],
-  alvor: ["portimao", "faro", "algarve"],
-  vilamoura: ["loule", "faro", "algarve"],
-  quarteira: ["loule", "faro", "algarve"],
-  sagres: ["vila do bispo", "faro", "algarve"],
+  carvoeiro: ["lagoa", "faro"],
+  carvoerio: ["lagoa", "faro"],
+  "armacao de pera": ["silves", "faro"],
+  alvor: ["portimao", "faro"],
+  vilamoura: ["loule", "faro"],
+  quarteira: ["loule", "faro"],
+  sagres: ["vila do bispo", "faro"],
   ericeira: ["mafra", "lisboa"],
   comporta: ["alcacer do sal", "setubal"],
   troia: ["grandola", "setubal"],
   geres: ["terras de bouro", "braga"],
   douro: ["peso da regua", "pinhao", "vila real"],
-  monsaraz: ["reguengos de monsaraz", "evora", "alentejo"],
+  monsaraz: ["reguengos de monsaraz", "evora"],
   algarve: ["faro", "albufeira", "lagos", "portimao", "loule", "tavira", "silves", "lagoa"],
   alentejo: ["evora", "beja", "portalegre", "elvas", "marvao", "monsaraz", "mora"],
 };
@@ -48,6 +48,12 @@ function normalizeText(value: string) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+}
+
+function hasWholeWord(haystack: string, needle: string) {
+  if (!needle) return false;
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(haystack);
 }
 
 export function FloatingPlanner() {
@@ -110,13 +116,15 @@ export function FloatingPlanner() {
     const catalog = await ensurePlaces();
     const q = normalizeText(clean);
     const wantsFree = /\b(gratis|gratuito|gratuita|sem pagar|livre|free)\b/.test(q);
-    const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos|kids|children|family)\b/.test(q);
+    const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos|kid|kids|child|children|younger|family)\b/.test(q);
+    const wantsDog = /\b(cao|caes|animal|animais|dog|dogs|pet|pets)\b/.test(q);
     const wantsFood = /\b(almoco|almocar|jantar|comer|restaurante|restaurantes|tasca|gastronomia|cafe|lunch|dinner|eat|food|restaurant)\b/.test(q);
 
     const stopWords = new Set([
       "o", "a", "os", "as", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas",
       "para", "com", "que", "visitar", "fazer", "ver", "gratis", "gratuito", "criancas",
-      "familia", "onde", "perto", "aim", "iam", "what", "can", "today", "the", "and", "for", "free",
+      "familia", "onde", "perto", "aim", "iam", "have", "has", "had", "what", "can", "today",
+      "the", "and", "for", "free", "with", "younger", "kid", "kids", "dog", "dogs", "pet",
       "lunch", "dinner", "eat", "food", "almoco", "almocar", "comer",
     ]);
 
@@ -130,8 +138,9 @@ export function FloatingPlanner() {
 
     const detectedGeo = catalog
       .filter((p) => {
-        const geo = normalizeText(`${p.municipality} ${p.district}`);
-        return Array.from(expandedTokens).some((t) => geo.includes(t));
+        const muni = normalizeText(p.municipality);
+        const dist = normalizeText(p.district);
+        return Array.from(expandedTokens).some((t) => hasWholeWord(muni, t) || hasWholeWord(dist, t));
       })
       .flatMap((p) => [normalizeText(p.municipality), normalizeText(p.district)]);
 
@@ -144,24 +153,33 @@ export function FloatingPlanner() {
 
     const scored = catalog
       .map((p) => {
-        const geo = normalizeText(`${p.municipality} ${p.district}`);
+        const muni = normalizeText(p.municipality);
+        const dist = normalizeText(p.district);
         const content = normalizeText(`${p.name.pt} ${p.category} ${p.description.pt}`);
         let score = 0;
 
         for (const g of activeGeo) {
-          if (geo.includes(g)) score += 6;
+          if (hasWholeWord(muni, g)) score += 8;
+          else if (hasWholeWord(dist, g)) score += 4;
         }
         for (const token of expandedTokens) {
           if (content.includes(token)) score += 3;
         }
         if (wantsFood) {
           const isFood = foodKeywords.some((fk) => content.includes(fk));
-          if (isFood) score += 8;
-          else if (activeGeo.length > 0) score -= 3;
+          if (isFood) score += 10;
+          else if (activeGeo.length > 0) score -= 4;
+        }
+        if (wantsKids) {
+          if (p.familyFriendly || /parque|jardim|praia|zoo|aquario|ludico|infantil/.test(content)) score += 6;
+          else if (/museu/.test(content)) score -= 2;
+        }
+        if (wantsDog) {
+          if (p.petFriendly || p.outdoor || /parque|jardim|trilho|passadico|praia|miradouro/.test(content)) score += 6;
+          else if (/museu|igreja|basilica/.test(content)) score -= 4;
         }
         if (wantsFree && p.isFree) score += 2;
-        if (wantsKids && p.familyFriendly) score += 2;
-        if (activeGeo.length === 0 && expandedTokens.size === 0 && (wantsFree || wantsKids || wantsFood)) score += 1;
+        if (activeGeo.length === 0 && expandedTokens.size === 0 && (wantsFree || wantsKids || wantsDog || wantsFood)) score += 1;
         return { place: p, score };
       })
       .filter((item) => item.score >= 3 && (!wantsFree || item.place.isFree))
