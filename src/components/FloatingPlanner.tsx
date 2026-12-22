@@ -233,7 +233,7 @@ export function FloatingPlanner() {
           aria-label={copy.headerTitle}
           className="fixed inset-x-3 bottom-3 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[420px]"
         >
-          <div className="flex items-center justify-between border-b border-border bg-sand px-3.5 py-2.5">
+          <div className="flex shrink-0 items-center justify-between border-b border-border bg-sand px-3.5 py-2.5">
             <div className="flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
               <span className="font-display text-sm font-bold text-foreground">{copy.headerTitle}</span>
@@ -257,7 +257,7 @@ export function FloatingPlanner() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 border-b border-border bg-sand/40 p-1 text-xs font-semibold">
+          <div className="grid shrink-0 grid-cols-2 border-b border-border bg-sand/40 p-1 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setTab("chat")}
@@ -330,7 +330,7 @@ export function FloatingPlanner() {
                 ) : null}
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto border-t border-border/60 bg-sand/30 px-3 py-2">
+              <div className="flex shrink-0 gap-1.5 overflow-x-auto border-t border-border/60 bg-sand/30 px-3 py-2">
                 {copy.prompts.map((qp) => (
                   <button
                     key={qp}
@@ -343,7 +343,7 @@ export function FloatingPlanner() {
                 ))}
               </div>
 
-              <div className="flex items-center gap-2 border-t border-border bg-background p-2.5">
+              <div className="flex shrink-0 items-center gap-2 border-t border-border bg-background p-2.5">
                 <input
                   type="text"
                   value={input}
