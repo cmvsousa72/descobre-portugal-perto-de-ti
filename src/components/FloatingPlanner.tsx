@@ -1,47 +1,285 @@
-import { useState } from "react";
-import { Sparkles, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { MessageSquareText, Plus, Route as RouteIcon, Send, Sparkles, X } from "lucide-react";
+import { toast } from "sonner";
 import { PlanGenerator } from "@/components/PlanGenerator";
+import { PlaceDetailLink } from "@/components/PlaceCard";
+import type { Place } from "@/data/place-types";
+import { PLACES } from "@/data/places";
+import { getHomeInventory } from "@/lib/inventory.functions";
+import { getPriceBadge, mergeDuplicatePlaces } from "@/lib/place-meta";
+import { useVisitor } from "@/lib/visitor";
+
+type ChatMessage = {
+  id: string;
+  role: "assistant" | "user";
+  text: string;
+  places?: Place[];
+};
+
+const QUICK_PROMPTS = [
+  "Grátis perto de Lisboa",
+  "Passeios com crianças no Porto",
+  "O que visitar no Algarve",
+  "Cultura e castelos no Alentejo",
+];
+
+function normalizeText(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
 export function FloatingPlanner() {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"chat" | "plan">("chat");
+  const [input, setInput] = useState("");
+  const [allPlaces, setAllPlaces] = useState<Place[] | null>(null);
+  const [loadingPlaces, setLoadingPlaces] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "welcome",
+      role: "assistant",
+      text: "Olá! Sou o Guia Portugal365. Pergunta-me o que queres visitar (ex: «grátis em Sintra», «parques com crianças no Porto», «miradouros») ou muda para «Criar Plano do Dia».",
+    },
+  ]);
 
+  const visitor = useVisitor();
+  const loadInventory = useServerFn(getHomeInventory);
+
+  useEffect(() => {
+    const handleOpen = () => setOpen(true);
+    window.addEventListener("open-portugal365-planner", handleOpen);
+    return () => window.removeEventListener("open-portugal365-planner", handleOpen);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(new Event("resize"));
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [open, tab]);
+  const ensurePlaces = async (): Promise<Place[]> => {
+    if (allPlaces) return allPlaces;
+    setLoadingPlaces(true);
+    try {
+      const inventory = await loadInventory().catch(() => null);
+      const merged = mergeDuplicatePlaces([
+        ...(inventory?.empresas ?? []),
+        ...PLACES,
+        ...(inventory?.recursos ?? []),
+        ...(inventory?.comercio ?? []),
+      ]);
+      setAllPlaces(merged);
+      return merged;
+    } finally {
+      setLoadingPlaces(false);
+    }
+  };
+
+  const handleAsk = async (question: string) => {
+    const clean = question.trim();
+    if (!clean) return;
+
+    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", text: clean };
+    setMessages((prev) => [...prev, userMsg]);
+    setInput("");
+
+    const catalog = await ensurePlaces();
+    const q = normalizeText(clean);
+    const wantsFree = /\b(gratis|gratuito|gratuita|sem pagar|livre)\b/.test(q);
+    const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos)\b/.test(q);
+    const stopWords = new Set(["o", "a", "os", "as", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas", "para", "com", "que", "visitar", "fazer", "ver", "gratis", "gratuito", "criancas", "familia", "onde", "perto"]);
+    const tokens = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stopWords.has(w));
+
+    const scored = catalog
+      .map((p) => {
+        const hay = normalizeText(`${p.name.pt} ${p.municipality} ${p.district} ${p.category} ${p.description.pt}`);
+        let score = 0;
+        for (const token of tokens) {
+          if (hay.includes(token)) score += 3;
+        }
+        if (wantsFree && p.isFree) score += 2;
+        if (wantsKids && p.familyFriendly) score += 2;
+        if (tokens.length === 0 && (wantsFree || wantsKids)) score += 1;
+        return { place: p, score };
+      })
+      .filter((item) => item.score > 0 && (!wantsFree || item.place.isFree))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((item) => item.place);
+
+    const reply: ChatMessage = {
+      id: `a-${Date.now()}`,
+      role: "assistant",
+      text:
+        scored.length > 0
+          ? `Encontrei ${scored.length} sugestões reais para ti. Podes abrir os detalhes ou guardar logo no teu roteiro:`
+          : "Não encontrei uma correspondência exata com essas palavras. Experimenta escrever o nome de um concelho ou distrito (ex: Évora, Sintra, Braga, Algarve) ou usa o separador «Criar Plano do Dia».",
+      places: scored,
+    };
+    setMessages((prev) => [...prev, reply]);
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void handleAsk(input);
+  };
   return (
     <>
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Abrir Planeador Portugal365"
+          aria-label="Abrir Guia e Planeador Portugal365"
           className="fixed right-4 bottom-4 z-50 inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary/95 sm:right-6 sm:bottom-6"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           <span>Criar Plano do Dia</span>
+          {visitor.itinerary.length > 0 ? (
+            <span className="ml-0.5 rounded-full bg-primary-foreground/20 px-2 py-0.5 text-xs font-bold">
+              {visitor.itinerary.length}
+            </span>
+          ) : null}
         </button>
       ) : (
         <div
           role="dialog"
-          aria-label="Planeador Portugal365"
+          aria-label="Guia e Planeador Portugal365"
           className="fixed inset-x-3 bottom-3 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[420px]"
         >
-          <div className="flex items-center justify-between border-b border-border bg-sand px-4 py-3">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between border-b border-border bg-sand px-3.5 py-2.5">
+            <div className="flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="font-display text-sm font-bold text-foreground">
-                Planeador Inteligente Portugal365
-              </span>
+              <span className="font-display text-sm font-bold text-foreground">Guia Portugal365</span>
             </div>
+            <div className="flex items-center gap-1.5">
+              <Link
+                to="/roteiro"
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-semibold text-primary hover:border-primary/50"
+              >
+                <RouteIcon className="h-3 w-3" aria-hidden="true" />
+                <span>O Meu Roteiro ({visitor.itinerary.length})</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Fechar"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-border/50 hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 border-b border-border bg-sand/40 p-1 text-xs font-semibold">
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Fechar planeador"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-border/50 hover:text-foreground"
+              onClick={() => setTab("chat")}
+              className={`flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg transition-colors ${
+                tab === "chat" ? "bg-card text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Conversar com o Guia</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("plan")}
+              className={`flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg transition-colors ${
+                tab === "plan" ? "bg-card text-primary shadow-xs" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Criar Plano do Dia</span>
             </button>
           </div>
-          <div className="overflow-y-auto p-3">
-            <PlanGenerator onNavigate={() => setOpen(false)} />
-          </div>
+
+          {tab === "chat" ? (
+            <div className="flex min-h-[340px] flex-1 flex-col overflow-hidden">
+              <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm">
+                {messages.map((m) => (
+                  <div key={m.id} className={`space-y-2 ${m.role === "user" ? "text-right" : "text-left"}`}>
+                    <div
+                      className={`inline-block max-w-[88%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                        m.role === "user"
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-border bg-sand/70 text-foreground"
+                      }`}
+                    >
+                      {m.text}
+                    </div>
+                    {m.places && m.places.length > 0 ? (
+                      <div className="space-y-1.5 text-left">
+                        {m.places.map((p) => (
+                          <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5 text-xs">
+                            <div className="min-w-0">
+                              <PlaceDetailLink place={p} className="block truncate font-semibold text-foreground hover:text-primary hover:underline">
+                                <span onClick={() => setOpen(false)}>{p.name.pt}</span>
+                              </PlaceDetailLink>
+                              <p className="truncate text-[11px] text-muted-foreground">
+                                {p.municipality} · {getPriceBadge(p, "pt").text}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                visitor.toggleItinerary(p);
+                                toast.success("Atualizado n'O Meu Roteiro.");
+                              }}
+                              className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border px-2.5 text-[11px] font-semibold text-primary hover:border-primary"
+                            >
+                              <Plus className="h-3 w-3" aria-hidden="true" />
+                              <span>Roteiro</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+                {loadingPlaces ? <p className="text-xs text-muted-foreground">A pesquisar locais...</p> : null}
+              </div>
+
+              <div className="flex gap-1.5 overflow-x-auto border-t border-border/60 bg-sand/30 px-3 py-2">
+                {QUICK_PROMPTS.map((qp) => (
+                  <button
+                    key={qp}
+                    type="button"
+                    onClick={() => void handleAsk(qp)}
+                    className="shrink-0 cursor-pointer rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:border-primary"
+                  >
+                    {qp}
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-border bg-background p-2.5">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Pergunta onde ir, o que fazer..."
+                  className="h-9 flex-1 rounded-full border border-input bg-card px-3.5 text-xs outline-none focus:border-primary"
+                />
+                <button
+                  type="submit"
+                  aria-label="Enviar pergunta"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="overflow-y-auto p-3">
+              <PlanGenerator defaultOpen={true} onNavigate={() => setOpen(false)} />
+            </div>
+          )}
         </div>
       )}
     </>
