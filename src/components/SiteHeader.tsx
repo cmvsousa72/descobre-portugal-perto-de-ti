@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { Briefcase, Compass, Lightbulb, Route as RouteIcon, Stamp } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -17,6 +18,12 @@ export function SiteHeader({
   const level = getVisitorLevel(visits);
   const levelText = t(level.label);
 
+  useEffect(() => {
+    if (lang !== "pt") {
+      setLang("pt");
+    }
+  }, [lang, setLang]);
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-1.5 px-3 sm:gap-3 sm:px-6">
@@ -24,28 +31,11 @@ export function SiteHeader({
           <Logo />
         </Link>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div
-            role="group"
             aria-label="Language switcher"
-            className="inline-flex h-9 items-center rounded-full border border-border bg-sand p-0.5"
-          >
-            {(["pt", "en", "fr", "es", "de"] as const).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                aria-pressed={lang === code}
-                className={`h-8 cursor-pointer rounded-full px-1.5 text-[11px] font-semibold transition-colors sm:px-2.5 sm:text-xs ${
-                  lang === code
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
+            className="gtranslate_wrapper inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-sand px-2.5"
+          />
           {currentPath === "/empresas" ? (
             <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-2.5 sm:px-4">
               <Link to="/">{t(UI_COPY.backToGuide)}</Link>
