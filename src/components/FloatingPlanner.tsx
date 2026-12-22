@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageSquareText, Plus, Route as RouteIcon, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
@@ -151,11 +151,12 @@ export function FloatingPlanner() {
 
     const detectedGeo = catalog
       .filter((p) => {
-        const muni = normalizeText(p.municipality);
-        const dist = normalizeText(p.district);
+        const muni = normalizeText(p.municipality ?? "");
+        const dist = normalizeText(p.district ?? "");
         return Array.from(expandedTokens).some((t) => hasWholeWord(muni, t) || hasWholeWord(dist, t));
       })
-      .flatMap((p) => [normalizeText(p.municipality), normalizeText(p.district)]);
+      .flatMap((p) => [normalizeText(p.municipality ?? ""), normalizeText(p.district ?? "")])
+      .filter(Boolean);
 
     const activeGeo = detectedGeo.length > 0 ? Array.from(new Set(detectedGeo)) : lastGeoTokens;
     if (detectedGeo.length > 0) {
@@ -166,9 +167,11 @@ export function FloatingPlanner() {
 
     const scored = catalog
       .map((p) => {
-        const muni = normalizeText(p.municipality);
-        const dist = normalizeText(p.district);
-        const content = normalizeText(`${p.name.pt} ${p.category} ${p.description.pt}`);
+        const muni = normalizeText(p.municipality ?? "");
+        const dist = normalizeText(p.district ?? "");
+        const namePt = typeof p.name === "string" ? p.name : (p.name?.pt ?? "");
+        const descPt = typeof p.description === "string" ? p.description : (p.description?.pt ?? "");
+        const content = normalizeText(`${namePt} ${p.category ?? ""} ${descPt}`);
         let score = 0;
 
         for (const g of activeGeo) {
@@ -223,11 +226,6 @@ export function FloatingPlanner() {
       places: scored,
     };
     setMessages((prev) => [...prev, reply]);
-  };
-
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void handleAsk(input);
   };
   return (
     <>
@@ -311,12 +309,13 @@ export function FloatingPlanner() {
                           : "border border-border bg-sand/70 text-foreground"
                       }`}
                     >
-                      {m.text}
+                      <span>{m.text}</span>
                     </div>
                     {m.places && m.places.length > 0 ? (
                       <div className="space-y-1.5 text-left">
                         {m.places.map((p) => {
                           const isGyg = p.id.startsWith("gyg:");
+                          const title = typeof p.name === "string" ? p.name : (p.name?.pt ?? "");
                           return (
                             <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5 text-xs">
                               <div className="min-w-0">
@@ -326,10 +325,10 @@ export function FloatingPlanner() {
                                   rel={isGyg ? "noopener noreferrer sponsored" : undefined}
                                   className="block truncate font-semibold text-foreground hover:text-primary hover:underline"
                                 >
-                                  {p.name.pt}
+                                  <span>{title}</span>
                                 </a>
                                 <p className="truncate text-[11px] text-muted-foreground">
-                                  {p.municipality} · {getPriceBadge(p, "pt").text}
+                                  <span>{p.municipality} · {getPriceBadge(p, "pt").text}</span>
                                 </p>
                               </div>
                               <button
@@ -350,7 +349,7 @@ export function FloatingPlanner() {
                     ) : null}
                   </div>
                 ))}
-                {loadingPlaces ? <p className="text-xs text-muted-foreground">A pesquisar locais...</p> : null}
+                {loadingPlaces ? <p className="text-xs text-muted-foreground"><span>A pesquisar locais...</span></p> : null}
               </div>
 
               <div className="flex gap-1.5 overflow-x-auto border-t border-border/60 bg-sand/30 px-3 py-2">
@@ -361,27 +360,34 @@ export function FloatingPlanner() {
                     onClick={() => void handleAsk(qp)}
                     className="shrink-0 cursor-pointer rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:border-primary"
                   >
-                    {qp}
+                    <span>{qp}</span>
                   </button>
                 ))}
               </div>
 
-              <form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-border bg-background p-2.5">
+              <div className="flex items-center gap-2 border-t border-border bg-background p-2.5">
                 <input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleAsk(input);
+                    }
+                  }}
                   placeholder="Pergunta onde ir, o que fazer..."
                   className="h-9 flex-1 rounded-full border border-input bg-card px-3.5 text-xs outline-none focus:border-primary"
                 />
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={() => void handleAsk(input)}
                   aria-label="Enviar pergunta"
                   className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-              </form>
+              </div>
             </div>
           ) : (
             <div className="overflow-y-auto p-3">
