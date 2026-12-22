@@ -1,14 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { MessageSquareText, Plus, Route as RouteIcon, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { PlanGenerator } from "@/components/PlanGenerator";
-import { PlaceDetailLink } from "@/components/PlaceCard";
 import type { Place } from "@/data/place-types";
 import { PLACES } from "@/data/places";
 import { getHomeInventory } from "@/lib/inventory.functions";
-import { getPriceBadge, mergeDuplicatePlaces } from "@/lib/place-meta";
+import { getLocalSlug, getPriceBadge, mergeDuplicatePlaces } from "@/lib/place-meta";
 import { useVisitor } from "@/lib/visitor";
 
 type ChatMessage = {
@@ -56,6 +54,27 @@ function hasWholeWord(haystack: string, needle: string) {
   return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(haystack);
 }
 
+function getActiveLang(question?: string): "pt" | "en" | "fr" | "es" | "de" {
+  if (typeof document !== "undefined") {
+    const match = document.cookie.match(/googtrans=\/pt\/([a-z]{2})/i);
+    if (match && ["en", "fr", "es", "de"].includes(match[1].toLowerCase())) {
+      return match[1].toLowerCase() as "en" | "fr" | "es" | "de";
+    }
+  }
+  if (question) {
+    const q = normalizeText(question);
+    if (/\b(what|where|with|and|lunch|dog|kids|free|today|aim|iam)\b/.test(q)) return "en";
+    if (/\b(quoi|avec|chien|enfants|gratuit|dejeuner)\b/.test(q)) return "fr";
+    if (/\b(que|donde|con|perro|ninos|gratis|almorzar)\b/.test(q)) return "es";
+    if (/\b(was|wo|mit|hund|kinder|kostenlos|mittagessen)\b/.test(q)) return "de";
+  }
+  return "pt";
+}
+
+function getPlaceHref(place: Place): string {
+  if (place.id.startsWith("gyg:") && place.website) return place.website;
+  return `/local/${getLocalSlug(place)}`;
+}
 export function FloatingPlanner() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"chat" | "plan">("chat");
@@ -80,13 +99,6 @@ export function FloatingPlanner() {
     return () => window.removeEventListener("open-portugal365-planner", handleOpen);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const timer = window.setTimeout(() => {
-      window.dispatchEvent(new Event("resize"));
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [open, tab, messages.length]);
   const ensurePlaces = async (): Promise<Place[]> => {
     if (allPlaces) return allPlaces;
     setLoadingPlaces(true);
@@ -109,23 +121,24 @@ export function FloatingPlanner() {
     const clean = question.trim();
     if (!clean) return;
 
+    const replyLang = getActiveLang(clean);
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", text: clean };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
 
     const catalog = await ensurePlaces();
     const q = normalizeText(clean);
-    const wantsFree = /\b(gratis|gratuito|gratuita|sem pagar|livre|free)\b/.test(q);
-    const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos|kid|kids|child|children|younger|family)\b/.test(q);
-    const wantsDog = /\b(cao|caes|animal|animais|dog|dogs|pet|pets)\b/.test(q);
-    const wantsFood = /\b(almoco|almocar|jantar|comer|restaurante|restaurantes|tasca|gastronomia|cafe|lunch|dinner|eat|food|restaurant)\b/.test(q);
+    const wantsFree = /\b(gratis|gratuito|gratuita|sem pagar|livre|free|gratuit|kostenlos)\b/.test(q);
+    const wantsKids = /\b(crianca|criancas|familia|familias|filhos|miudos|kid|kids|child|children|younger|family|enfants|ninos|kinder)\b/.test(q);
+    const wantsDog = /\b(cao|caes|animal|animais|dog|dogs|pet|pets|chien|perro|hund)\b/.test(q);
+    const wantsFood = /\b(almoco|almocar|jantar|comer|restaurante|restaurantes|tasca|gastronomia|cafe|lunch|dinner|eat|food|restaurant|where|were)\b/.test(q);
 
     const stopWords = new Set([
       "o", "a", "os", "as", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas",
       "para", "com", "que", "visitar", "fazer", "ver", "gratis", "gratuito", "criancas",
       "familia", "onde", "perto", "aim", "iam", "have", "has", "had", "what", "can", "today",
       "the", "and", "for", "free", "with", "younger", "kid", "kids", "dog", "dogs", "pet",
-      "lunch", "dinner", "eat", "food", "almoco", "almocar", "comer",
+      "lunch", "dinner", "eat", "food", "almoco", "almocar", "comer", "alone", "where", "were",
     ]);
 
     const rawTokens = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stopWords.has(w));
@@ -187,13 +200,26 @@ export function FloatingPlanner() {
       .slice(0, 4)
       .map((item) => item.place);
 
+    const foundText: Record<typeof replyLang, string> = {
+      pt: `Encontrei ${scored.length} sugestões reais para ti. Clica no nome para abrir ou guarda no roteiro:`,
+      en: `I found ${scored.length} real suggestions for you. Click a name to open details or save to your itinerary:`,
+      fr: `J'ai trouvé ${scored.length} suggestions réelles pour vous. Cliquez pour ouvrir ou ajouter à votre itinéraire :`,
+      es: `Encontré ${scored.length} sugerencias reales para ti. Haz clic para abrir o guardar en tu itinerario:`,
+      de: `Ich habe ${scored.length} echte Vorschläge für dich gefunden. Klicke zum Öffnen oder Speichern:`,
+    };
+
+    const emptyText: Record<typeof replyLang, string> = {
+      pt: "Não encontrei correspondência exata. Escreve um concelho ou distrito (ex: Aveiro, Albufeira, Évora, Sintra) ou usa «Criar Plano do Dia».",
+      en: "No exact match found. Try typing a municipality or district (e.g. Aveiro, Albufeira, Évora, Sintra) or use «Create a Daily Plan».",
+      fr: "Aucune correspondance exacte. Essayez une ville ou région (ex : Aveiro, Albufeira, Sintra) ou utilisez « Créer un Plan ».",
+      es: "No encontré coincidencia exacta. Escribe un municipio o distrito (ej: Aveiro, Albufeira, Sintra) o usa «Crear Plan del Día».",
+      de: "Keine genaue Übereinstimmung. Gib einen Ort ein (z. B. Aveiro, Albufeira, Sintra) oder nutze «Tagesplan erstellen».",
+    };
+
     const reply: ChatMessage = {
       id: `a-${Date.now()}`,
       role: "assistant",
-      text:
-        scored.length > 0
-          ? `Encontrei ${scored.length} sugestões reais para ti. Podes abrir os detalhes ou guardar logo no teu roteiro:`
-          : "Não encontrei uma correspondência exata com essas palavras. Experimenta escrever o nome de um concelho ou distrito (ex: Albufeira, Lagoa, Évora, Sintra, Braga) ou usa o separador «Criar Plano do Dia».",
+      text: scored.length > 0 ? foundText[replyLang] : emptyText[replyLang],
       places: scored,
     };
     setMessages((prev) => [...prev, reply]);
@@ -232,14 +258,13 @@ export function FloatingPlanner() {
               <span className="font-display text-sm font-bold text-foreground">Guia Portugal365</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Link
-                to="/roteiro"
-                onClick={() => setOpen(false)}
+              <a
+                href="/roteiro"
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-semibold text-primary hover:border-primary/50"
               >
                 <RouteIcon className="h-3 w-3" aria-hidden="true" />
                 <span>O Meu Roteiro ({visitor.itinerary.length})</span>
-              </Link>
+              </a>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -290,29 +315,37 @@ export function FloatingPlanner() {
                     </div>
                     {m.places && m.places.length > 0 ? (
                       <div className="space-y-1.5 text-left">
-                        {m.places.map((p) => (
-                          <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5 text-xs">
-                            <div className="min-w-0">
-                              <PlaceDetailLink place={p} className="block truncate font-semibold text-foreground hover:text-primary hover:underline">
-                                <span onClick={() => setOpen(false)}>{p.name.pt}</span>
-                              </PlaceDetailLink>
-                              <p className="truncate text-[11px] text-muted-foreground">
-                                {p.municipality} · {getPriceBadge(p, "pt").text}
-                              </p>
+                        {m.places.map((p) => {
+                          const isGyg = p.id.startsWith("gyg:");
+                          return (
+                            <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5 text-xs">
+                              <div className="min-w-0">
+                                <a
+                                  href={getPlaceHref(p)}
+                                  target={isGyg ? "_blank" : undefined}
+                                  rel={isGyg ? "noopener noreferrer sponsored" : undefined}
+                                  className="block truncate font-semibold text-foreground hover:text-primary hover:underline"
+                                >
+                                  {p.name.pt}
+                                </a>
+                                <p className="truncate text-[11px] text-muted-foreground">
+                                  {p.municipality} · {getPriceBadge(p, "pt").text}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  visitor.toggleItinerary(p);
+                                  toast.success("Atualizado n'O Meu Roteiro.");
+                                }}
+                                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border px-2.5 text-[11px] font-semibold text-primary hover:border-primary"
+                              >
+                                <Plus className="h-3 w-3" aria-hidden="true" />
+                                <span>Roteiro</span>
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                visitor.toggleItinerary(p);
-                                toast.success("Atualizado n'O Meu Roteiro.");
-                              }}
-                              className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border px-2.5 text-[11px] font-semibold text-primary hover:border-primary"
-                            >
-                              <Plus className="h-3 w-3" aria-hidden="true" />
-                              <span>Roteiro</span>
-                            </button>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     ) : null}
                   </div>
