@@ -296,7 +296,13 @@ function HomePage() {
               }
             >
               <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-12 rounded-xl bg-background text-sm font-medium">
-                <SelectValue />
+                <SelectValue>
+                  {filters.district === "all"
+                    ? pt
+                      ? "Distrito ou região: todos"
+                      : "District or region: all"
+                    : selectedDistrictLabel}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{pt ? "Distrito ou região: todos" : "District or region: all"}</SelectItem>
@@ -313,7 +319,13 @@ function HomePage() {
               onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
             >
               <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-12 rounded-xl bg-background text-sm font-medium">
-                <SelectValue />
+                <SelectValue>
+                  {filters.municipality === "all"
+                    ? pt
+                      ? "Concelho: todos"
+                      : "Municipality: all"
+                    : filters.municipality}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{pt ? "Concelho: todos" : "Municipality: all"}</SelectItem>
@@ -330,7 +342,9 @@ function HomePage() {
               onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}
             >
               <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-12 rounded-xl bg-background text-sm font-medium">
-                <SelectValue />
+                <SelectValue>
+                  {filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{pt ? "Freguesia: todas" : "Parish: all"}</SelectItem>
@@ -368,7 +382,6 @@ function HomePage() {
           </div>
         </div>
       </section>
-
       <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -388,6 +401,7 @@ function HomePage() {
               );
             })}
           </div>
+
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
             {THEMES.map((theme) => {
               const active = filters.theme === theme.id;
