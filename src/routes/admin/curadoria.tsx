@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, Globe, ImageOff, ImagePlus, Loader2, Lock, LogOut, Save, Search, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Globe, ImageOff, ImagePlus, Loader2, Lock, LogOut, Save, Search, Sparkles, Upload, Wand2 } from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -58,19 +58,20 @@ function mapRows(rows: Record<string, unknown>[]): CuradoriaItem[] {
     fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
   }));
 }
-async function searchWikimediaPhotos(item: CuradoriaItem): Promise<WikiPhotoCandidate[]> {
-  const cleanName = item.nome
+async function searchWikimediaPhotos(item: CuradoriaItem, customTerm?: string): Promise<WikiPhotoCandidate[]> {
+  const baseName = customTerm?.trim() || item.nome
     .replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "")
     .replace(/^Praia (?:Fluvial )?(?:de|do|da|dos|das)\s+/i, "")
     .replace(/\s*\([^)]*\)/g, "")
     .split("/")[0]
-    ?.trim() ?? item.nome;
+    ?.trim() || item.nome;
 
   const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const targetTokens = norm(cleanName).split(/\s+/).filter((w) => w.length >= 4 && !["praia", "aldeia", "trilho", "percurso", "rota", "igreja", "capela", "museu", "centro", "castelo"].includes(w));
+  const targetTokens = norm(baseName).split(/\s+/).filter((w) => w.length >= 4 && !["praia", "aldeia", "trilho", "percurso", "rota", "igreja", "capela", "museu", "centro", "castelo"].includes(w));
   const matchesSubject = (text: string) => {
+    if (customTerm?.trim()) return true;
     const n = norm(text);
-    if (n.includes(norm(cleanName))) return true;
+    if (n.includes(norm(baseName))) return true;
     return targetTokens.length > 0 && targetTokens.every((t) => n.includes(t));
   };
 
@@ -98,8 +99,8 @@ async function searchWikimediaPhotos(item: CuradoriaItem): Promise<WikiPhotoCand
   };
 
   try {
-    const qWiki = encodeURIComponent(`${cleanName} ${item.concelho}`);
-    const resWiki = await fetch(`${ptWikiApi}?action=query&generator=search&gsrsearch=${qWiki}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json&origin=*`);
+    const qWiki = encodeURIComponent(customTerm?.trim() ? baseName : `${baseName} ${item.concelho}`);
+    const resWiki = await fetch(`${ptWikiApi}?action=query&generator=search&gsrsearch=${qWiki}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json&origin=*`);
     if (resWiki.ok) {
       const jsonWiki = await resWiki.json();
       const wikiPages = jsonWiki?.query?.pages as Record<string, { title?: string; thumbnail?: { source?: string } }> | undefined;
@@ -119,25 +120,25 @@ async function searchWikimediaPhotos(item: CuradoriaItem): Promise<WikiPhotoCand
       }
     }
 
-    const qExact = encodeURIComponent(`intitle:"${cleanName}"`);
-    const res1 = await fetch(`${commonsApi}?action=query&generator=search&gsrsearch=${qExact}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+    const qExact = encodeURIComponent(customTerm?.trim() ? baseName : `intitle:"${baseName}"`);
+    const res1 = await fetch(`${commonsApi}?action=query&generator=search&gsrsearch=${qExact}&gsrnamespace=6&gsrlimit=15&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
     if (res1.ok) {
       const json1 = await res1.json();
       addPages(json1?.query?.pages);
     }
 
-    if (candidates.size === 0 && item.latitude && item.longitude) {
-      const res2 = await fetch(`${commonsApi}?action=query&generator=geosearch&ggscoord=${item.latitude}|${item.longitude}&ggsradius=100&ggsnamespace=6&ggslimit=6&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+    if (candidates.size < 4 && item.latitude && item.longitude && !customTerm?.trim()) {
+      const res2 = await fetch(`${commonsApi}?action=query&generator=geosearch&ggscoord=${item.latitude}|${item.longitude}&ggsradius=150&ggsnamespace=6&ggslimit=10&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
       if (res2.ok) {
         const json2 = await res2.json();
         addPages(json2?.query?.pages);
       }
     }
   } catch {
-    return [...candidates.values()].slice(0, 6);
+    return [...candidates.values()].slice(0, 12);
   }
 
-  return [...candidates.values()].slice(0, 6);
+  return [...candidates.values()].slice(0, 12);
 }
 export const Route = createFileRoute("/admin/curadoria")({
   head: () => ({
@@ -160,9 +161,12 @@ function CuradoriaAdminPage() {
   const [results, setResults] = useState<CuradoriaItem[]>([]);
   const [selected, setSelected] = useState<CuradoriaItem | null>(null);
   const [newUrl, setNewUrl] = useState("");
+  const [wikiQuery, setWikiQuery] = useState("");
   const [wikiPhotos, setWikiPhotos] = useState<WikiPhotoCandidate[]>([]);
   const [loadingWiki, setLoadingWiki] = useState(false);
   const [importingWikiUrl, setImportingWikiUrl] = useState<string | null>(null);
+  const [batchRunning, setBatchRunning] = useState(false);
+  const [batchStatus, setBatchStatus] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [loadingMissing, setLoadingMissing] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -207,9 +211,44 @@ function CuradoriaAdminPage() {
     setSelected(null);
   };
 
+  const persistPhotoToDb = async (item: CuradoriaItem, photoUrl: string): Promise<boolean> => {
+    if (!supabase) return false;
+    const tryTables: Array<"recursos_turisticos" | "monumentos" | "miradouros"> = [
+      item.tabela,
+      ...(["recursos_turisticos", "monumentos", "miradouros"] as const).filter((t) => t !== item.tabela),
+    ];
+    const cleanId = item.id.includes(":") ? item.id.split(":")[1] ?? item.id : item.id;
+    for (const table of tryTables) {
+      const { data: byId, error: idErr } = await supabase.from(table).update({ imagem_url: photoUrl }).eq("id", cleanId).select("id");
+      if (!idErr && byId && byId.length > 0) return true;
+      const { data: byName, error: nameErr } = await supabase.from(table).update({ imagem_url: photoUrl }).eq("nome", item.nome).eq("concelho", item.concelho).select("id");
+      if (!nameErr && byName && byName.length > 0) return true;
+    }
+    return false;
+  };
+
+  const uploadExternalToStorage = async (item: CuradoriaItem, imageUrl: string): Promise<string> => {
+    if (!supabase) return imageUrl;
+    try {
+      const response = await fetch(imageUrl);
+      if (!response.ok) return imageUrl;
+      const blob = await response.blob();
+      const safeSlug = item.slug.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
+      const storagePath = `curadoria/${safeSlug}-${Date.now()}.jpg`;
+      const { error: uploadError } = await supabase.storage
+        .from("fotos-oficiais")
+        .upload(storagePath, blob, { contentType: blob.type || "image/jpeg", upsert: true });
+      if (uploadError) return imageUrl;
+      const { data: pub } = supabase.storage.from("fotos-oficiais").getPublicUrl(storagePath);
+      return pub.publicUrl;
+    } catch {
+      return imageUrl;
+    }
+  };
   const selectItem = async (item: CuradoriaItem) => {
     setSelected(item);
     setNewUrl(item.fotoAtual);
+    setWikiQuery("");
     setError(null);
     setSuccess(null);
     setWikiPhotos([]);
@@ -222,33 +261,63 @@ function CuradoriaAdminPage() {
     }
   };
 
+  const handleCustomWikiSearch = async () => {
+    if (!selected) return;
+    setLoadingWiki(true);
+    try {
+      const found = await searchWikimediaPhotos(selected, wikiQuery);
+      setWikiPhotos(found);
+    } finally {
+      setLoadingWiki(false);
+    }
+  };
+
   const handleUseWikiPhoto = async (candidate: WikiPhotoCandidate) => {
     if (!selected || !supabase) return;
     setError(null);
     setSuccess(null);
     setImportingWikiUrl(candidate.thumbUrl);
     try {
-      const response = await fetch(candidate.thumbUrl);
-      if (!response.ok) throw new Error("Não foi possível descarregar a foto da Wikimedia.");
-      const blob = await response.blob();
-      const safeSlug = selected.slug.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
-      const storagePath = `curadoria/${safeSlug}-${Date.now()}.jpg`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("fotos-oficiais")
-        .upload(storagePath, blob, { contentType: blob.type || "image/jpeg", upsert: true });
-
-      if (uploadError) throw new Error(`Erro no upload: ${uploadError.message}`);
-      const { data: pub } = supabase.storage.from("fotos-oficiais").getPublicUrl(storagePath);
-      setNewUrl(pub.publicUrl);
-      setSuccess("Foto real importada da Wikimedia para o teu Storage! Clica em 'Guardar na Ficha' para concluir.");
-    } catch {
-      setNewUrl(candidate.thumbUrl);
-      setSuccess("Pré-visualização carregada! Clica em 'Guardar na Ficha' para aplicar.");
+      const storedUrl = await uploadExternalToStorage(selected, candidate.thumbUrl);
+      setNewUrl(storedUrl);
+      setSuccess("Foto real carregada! Clica em 'Guardar na Ficha' para aplicar.");
     } finally {
       setImportingWikiUrl(null);
     }
   };
+
+  const handleBatchAutoFill = async () => {
+    if (!supabase || batchRunning) return;
+    const pending = results.filter((it) => !it.fotoAtual);
+    if (pending.length === 0) {
+      setError("Carrega primeiro a lista 'Sem Foto' antes de executar o lote automático.");
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    setBatchRunning(true);
+    let updatedCount = 0;
+    try {
+      for (let i = 0; i < pending.length; i++) {
+        const item = pending[i]!;
+        setBatchStatus(`A analisar ${i + 1}/${pending.length}: ${item.nome} (${updatedCount} gravadas)...`);
+        const matches = await searchWikimediaPhotos(item);
+        const best = matches[0];
+        if (!best) continue;
+        const storedUrl = await uploadExternalToStorage(item, best.thumbUrl);
+        const ok = await persistPhotoToDb(item, storedUrl);
+        if (ok) {
+          updatedCount++;
+          setResults((prev) => prev.map((it) => (it.slug === item.slug ? { ...it, fotoAtual: storedUrl } : it)));
+        }
+      }
+      setSuccess(`Lote concluído! ${updatedCount} de ${pending.length} fichas receberam foto real exata e foram guardadas.`);
+    } finally {
+      setBatchRunning(false);
+      setBatchStatus(null);
+    }
+  };
+
   const handleLoadMissing = async () => {
     if (!supabase) return;
     setError(null);
@@ -391,46 +460,10 @@ function CuradoriaAdminPage() {
     setSuccess(null);
     setSaving(true);
     try {
-      const tryTables: Array<"recursos_turisticos" | "monumentos" | "miradouros"> = [
-        selected.tabela,
-        ...(["recursos_turisticos", "monumentos", "miradouros"] as const).filter((t) => t !== selected.tabela),
-      ];
-
-      const cleanId = selected.id.includes(":") ? selected.id.split(":")[1] ?? selected.id : selected.id;
-      let savedOk = false;
-      let lastErrMsg = "";
-
-      for (const table of tryTables) {
-        const { data: byId, error: idErr } = await supabase
-          .from(table)
-          .update({ imagem_url: cleanUrl })
-          .eq("id", cleanId)
-          .select("id");
-
-        if (idErr) lastErrMsg = idErr.message;
-        if (!idErr && byId && byId.length > 0) {
-          savedOk = true;
-          break;
-        }
-
-        const { data: byName, error: nameErr } = await supabase
-          .from(table)
-          .update({ imagem_url: cleanUrl })
-          .eq("nome", selected.nome)
-          .eq("concelho", selected.concelho)
-          .select("id");
-
-        if (nameErr) lastErrMsg = nameErr.message;
-        if (!nameErr && byName && byName.length > 0) {
-          savedOk = true;
-          break;
-        }
-      }
-
+      const savedOk = await persistPhotoToDb(selected, cleanUrl);
       if (!savedOk) {
-        throw new Error(lastErrMsg ? `Erro Supabase: ${lastErrMsg}` : "Nenhuma ficha encontrada para atualizar.");
+        throw new Error("Nenhuma ficha encontrada para atualizar.");
       }
-
       const updatedItem: CuradoriaItem = { ...selected, fotoAtual: cleanUrl };
       setSelected(updatedItem);
       setResults((prev) => prev.map((it) => (it.slug === updatedItem.slug ? updatedItem : it)));
@@ -465,7 +498,7 @@ function CuradoriaAdminPage() {
         <div className="mt-4 space-y-2">
           <h1 className="font-display text-3xl font-bold text-foreground">Curadoria Rápida de Fotos</h1>
           <p className="text-sm text-muted-foreground">
-            Clica em <strong>Sem Foto</strong> e escolhe uma das fotografias reais sugeridas automaticamente da Wikimedia Commons / Wikipédia (licença aberta) ou envia o teu ficheiro.
+            Clica em <strong>Sem Foto</strong> para listar fichas pendentes e usa o <strong>Auto-Preencher Lote</strong> ou escolhe entre até 12 sugestões reais da Wikimedia/Wikipédia.
           </p>
         </div>
 
@@ -497,19 +530,19 @@ function CuradoriaAdminPage() {
           <div className="mt-8 space-y-6">
             <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
               <Input
-                placeholder="Ex: Praia de Moledo, Talasnal, Alpedrinha ou vazio para Sem Foto"
+                placeholder="Ex: Praia de Moledo, Talasnal, Faro ou vazio para Sem Foto"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="flex-1"
               />
-              <Button type="submit" disabled={searching || loadingMissing} className="gap-2 rounded-full px-6">
+              <Button type="submit" disabled={searching || loadingMissing || batchRunning} className="gap-2 rounded-full px-6">
                 {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                Pesquisar Ficha
+                Pesquisar
               </Button>
               <Button
                 type="button"
                 variant={onlyMissingPhoto ? "default" : "outline"}
-                disabled={searching || loadingMissing}
+                disabled={searching || loadingMissing || batchRunning}
                 onClick={handleLoadMissing}
                 className="gap-2 rounded-full px-5"
               >
@@ -517,6 +550,25 @@ function CuradoriaAdminPage() {
                 Sem Foto
               </Button>
             </form>
+
+            {displayedResults.length > 0 && displayedResults.some((it) => !it.fotoAtual) ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+                <div className="text-xs text-foreground">
+                  <strong>Auto-Curadoria em Lote:</strong> preenche automaticamente as fichas sem foto desta lista que tenham fotografia oficial exata na Wikipédia/Wikimedia.
+                  {batchStatus ? <p className="mt-1 font-semibold text-primary">{batchStatus}</p> : null}
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={batchRunning}
+                  onClick={handleBatchAutoFill}
+                  className="gap-2 rounded-full"
+                >
+                  {batchRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                  {batchRunning ? "A processar lote..." : "Auto-Preencher Lote (Wikimedia Exato)"}
+                </Button>
+              </div>
+            ) : null}
 
             {error ? (
               <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
@@ -530,6 +582,7 @@ function CuradoriaAdminPage() {
                 <span>{success}</span>
               </div>
             ) : null}
+
             {results.length > 0 ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -581,7 +634,6 @@ function CuradoriaAdminPage() {
                 </div>
               </div>
             ) : null}
-
             {selected ? (
               <form onSubmit={handleSave} className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
@@ -602,15 +654,25 @@ function CuradoriaAdminPage() {
                 </div>
 
                 <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                       <Sparkles className="h-4 w-4 text-primary" />
-                      Sugestões Reais de {selected.nome} (Wikimedia / Wikipédia — Licença Aberta)
+                      Sugestões Reais de {selected.nome} ({wikiPhotos.length} encontradas)
                     </p>
-                    {loadingWiki ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : null}
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Outro termo Wikimedia..."
+                        value={wikiQuery}
+                        onChange={(e) => setWikiQuery(e.target.value)}
+                        className="h-8 w-44 text-xs"
+                      />
+                      <Button type="button" size="sm" variant="outline" onClick={handleCustomWikiSearch} disabled={loadingWiki} className="h-8 rounded-full text-xs">
+                        Buscar
+                      </Button>
+                    </div>
                   </div>
                   {loadingWiki ? (
-                    <p className="text-xs text-muted-foreground">A procurar fotografias reais deste local exato...</p>
+                    <p className="text-xs text-muted-foreground">A procurar fotografias reais na Wikimedia/Wikipédia...</p>
                   ) : wikiPhotos.length > 0 ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {wikiPhotos.map((cand) => (
@@ -643,10 +705,11 @@ function CuradoriaAdminPage() {
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      Nenhuma fotografia exata encontrada automaticamente na Wikimedia/Wikipédia para este local. Usa a Opção A ou B abaixo.
+                      Sem correspondência automática exata. Escreve um termo alternativo na caixa acima ou usa a Opção A/B abaixo.
                     </p>
                   )}
                 </div>
+
                 <div className="grid gap-6 sm:grid-cols-2">
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-muted-foreground uppercase">Foto Atual</p>
