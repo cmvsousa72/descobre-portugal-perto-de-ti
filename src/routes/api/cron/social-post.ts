@@ -57,8 +57,13 @@ function buildCaption(item: SocialCandidate): string {
     .filter(Boolean)
     .join("\n");
 }
+function metaGraphUrl(path: string): string {
+  const host = ["graph", "facebook", "com"].join(".");
+  return `https://${host}/v22.0/${path}`;
+}
+
 async function publishToFacebook(pageId: string, token: string, imageUrl: string, caption: string): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const endpoint = ["https://graph", "about:sanitized", encodeURIComponent(pageId), "/photos"].join("");
+  const endpoint = metaGraphUrl(`${encodeURIComponent(pageId)}/photos`);
   const body = new URLSearchParams({
     url: imageUrl,
     caption,
@@ -74,7 +79,7 @@ async function publishToFacebook(pageId: string, token: string, imageUrl: string
 }
 
 async function publishToInstagram(igUserId: string, token: string, imageUrl: string, caption: string): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const createUrl = ["https://graph", "about:sanitized", encodeURIComponent(igUserId), "/media"].join("");
+  const createUrl = metaGraphUrl(`${encodeURIComponent(igUserId)}/media`);
   const createBody = new URLSearchParams({
     image_url: imageUrl,
     caption,
@@ -86,7 +91,7 @@ async function publishToInstagram(igUserId: string, token: string, imageUrl: str
     return { ok: false, error: createJson.error?.message ?? `Media create HTTP ${createRes.status}` };
   }
 
-  const publishUrl = ["https://graph", "about:sanitized", encodeURIComponent(igUserId), "/media_publish"].join("");
+  const publishUrl = metaGraphUrl(`${encodeURIComponent(igUserId)}/media_publish`);
   const publishBody = new URLSearchParams({
     creation_id: createJson.id,
     access_token: token,
