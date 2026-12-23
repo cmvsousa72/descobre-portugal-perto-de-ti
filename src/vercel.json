@@ -1,1 +1,8 @@
-
+{
+  "crons": [
+    {
+      "path": "/api/cron/social-post",
+      "schedule": "30 10 * * *"
+    }
+  ]
+}
