@@ -427,6 +427,32 @@ function HomePage() {
               );
             })}
           </div>
+
+          {filters.theme === "cultura" ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-medium text-muted-foreground">
+                {pt ? "Coleções:" : "Collections:"}
+              </span>
+              <button
+                type="button"
+                aria-pressed={filters.query === "Aldeia"}
+                onClick={() =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    query: prev.query === "Aldeia" ? "" : "Aldeia",
+                  }))
+                }
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  filters.query === "Aldeia"
+                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                    : "border-primary/40 bg-card text-primary hover:bg-primary/10"
+                }`}
+              >
+                <span>🏰</span>
+                <span>{pt ? "12 Aldeias Históricas de Portugal (GR22)" : "12 Historic Villages of Portugal (GR22)"}</span>
+              </button>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -451,7 +477,6 @@ function HomePage() {
             <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} />
           </section>
         ) : null}
-
         <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
@@ -500,6 +525,7 @@ function HomePage() {
             ))}
           </div>
         </div>
+
         {feed.failed && visiblePlaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
