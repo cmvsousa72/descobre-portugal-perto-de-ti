@@ -52,6 +52,7 @@ export interface Place {
   name: BilingualText;
   district: PlaceDistrictId;
   municipality: string;
+  parish?: string | null;
   type: PlaceType;
   outdoors: boolean;
   category: PlaceCategoryId;
@@ -78,19 +79,12 @@ export interface Place {
   whatsapp?: string;
   website?: string;
   inventory?: RecursoTuristicoRow;
-  /** Explicit theme, when the category alone does not decide it. */
   theme?: ThemeId;
-  /** Operator or local business (registered or editorial), as opposed to a public place. */
   partner?: boolean;
-  /** Editorial suggestion of a local business that has not registered yet. */
   editorial?: boolean;
-  /** Kind of monument or viewpoint (castelos, serra_montanha...), when the record states it. */
   subtype?: string;
-  /** Kind of local business (restaurante, pastelaria, artesanato...), when known. */
   businessType?: string;
-  /** Page the editorial information was taken from. */
   source?: string;
-  /** Pushchair access and public toilets, only when the record states them. */
   strollerFriendly?: boolean | null;
   toilets?: boolean | null;
 }
