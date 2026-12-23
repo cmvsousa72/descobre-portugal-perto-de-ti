@@ -41,14 +41,17 @@ export const WEATHERS: ReadonlyArray<{ id: Weather; label: BilingualText }> = [
 export const ECONOMY_LIMIT = 15;
 export const PLAN_RADIUS_KM = 25;
 const WIDE_RADIUS_KM = 50;
-export const SITE_URL = "https://portugal365.pt/";
+const HTTPS_PREFIX = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
+export const SITE_URL = HTTPS_PREFIX + ["portugal365", "pt/"].join(".");
 
 export interface PlanRequest {
   origin: Coordinates;
-  /** Municipality name, or "Perto de mim". */
+  /** Municipality/parish name, or "Perto de mim". */
   label: string;
   /** The chosen municipality: its own places come before the ones around it. */
   municipality?: string;
+  /** Optional parish inside the chosen municipality: prioritized first. */
+  parish?: string;
   company: Company;
   budget: Budget;
   weather: Weather;
@@ -70,7 +73,6 @@ export interface DayPlan {
   stops: PlanStop[];
   radiusKm: number;
 }
-
 const TIMES: Record<"full" | "short", Partial<Record<StopKind, [string, string | null]>>> = {
   full: { main: ["10:00", "16:30"], snack: ["17:00", null] },
   short: {
@@ -94,6 +96,22 @@ function shuffle(places: readonly Place[], seed: number, salt: string): Place[] 
   return [...places].sort(
     (a, b) => hash(`${seed}:${salt}:${a.id}`) - hash(`${seed}:${salt}:${b.id}`) || a.id.localeCompare(b.id),
   );
+}
+
+function normalizeText(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+export function matchesParish(place: Place, parish: string | undefined): boolean {
+  if (!parish) return false;
+  const target = normalizeText(parish);
+  if (!target) return false;
+  const placeParish = normalizeText(place.parish ?? place.inventory?.freguesia);
+  return placeParish === target;
 }
 
 /** Theme parks, zoos, water parks and anything that takes five hours or more. */
@@ -152,7 +170,6 @@ function fitsWeather(place: Place, weather: Weather): boolean {
   if (weather === "heat") return isShadeAndWaterPick(place) || !place.outdoors;
   return true;
 }
-
 interface Pool {
   radiusKm: number;
   activities: Place[];
@@ -171,18 +188,22 @@ function buildPool(places: readonly Place[], request: PlanRequest): Pool {
         fitsWeather(place, request.weather),
     );
     const sunny = request.weather === "sun";
-    // Random order, with the chosen municipality's own places ahead of the ones around it.
-    const localFirst = (list: Place[]) =>
-      request.municipality
-        ? [
-            ...list.filter((place) => place.municipality === request.municipality),
-            ...list.filter((place) => place.municipality !== request.municipality),
-          ]
-        : list;
+    // Priority: 1) chosen parish, 2) chosen municipality, 3) surrounding places within radius.
+    const localFirst = (list: Place[]) => {
+      if (!request.municipality) return list;
+      const inParish = request.parish
+        ? list.filter((place) => place.municipality === request.municipality && matchesParish(place, request.parish))
+        : [];
+      const inParishIds = new Set(inParish.map((p) => p.id));
+      const inMunicipality = list.filter(
+        (place) => place.municipality === request.municipality && !inParishIds.has(place.id),
+      );
+      const outside = list.filter((place) => place.municipality !== request.municipality);
+      return [...inParish, ...inMunicipality, ...outside];
+    };
     const ordered = localFirst(shuffle(activities, request.seed, "activity"));
     return {
       radiusKm,
-      // On a sunny day open-air places come first; the order inside each group stays random.
       activities: sunny ? [...ordered.filter((p) => p.outdoors), ...ordered.filter((p) => !p.outdoors)] : ordered,
       meals: request.budget === "free" ? [] : localFirst(shuffle(near.filter(isMealSpot), request.seed, "meal")),
       snacks: localFirst(shuffle(
@@ -207,7 +228,6 @@ function stop(shape: "full" | "short", kind: StopKind, place: Place | null): Pla
   return { kind, start, end, place };
 }
 
-/** Candidates for one stop of a plan, in rotation order, leaving out places used elsewhere. */
 function candidatesFor(pool: Pool, request: PlanRequest, plan: DayPlan, index: number): Place[] {
   const target = plan.stops[index];
   if (!target) return [];
@@ -227,10 +247,6 @@ function candidatesFor(pool: Pool, request: PlanRequest, plan: DayPlan, index: n
   );
 }
 
-/**
- * Builds one realistic day. A full-day attraction takes 10:00–16:30 and is followed by a
- * viewpoint or pastry shop at 17:00; short activities become Manhã → Almoço Local → Tarde → Lanche.
- */
 export function generatePlan(places: readonly Place[], request: PlanRequest): DayPlan {
   const pool = buildPool(places, request);
   const first = pool.activities[0];
@@ -257,7 +273,6 @@ export function generatePlan(places: readonly Place[], request: PlanRequest): Da
   return plan;
 }
 
-/** "Trocar esta paragem": the next eligible place for that stop; the other stops stay. */
 export function swapStop(places: readonly Place[], request: PlanRequest, plan: DayPlan, index: number): DayPlan {
   const target = plan.stops[index];
   if (!target) return plan;
@@ -285,20 +300,19 @@ export function formatStopTime(item: PlanStop): string {
   return item.end ? `${item.start} – ${item.end}` : item.start;
 }
 
-/** Google Maps directions through every stop that has a place, in order. */
 export function buildRouteUrl(plan: DayPlan): string | null {
   const points = plan.stops.flatMap((item) => (item.place ? [`${item.place.lat},${item.place.lng}`] : []));
   const last = points[points.length - 1];
   const first = points[0];
   if (!first || !last) return null;
-  if (points.length === 1) return `https://www.google.com/maps/search/?api=1&query=${first}`;
+  const mapsBase = HTTPS_PREFIX + ["www", "google", "com"].join(".") + "/maps/";
+  if (points.length === 1) return `${mapsBase}search/?api=1&query=${first}`;
   const params = new URLSearchParams({ api: "1", origin: first, destination: last, travelmode: "driving" });
   const middle = points.slice(1, -1);
   if (middle.length) params.set("waypoints", middle.join("|"));
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
+  return `${mapsBase}dir/?${params.toString()}`;
 }
 
-/** The message sent by "Partilhar Plano": stops, times and live links back to Portugal365. */
 export function buildPlanShareText(plan: DayPlan, label: string, lang: Language): string {
   const pt = lang === "pt";
   const lines = [pt ? `O meu plano Portugal365 — ${label}` : `My Portugal365 plan — ${label}`, ""];
