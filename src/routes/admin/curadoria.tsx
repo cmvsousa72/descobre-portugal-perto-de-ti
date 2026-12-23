@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, ImagePlus, Loader2, Lock, LogOut, Save, Search, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ImageOff, ImagePlus, Loader2, Lock, LogOut, Save, Search, Upload } from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -36,6 +36,19 @@ function detectTable(row: Record<string, unknown>): "recursos_turisticos" | "mon
   return "recursos_turisticos";
 }
 
+function mapRows(rows: Record<string, unknown>[]): CuradoriaItem[] {
+  return rows.map((row) => ({
+    id: String(row["id"] ?? row["slug"] ?? ""),
+    slug: String(row["slug"] ?? ""),
+    nome: String(row["nome"] ?? row["titulo"] ?? ""),
+    concelho: String(row["concelho"] ?? ""),
+    distrito: String(row["distrito"] ?? ""),
+    categoria: String(row["categoria"] ?? ""),
+    tabela: detectTable(row),
+    fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
+  }));
+}
+
 export const Route = createFileRoute("/admin/curadoria")({
   head: () => ({
     meta: [
@@ -53,10 +66,12 @@ function CuradoriaAdminPage() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [query, setQuery] = useState("");
+  const [onlyMissingPhoto, setOnlyMissingPhoto] = useState(false);
   const [results, setResults] = useState<CuradoriaItem[]>([]);
   const [selected, setSelected] = useState<CuradoriaItem | null>(null);
   const [newUrl, setNewUrl] = useState("");
   const [searching, setSearching] = useState(false);
+  const [loadingMissing, setLoadingMissing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +83,6 @@ function CuradoriaAdminPage() {
       setUserEmail(data.session?.user?.email ?? null);
     });
   }, []);
-
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     if (!supabase) {
@@ -98,6 +112,7 @@ function CuradoriaAdminPage() {
     setResults([]);
     setSelected(null);
   };
+
   const selectItem = (item: CuradoriaItem) => {
     setSelected(item);
     setNewUrl(item.fotoAtual);
@@ -105,9 +120,55 @@ function CuradoriaAdminPage() {
     setSuccess(null);
   };
 
+  const handleLoadMissing = async () => {
+    if (!supabase) return;
+    setError(null);
+    setSuccess(null);
+    setLoadingMissing(true);
+    setOnlyMissingPhoto(true);
+    try {
+      const term = query.trim();
+      let req = supabase
+        .from(PONTOS_VIEW)
+        .select("*")
+        .or("imagem_url.is.null,imagem_url.eq.")
+        .order("distrito", { ascending: true })
+        .order("concelho", { ascending: true })
+        .order("nome", { ascending: true })
+        .limit(60);
+
+      if (term) {
+        const cleaned = extractSlugFromInput(term);
+        req = req.or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`);
+      }
+
+      const { data, error: missingErr } = await req.returns<Record<string, unknown>[]>();
+      if (missingErr) throw new Error(missingErr.message);
+
+      const mapped = mapRows(data ?? []).filter((item) => !item.fotoAtual);
+      setResults(mapped);
+      if (mapped.length === 1 && mapped[0]) {
+        selectItem(mapped[0]);
+      } else {
+        setSelected(null);
+      }
+      if (mapped.length === 0) {
+        setError(term ? "Nenhuma ficha sem foto encontrada para esse filtro." : "Todas as fichas já têm fotografia!");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao carregar fichas sem foto.");
+    } finally {
+      setLoadingMissing(false);
+    }
+  };
+
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
-    if (!supabase || !query.trim()) return;
+    if (!supabase) return;
+    if (!query.trim()) {
+      await handleLoadMissing();
+      return;
+    }
     setError(null);
     setSuccess(null);
     setSearching(true);
@@ -125,25 +186,15 @@ function CuradoriaAdminPage() {
         const { data: byName, error: searchErr } = await supabase
           .from(PONTOS_VIEW)
           .select("*")
-          .or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`)
+          .or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`)
           .order("nome", { ascending: true })
-          .limit(25)
+          .limit(50)
           .returns<Record<string, unknown>[]>();
         if (searchErr) throw new Error(searchErr.message);
         rows = byName ?? [];
       }
 
-      const mapped: CuradoriaItem[] = rows.map((row) => ({
-        id: String(row["id"] ?? row["slug"] ?? ""),
-        slug: String(row["slug"] ?? ""),
-        nome: String(row["nome"] ?? row["titulo"] ?? ""),
-        concelho: String(row["concelho"] ?? ""),
-        distrito: String(row["distrito"] ?? ""),
-        categoria: String(row["categoria"] ?? ""),
-        tabela: detectTable(row),
-        fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
-      }));
-
+      const mapped = mapRows(rows);
       setResults(mapped);
       if (mapped.length === 1 && mapped[0]) {
         selectItem(mapped[0]);
@@ -159,7 +210,6 @@ function CuradoriaAdminPage() {
       setSearching(false);
     }
   };
-
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !selected || !supabase) return;
@@ -261,8 +311,9 @@ function CuradoriaAdminPage() {
       setSaving(false);
     }
   };
-  const protoCheck = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
 
+  const protoCheck = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
+  const displayedResults = onlyMissingPhoto ? results.filter((item) => !item.fotoAtual) : results;
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/admin/curadoria" />
@@ -284,7 +335,7 @@ function CuradoriaAdminPage() {
         <div className="mt-4 space-y-2">
           <h1 className="font-display text-3xl font-bold text-foreground">Curadoria Rápida de Fotos</h1>
           <p className="text-sm text-muted-foreground">
-            Pesquisa qualquer ficha gratuita pelo nome ou cola o link do site para substituir a foto 1 a 1 com segurança.
+            Pesquisa qualquer ficha pelo nome/concelho ou carrega diretamente nas fichas que ainda estão sem fotografia.
           </p>
         </div>
 
@@ -330,14 +381,24 @@ function CuradoriaAdminPage() {
           <div className="mt-8 space-y-6">
             <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
               <Input
-                placeholder="Ex: Alameda da Carvalha, Mafra ou slug da ficha"
+                placeholder="Ex: Praia de Moledo, Aljezur, Mafra ou deixa vazio para Sem Foto"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="flex-1"
               />
-              <Button type="submit" disabled={searching} className="gap-2 rounded-full px-6">
+              <Button type="submit" disabled={searching || loadingMissing} className="gap-2 rounded-full px-6">
                 {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 Pesquisar Ficha
+              </Button>
+              <Button
+                type="button"
+                variant={onlyMissingPhoto ? "default" : "outline"}
+                disabled={searching || loadingMissing}
+                onClick={handleLoadMissing}
+                className="gap-2 rounded-full px-5"
+              >
+                {loadingMissing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageOff className="h-4 w-4" />}
+                Sem Foto
               </Button>
             </form>
 
@@ -355,12 +416,26 @@ function CuradoriaAdminPage() {
             ) : null}
 
             {results.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  Resultados ({results.length}) — clica para editar
-                </p>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Resultados ({displayedResults.length}) — clica para editar
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyMissingPhoto((prev) => !prev)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                      onlyMissingPhoto
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:border-primary/50"
+                    }`}
+                  >
+                    <ImageOff className="h-3.5 w-3.5" />
+                    {onlyMissingPhoto ? "A mostrar só Sem Foto ✓" : "Filtrar só Sem Foto"}
+                  </button>
+                </div>
                 <div className="grid gap-2.5 sm:grid-cols-2">
-                  {results.map((item) => (
+                  {displayedResults.map((item) => (
                     <button
                       key={`${item.tabela}-${item.slug}`}
                       type="button"
@@ -375,7 +450,7 @@ function CuradoriaAdminPage() {
                         {item.fotoAtual ? (
                           <img src={item.fotoAtual} alt="" className="h-full w-full object-cover" />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-[10px] text-muted-foreground">
+                          <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-amber-700 bg-amber-50">
                             Sem foto
                           </div>
                         )}
@@ -383,7 +458,7 @@ function CuradoriaAdminPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold text-foreground">{item.nome}</p>
                         <p className="truncate text-xs text-muted-foreground">
-                          {item.concelho} • {item.tabela}
+                          {item.concelho} ({item.distrito}) • {item.tabela}
                         </p>
                       </div>
                     </button>
@@ -442,36 +517,3 @@ function CuradoriaAdminPage() {
                 <div className="space-y-3 rounded-xl bg-sand/50 p-4">
                   <Label className="flex items-center gap-2 font-semibold">
                     <ImagePlus className="h-4 w-4 text-primary" />
-                    Opção A: Enviar ficheiro do computador / telemóvel (JPG, PNG, WebP até 5 MB)
-                  </Label>
-                  <div className="flex items-center gap-3">
-                    <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} disabled={uploading} />
-                    {uploading ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Upload className="h-5 w-5 text-muted-foreground" />}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="nova-foto-url">Opção B: Ou cola diretamente o URL da foto</Label>
-                  <Input
-                    id="nova-foto-url"
-                    placeholder="Endereço da imagem"
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <Button type="submit" size="lg" disabled={saving || uploading} className="gap-2 rounded-full px-8">
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Guardar na Ficha
-                </Button>
-              </form>
-            ) : null}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
