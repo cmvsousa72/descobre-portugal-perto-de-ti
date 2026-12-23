@@ -27,7 +27,12 @@ import { THEMES, type Place, type ThemeId } from "@/data/places";
 import { getMapFrameForDistrict, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { NationalDistrictId } from "@/data/place-types";
 import { useHomeFeed } from "@/hooks/use-home-feed";
-import { EMPTY_HOME_START, getHomeStart, type HomeStart } from "@/lib/home-feed.functions";
+import {
+  EMPTY_HOME_START,
+  getHomeStart,
+  getParishesForArea,
+  type HomeStart,
+} from "@/lib/home-feed.functions";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type Coordinates } from "@/lib/place-meta";
 import {
@@ -51,7 +56,11 @@ export const Route = createFileRoute("/")({
           "Guia bilingue para descobrir cultura, natureza, feiras e mercados gratuitos, operadores turísticos e comércio local sem comissões em Portugal Continental, Madeira e Açores.",
       },
       { property: "og:title", content: "Portugal365 — Inventário Turístico de Portugal" },
-      { property: "og:description", content: "Descobre locais, museus, passadiços, jardins, mercados e comércio local nos 18 distritos de Portugal Continental, na Madeira e nos Açores." },
+      {
+        property: "og:description",
+        content:
+          "Descobre locais, museus, passadiços, jardins, mercados e comércio local nos 18 distritos de Portugal Continental, na Madeira e nos Açores.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -94,6 +103,7 @@ function HomePage() {
   const navigate = useNavigate();
   const now = useNow();
   const [filters, setFilters] = useState<PlaceFilterState>(DEFAULT_FILTERS);
+  const [parishes, setParishes] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
@@ -103,6 +113,20 @@ function HomePage() {
   useEffect(() => {
     if (seed === 0) setSeed(Math.floor(Math.random() * 1_000_000) + 1);
   }, [seed]);
+
+  useEffect(() => {
+    let active = true;
+    getParishesForArea({ data: { district: filters.district, municipality: filters.municipality } })
+      .then((list) => {
+        if (active) setParishes(list);
+      })
+      .catch(() => {
+        if (active) setParishes([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [filters.district, filters.municipality]);
 
   const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
@@ -121,6 +145,7 @@ function HomePage() {
     filters.query.trim() !== "" ||
     filters.district !== "all" ||
     filters.municipality !== "all" ||
+    filters.parish !== "all" ||
     filters.intent !== "all" ||
     filters.theme !== "all" ||
     filters.context !== null;
@@ -130,7 +155,13 @@ function HomePage() {
       ? t(NATIONAL_DISTRICTS.find((d) => d.id === filters.district)?.label ?? { pt: "Portugal", en: "Portugal" })
       : "Portugal";
 
-  const activeZoneLabel = filters.municipality !== "all" ? filters.municipality : selectedDistrictLabel;
+  const activeZoneLabel =
+    filters.parish !== "all"
+      ? filters.parish
+      : filters.municipality !== "all"
+        ? filters.municipality
+        : selectedDistrictLabel;
+
   const gygSearchQuery =
     filters.query.trim() ||
     (filters.municipality !== "all"
@@ -144,6 +175,7 @@ function HomePage() {
     (filters.intent === "partners" ||
       filters.district !== "all" ||
       filters.municipality !== "all" ||
+      filters.parish !== "all" ||
       filters.query.trim() !== "");
 
   const resultsLabel =
@@ -158,7 +190,6 @@ function HomePage() {
         : shownTotal === 1
           ? `1 ${t(UI_COPY.resultsSingular)}`
           : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
-
   const handleNearMe = () => {
     if (userCoords) {
       setUserCoords(null);
@@ -202,6 +233,7 @@ function HomePage() {
 
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
@@ -225,9 +257,9 @@ function HomePage() {
               event.preventDefault();
               document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
             }}
-            className="mt-6 grid grid-cols-1 gap-2.5 rounded-2xl bg-card p-3 shadow-lg sm:grid-cols-2"
+            className="mt-6 grid grid-cols-1 gap-2.5 rounded-2xl bg-card p-3 shadow-lg sm:grid-cols-3"
           >
-            <div className="relative flex items-center sm:col-span-2">
+            <div className="relative flex items-center sm:col-span-3">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -260,6 +292,7 @@ function HomePage() {
                   ...prev,
                   district: value as NationalDistrictId | "all",
                   municipality: "all",
+                  parish: "all",
                 }))
               }
             >
@@ -278,7 +311,7 @@ function HomePage() {
 
             <Select
               value={filters.municipality}
-              onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality }))}
+              onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
             >
               <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-12 rounded-xl bg-background text-sm font-medium">
                 <SelectValue />
@@ -288,6 +321,23 @@ function HomePage() {
                 {municipalities.map((municipality) => (
                   <SelectItem key={municipality} value={municipality}>
                     {municipality}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={filters.parish}
+              onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}
+            >
+              <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{pt ? "Freguesia: todas" : "Parish: all"}</SelectItem>
+                {parishes.map((parish) => (
+                  <SelectItem key={parish} value={parish}>
+                    {parish}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -319,7 +369,6 @@ function HomePage() {
           </div>
         </div>
       </section>
-
       <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -367,6 +416,7 @@ function HomePage() {
           </div>
         </div>
       </section>
+
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         {showGygTop ? (
           <section
