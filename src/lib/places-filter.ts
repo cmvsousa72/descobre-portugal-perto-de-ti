@@ -20,6 +20,7 @@ export interface PlaceFilterState {
   query: string;
   district: PlaceDistrictId | "all";
   municipality: string;
+  parish: string;
   intent: IntentFilter;
   theme: ThemeId | "all";
   context: ContextChip | null;
@@ -29,6 +30,7 @@ export const DEFAULT_FILTERS: PlaceFilterState = {
   query: "",
   district: "all",
   municipality: "all",
+  parish: "all",
   intent: "all",
   theme: "all",
   context: null,
@@ -56,7 +58,6 @@ function matchesDistrict(place: Place, selectedDistrict: PlaceDistrictId): boole
   }
   if (place.district === selectedDistrict) return true;
 
-  // Compatibilidade com os registos editoriais regionais anteriores ao inventário nacional.
   if (selectedDistrict === "faro") return place.district === "algarve";
   if (selectedDistrict === "algarve") return place.district === "faro";
 
@@ -87,6 +88,8 @@ export function filterPlaces(
   return places.filter((place) => {
     if (filters.district !== "all" && !matchesDistrict(place, filters.district)) return false;
     if (filters.municipality !== "all" && place.municipality !== filters.municipality) return false;
+    const placeParish = (place.parish ?? place.inventory?.freguesia ?? "").trim();
+    if (filters.parish !== "all" && placeParish !== filters.parish) return false;
     if (filters.intent === "free" && !isFreeAccess(place)) return false;
     if (filters.intent === "partners" && !isPartner(place)) return false;
     if (filters.theme !== "all" && getPlaceTheme(place) !== filters.theme) return false;
