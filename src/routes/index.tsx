@@ -435,15 +435,15 @@ function HomePage() {
               </span>
               <button
                 type="button"
-                aria-pressed={filters.query === "Aldeia Histórica"}
+                aria-pressed={filters.query === "GR22"}
                 onClick={() =>
                   setFilters((prev) => ({
                     ...prev,
-                    query: prev.query === "Aldeia Histórica" ? "" : "Aldeia Histórica",
+                    query: prev.query === "GR22" ? "" : "GR22",
                   }))
                 }
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  filters.query === "Aldeia Histórica"
+                  filters.query === "GR22"
                     ? "border-primary bg-primary text-primary-foreground shadow-xs"
                     : "border-primary/40 bg-card text-primary hover:bg-primary/10"
                 }`}
