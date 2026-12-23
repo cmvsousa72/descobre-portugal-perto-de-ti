@@ -5,6 +5,7 @@ import {
   FEED_PAGE_SIZE,
   fetchHomeFeedPage,
   fetchNearbyFeed,
+  fetchParishesForArea,
   sanitizeFilters,
   type FeedPage,
 } from "@/lib/home-feed";
@@ -16,6 +17,7 @@ const filtersInput = z.object({
   query: z.string().max(200),
   district: z.string().max(40),
   municipality: z.string().max(80),
+  parish: z.string().max(120).optional().default("all"),
   intent: z.string().max(20),
   theme: z.string().max(20),
   context: z.string().max(20).nullable(),
@@ -32,10 +34,6 @@ const pageInput = z.object({
   all: z.boolean(),
 });
 
-/**
- * One page of the home list, read on the server: 24 cards and the total. Visitors whose network
- * blocks the database host still get it.
- */
 export const getHomeFeedPage = createServerFn({ method: "GET" })
   .inputValidator((data) => pageInput.parse(data))
   .handler(
@@ -50,15 +48,22 @@ const nearbyInput = z.object({
   excludeIds: z.array(z.string().max(200)).max(50),
 });
 
-/** Listings within 25 km of a municipality that has few of its own. */
 export const getHomeNearby = createServerFn({ method: "GET" })
   .inputValidator((data) => nearbyInput.parse(data))
   .handler(
     async ({ data }): Promise<NearbyPlace[]> => fetchNearbyFeed({ ...data, filters: sanitizeFilters(data.filters) }),
   );
 
+const parishesInput = z.object({
+  district: z.string().max(40),
+  municipality: z.string().max(80),
+});
+
+export const getParishesForArea = createServerFn({ method: "GET" })
+  .inputValidator((data) => parishesInput.parse(data))
+  .handler(async ({ data }): Promise<string[]> => fetchParishesForArea(data.district, data.municipality));
+
 export interface HomeStart {
-  /** Fair-rotation seed of this visit. */
   seed: number;
   page: FeedPage;
   recommendations: RecommendationCounts;
@@ -66,7 +71,6 @@ export interface HomeStart {
 
 export const EMPTY_HOME_START: HomeStart = { seed: 0, page: EMPTY_FEED_PAGE, recommendations: {} };
 
-/** What the home page opens with: the first 24 cards, the total and the visit's rotation seed. */
 export const getHomeStart = createServerFn({ method: "GET" }).handler(async (): Promise<HomeStart> => {
   const seed = Math.floor(Math.random() * 1_000_000) + 1;
   const [page, recommendations] = await Promise.all([
