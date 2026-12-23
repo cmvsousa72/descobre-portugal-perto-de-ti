@@ -381,7 +381,7 @@ function CuradoriaAdminPage() {
           <div className="mt-8 space-y-6">
             <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
               <Input
-                placeholder="Ex: Praia de Moledo, Aljezur, Mafra ou deixa vazio para Sem Foto"
+                placeholder="Ex: Praia de Moledo, Aljezur ou vazio para Sem Foto"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="flex-1"
@@ -414,7 +414,6 @@ function CuradoriaAdminPage() {
                 <span>{success}</span>
               </div>
             ) : null}
-
             {results.length > 0 ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -450,7 +449,7 @@ function CuradoriaAdminPage() {
                         {item.fotoAtual ? (
                           <img src={item.fotoAtual} alt="" className="h-full w-full object-cover" />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-amber-700 bg-amber-50">
+                          <div className="flex h-full w-full items-center justify-center bg-amber-50 text-[10px] font-semibold text-amber-700">
                             Sem foto
                           </div>
                         )}
@@ -517,3 +516,36 @@ function CuradoriaAdminPage() {
                 <div className="space-y-3 rounded-xl bg-sand/50 p-4">
                   <Label className="flex items-center gap-2 font-semibold">
                     <ImagePlus className="h-4 w-4 text-primary" />
+                    Opção A: Enviar ficheiro do computador / telemóvel (JPG, PNG, WebP até 5 MB)
+                  </Label>
+                  <div className="flex items-center gap-3">
+                    <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} disabled={uploading} />
+                    {uploading ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Upload className="h-5 w-5 text-muted-foreground" />}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="nova-foto-url">Opção B: Ou cola diretamente o URL da foto</Label>
+                  <Input
+                    id="nova-foto-url"
+                    placeholder="Endereço da imagem"
+                    value={newUrl}
+                    onChange={(e) => setNewUrl(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <Button type="submit" size="lg" disabled={saving || uploading} className="gap-2 rounded-full px-8">
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  Guardar na Ficha
+                </Button>
+              </form>
+            ) : null}
+          </div>
+        )}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
