@@ -58,18 +58,23 @@ function mapRows(rows: Record<string, unknown>[]): CuradoriaItem[] {
     fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
   }));
 }
-
 async function searchWikimediaPhotos(item: CuradoriaItem): Promise<WikiPhotoCandidate[]> {
-  const cleanName = item.nome.replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "").trim();
+  const cleanName = item.nome
+    .replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "")
+    .replace(/\s*\([^)]*\)/g, "")
+    .split("/")[0]
+    ?.trim() ?? item.nome;
+
   const candidates = new Map<string, WikiPhotoCandidate>();
-  const apiBase = ["https://wikimedia.org", "/w/api.php"].join("");
+  const commonsApi = ["https://commons", ".wikimedia.org/w/api.php"].join("");
+  const ptWikiApi = ["https://pt", ".wikipedia.org/w/api.php"].join("");
 
   const addPages = (pages?: Record<string, { title?: string; imageinfo?: Array<{ thumburl?: string; url?: string }> }>) => {
     if (!pages) return;
     for (const page of Object.values(pages)) {
       const title = page.title ?? "";
       if (!/\.(jpe?g|png|webp)$/i.test(title)) continue;
-      if (/map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon|planta|location/i.test(title)) continue;
+      if (/map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon|planta|location|locator|chart|graph/i.test(title)) continue;
       const info = page.imageinfo?.[0];
       if (!info?.thumburl || !info?.url) continue;
       if (!candidates.has(title)) {
@@ -83,22 +88,54 @@ async function searchWikimediaPhotos(item: CuradoriaItem): Promise<WikiPhotoCand
   };
 
   try {
-    const q1 = encodeURIComponent(`${cleanName} ${item.concelho} Portugal`);
-    const res1 = await fetch(`${apiBase}?action=query&generator=search&gsrsearch=${q1}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+    const qExact = encodeURIComponent(`"${cleanName}" ${item.concelho}`);
+    const res1 = await fetch(`${commonsApi}?action=query&generator=search&gsrsearch=${qExact}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
     if (res1.ok) {
       const json1 = await res1.json();
       addPages(json1?.query?.pages);
     }
 
-    if (candidates.size < 4 && item.latitude && item.longitude) {
-      const res2 = await fetch(`${apiBase}?action=query&generator=geosearch&ggscoord=${item.latitude}|${item.longitude}&ggsradius=1000&ggsnamespace=6&ggslimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+    if (candidates.size < 3) {
+      const qBroad = encodeURIComponent(`${cleanName} ${item.concelho}`);
+      const resBroad = await fetch(`${commonsApi}?action=query&generator=search&gsrsearch=${qBroad}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+      if (resBroad.ok) {
+        const jsonBroad = await resBroad.json();
+        addPages(jsonBroad?.query?.pages);
+      }
+    }
+
+    if (candidates.size < 3) {
+      const qWiki = encodeURIComponent(`${cleanName} ${item.concelho}`);
+      const resWiki = await fetch(`${ptWikiApi}?action=query&generator=search&gsrsearch=${qWiki}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json&origin=*`);
+      if (resWiki.ok) {
+        const jsonWiki = await resWiki.json();
+        const wikiPages = jsonWiki?.query?.pages as Record<string, { title?: string; thumbnail?: { source?: string } }> | undefined;
+        if (wikiPages) {
+          for (const wp of Object.values(wikiPages)) {
+            const src = wp.thumbnail?.source;
+            if (!src || /map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon/i.test(src)) continue;
+            const key = wp.title ?? src;
+            if (!candidates.has(key)) {
+              candidates.set(key, {
+                title: `${wp.title ?? cleanName} (Wikipédia PT)`,
+                thumbUrl: src,
+                fullUrl: src,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    if (candidates.size < 2 && item.latitude && item.longitude) {
+      const res2 = await fetch(`${commonsApi}?action=query&generator=geosearch&ggscoord=${item.latitude}|${item.longitude}&ggsradius=150&ggsnamespace=6&ggslimit=6&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
       if (res2.ok) {
         const json2 = await res2.json();
         addPages(json2?.query?.pages);
       }
     }
   } catch {
-    return [];
+    return [...candidates.values()].slice(0, 6);
   }
 
   return [...candidates.values()].slice(0, 6);
@@ -494,6 +531,7 @@ function CuradoriaAdminPage() {
                 <span>{success}</span>
               </div>
             ) : null}
+
             {results.length > 0 ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -545,7 +583,6 @@ function CuradoriaAdminPage() {
                 </div>
               </div>
             ) : null}
-
             {selected ? (
               <form onSubmit={handleSave} className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
@@ -564,6 +601,7 @@ function CuradoriaAdminPage() {
                     Abrir ficha no site ↗
                   </Link>
                 </div>
+
                 <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
