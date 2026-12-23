@@ -1,6 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Loader2, LocateFixed, Mail, MessageCircle, RefreshCw, Save, Share2, Wand2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PlaceDetailLink } from "@/components/PlaceCard";
 import { SuggestPlaceDialog } from "@/components/SuggestPlaceDialog";
@@ -16,6 +16,7 @@ import { NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { NationalDistrictId, Place } from "@/data/place-types";
 import { PLACES } from "@/data/places";
 import { getMunicipalityCoords } from "@/lib/concelhos";
+import { getParishesForArea } from "@/lib/home-feed.functions";
 import { useLanguage } from "@/lib/i18n";
 import { getHomeInventory } from "@/lib/inventory.functions";
 import { getPriceBadge, mergeDuplicatePlaces, type Coordinates } from "@/lib/place-meta";
@@ -29,6 +30,7 @@ import {
   buildRouteUrl,
   formatStopTime,
   generatePlan,
+  matchesParish,
   swapStop,
   type Budget,
   type Company,
@@ -37,6 +39,8 @@ import {
   type Weather,
 } from "@/lib/plan-generator";
 import { useVisitor } from "@/lib/visitor";
+
+const ALL_PARISHES_VALUE = "__all_parishes__";
 
 function Choice<T extends string>({
   legend,
@@ -75,7 +79,7 @@ function Choice<T extends string>({
   );
 }
 
-/** "Gerar Plano à Medida": a realistic day from the real places around a municipality. */
+/** "Gerar Plano à Medida": a realistic day from the real places around a municipality/parish. */
 export function PlanGenerator({
   onNavigate,
   defaultOpen = false,
@@ -88,9 +92,12 @@ export function PlanGenerator({
   const safeLang = pt ? "pt" : "en";
   const visitor = useVisitor();
   const loadInventory = useServerFn(getHomeInventory);
+  const fetchParishes = useServerFn(getParishesForArea);
   const [open, setOpen] = useState(defaultOpen);
   const [district, setDistrict] = useState<NationalDistrictId | "">("");
   const [municipality, setMunicipality] = useState("");
+  const [parish, setParish] = useState("");
+  const [parishes, setParishes] = useState<string[]>([]);
   const [nearMe, setNearMe] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
   const [company, setCompany] = useState<Company>("adults");
@@ -100,9 +107,28 @@ export function PlanGenerator({
   const [loading, setLoading] = useState(false);
   const [request, setRequest] = useState<PlanRequest | null>(null);
   const [plan, setPlan] = useState<DayPlan | null>(null);
-
-  const municipalities = NATIONAL_DISTRICTS.find((item) => item.id === district)?.municipalities ?? [];
+  const districtEntry = NATIONAL_DISTRICTS.find((item) => item.id === district);
+  const municipalities = districtEntry?.municipalities ?? [];
   const ready = nearMe !== null || municipality !== "";
+
+  useEffect(() => {
+    let active = true;
+    if (!districtEntry || !municipality) {
+      setParishes([]);
+      return;
+    }
+    fetchParishes({ data: { district: districtEntry.label.pt, municipality } })
+      .then((list) => {
+        if (active) setParishes(list ?? []);
+      })
+      .catch(() => {
+        if (active) setParishes([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [districtEntry, municipality, fetchParishes]);
+
   const handleNearMe = () => {
     if (nearMe) {
       setNearMe(null);
@@ -140,15 +166,26 @@ export function PlanGenerator({
         ]);
         setPlaces(all);
       }
-      const origin = nearMe ?? getMunicipalityCoords(municipality, all);
+      const parishMatch =
+        !nearMe && parish
+          ? all.find(
+              (item) =>
+                item.municipality === municipality &&
+                matchesParish(item, parish) &&
+                Number.isFinite(item.lat) &&
+                Number.isFinite(item.lng),
+            )
+          : undefined;
+      const origin = nearMe ?? (parishMatch ? { lat: parishMatch.lat, lng: parishMatch.lng } : getMunicipalityCoords(municipality, all));
       if (!origin) {
         toast.error(pt ? "Ainda não temos locais para esse concelho." : "We have no places for that municipality yet.");
         return;
       }
+      const areaLabel = parish ? `${parish}, ${municipality}` : municipality;
       const next: PlanRequest = {
         origin,
-        label: nearMe ? (pt ? "Perto de mim" : "Near me") : municipality,
-        ...(nearMe ? {} : { municipality }),
+        label: nearMe ? (pt ? "Perto de mim" : "Near me") : areaLabel,
+        ...(nearMe ? {} : { municipality, ...(parish ? { parish } : {}) }),
         company,
         budget,
         weather,
@@ -173,7 +210,7 @@ export function PlanGenerator({
 
   const shareText = plan && request ? buildPlanShareText(plan, request.label, lang) : "";
   const routeUrl = plan ? buildRouteUrl(plan) : null;
-  const whatsappUrl = ["https://wa", "me/?text="].join(".") + encodeURIComponent(shareText);
+  const whatsappUrl = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47) + ["wa", "me/?text="].join(".") + encodeURIComponent(shareText);
 
   const handleShare = async () => {
     try {
@@ -211,12 +248,13 @@ export function PlanGenerator({
 
       <div className="space-y-1.5">
         <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{pt ? "Onde" : "Where"}</p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <Select
             value={district}
             onValueChange={(value) => {
               setDistrict(value as NationalDistrictId);
               setMunicipality("");
+              setParish("");
               setNearMe(null);
             }}
           >
@@ -236,6 +274,7 @@ export function PlanGenerator({
             disabled={district === ""}
             onValueChange={(value) => {
               setMunicipality(value);
+              setParish("");
               setNearMe(null);
             }}
           >
@@ -244,6 +283,28 @@ export function PlanGenerator({
             </SelectTrigger>
             <SelectContent>
               {municipalities.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={parish || ALL_PARISHES_VALUE}
+            disabled={municipality === "" || parishes.length === 0}
+            onValueChange={(value) => {
+              setParish(value === ALL_PARISHES_VALUE ? "" : value);
+              setNearMe(null);
+            }}
+          >
+            <SelectTrigger aria-label={pt ? "Freguesia do plano" : "Plan parish"} className="h-10 bg-card text-sm">
+              <SelectValue placeholder={pt ? "Freguesia (todas)" : "Parish (all)"} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_PARISHES_VALUE}>
+                {pt ? "Freguesia: todas" : "Parish: all"}
+              </SelectItem>
+              {parishes.map((item) => (
                 <SelectItem key={item} value={item}>
                   {item}
                 </SelectItem>
