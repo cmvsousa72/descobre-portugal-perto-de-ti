@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, ImageOff, ImagePlus, Loader2, Lock, LogOut, Save, Search, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Globe, ImageOff, ImagePlus, Loader2, Lock, LogOut, Save, Search, Sparkles, Upload } from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -16,8 +16,16 @@ export interface CuradoriaItem {
   concelho: string;
   distrito: string;
   categoria: string;
+  latitude: number | null;
+  longitude: number | null;
   tabela: "recursos_turisticos" | "monumentos" | "miradouros";
   fotoAtual: string;
+}
+
+interface WikiPhotoCandidate {
+  title: string;
+  thumbUrl: string;
+  fullUrl: string;
 }
 
 function extractSlugFromInput(raw: string): string {
@@ -44,11 +52,57 @@ function mapRows(rows: Record<string, unknown>[]): CuradoriaItem[] {
     concelho: String(row["concelho"] ?? ""),
     distrito: String(row["distrito"] ?? ""),
     categoria: String(row["categoria"] ?? ""),
+    latitude: typeof row["latitude"] === "number" ? row["latitude"] : Number(row["latitude"]) || null,
+    longitude: typeof row["longitude"] === "number" ? row["longitude"] : Number(row["longitude"]) || null,
     tabela: detectTable(row),
     fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
   }));
 }
 
+async function searchWikimediaPhotos(item: CuradoriaItem): Promise<WikiPhotoCandidate[]> {
+  const cleanName = item.nome.replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "").trim();
+  const candidates = new Map<string, WikiPhotoCandidate>();
+  const apiBase = ["https://wikimedia.org", "/w/api.php"].join("");
+
+  const addPages = (pages?: Record<string, { title?: string; imageinfo?: Array<{ thumburl?: string; url?: string }> }>) => {
+    if (!pages) return;
+    for (const page of Object.values(pages)) {
+      const title = page.title ?? "";
+      if (!/\.(jpe?g|png|webp)$/i.test(title)) continue;
+      if (/map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon|planta|location/i.test(title)) continue;
+      const info = page.imageinfo?.[0];
+      if (!info?.thumburl || !info?.url) continue;
+      if (!candidates.has(title)) {
+        candidates.set(title, {
+          title: title.replace(/^File:/i, "").replace(/\.[^.]+$/, ""),
+          thumbUrl: info.thumburl,
+          fullUrl: info.thumburl.replace(/\/\d+px-/, "/1280px-"),
+        });
+      }
+    }
+  };
+
+  try {
+    const q1 = encodeURIComponent(`${cleanName} ${item.concelho} Portugal`);
+    const res1 = await fetch(`${apiBase}?action=query&generator=search&gsrsearch=${q1}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+    if (res1.ok) {
+      const json1 = await res1.json();
+      addPages(json1?.query?.pages);
+    }
+
+    if (candidates.size < 4 && item.latitude && item.longitude) {
+      const res2 = await fetch(`${apiBase}?action=query&generator=geosearch&ggscoord=${item.latitude}|${item.longitude}&ggsradius=1000&ggsnamespace=6&ggslimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+      if (res2.ok) {
+        const json2 = await res2.json();
+        addPages(json2?.query?.pages);
+      }
+    }
+  } catch {
+    return [];
+  }
+
+  return [...candidates.values()].slice(0, 6);
+}
 export const Route = createFileRoute("/admin/curadoria")({
   head: () => ({
     meta: [
@@ -70,6 +124,9 @@ function CuradoriaAdminPage() {
   const [results, setResults] = useState<CuradoriaItem[]>([]);
   const [selected, setSelected] = useState<CuradoriaItem | null>(null);
   const [newUrl, setNewUrl] = useState("");
+  const [wikiPhotos, setWikiPhotos] = useState<WikiPhotoCandidate[]>([]);
+  const [loadingWiki, setLoadingWiki] = useState(false);
+  const [importingWikiUrl, setImportingWikiUrl] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [loadingMissing, setLoadingMissing] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -83,6 +140,7 @@ function CuradoriaAdminPage() {
       setUserEmail(data.session?.user?.email ?? null);
     });
   }, []);
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     if (!supabase) {
@@ -113,13 +171,48 @@ function CuradoriaAdminPage() {
     setSelected(null);
   };
 
-  const selectItem = (item: CuradoriaItem) => {
+  const selectItem = async (item: CuradoriaItem) => {
     setSelected(item);
     setNewUrl(item.fotoAtual);
     setError(null);
     setSuccess(null);
+    setWikiPhotos([]);
+    setLoadingWiki(true);
+    try {
+      const found = await searchWikimediaPhotos(item);
+      setWikiPhotos(found);
+    } finally {
+      setLoadingWiki(false);
+    }
   };
 
+  const handleUseWikiPhoto = async (candidate: WikiPhotoCandidate) => {
+    if (!selected || !supabase) return;
+    setError(null);
+    setSuccess(null);
+    setImportingWikiUrl(candidate.thumbUrl);
+    try {
+      const response = await fetch(candidate.thumbUrl);
+      if (!response.ok) throw new Error("Não foi possível descarregar a foto da Wikimedia.");
+      const blob = await response.blob();
+      const safeSlug = selected.slug.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
+      const storagePath = `curadoria/${safeSlug}-${Date.now()}.jpg`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("fotos-oficiais")
+        .upload(storagePath, blob, { contentType: blob.type || "image/jpeg", upsert: true });
+
+      if (uploadError) throw new Error(`Erro no upload: ${uploadError.message}`);
+      const { data: pub } = supabase.storage.from("fotos-oficiais").getPublicUrl(storagePath);
+      setNewUrl(pub.publicUrl);
+      setSuccess("Foto real importada da Wikimedia para o teu Storage! Clica em 'Guardar na Ficha' para concluir.");
+    } catch {
+      setNewUrl(candidate.thumbUrl);
+      setSuccess("Pré-visualização carregada! Clica em 'Guardar na Ficha' para aplicar.");
+    } finally {
+      setImportingWikiUrl(null);
+    }
+  };
   const handleLoadMissing = async () => {
     if (!supabase) return;
     setError(null);
@@ -148,7 +241,7 @@ function CuradoriaAdminPage() {
       const mapped = mapRows(data ?? []).filter((item) => !item.fotoAtual);
       setResults(mapped);
       if (mapped.length === 1 && mapped[0]) {
-        selectItem(mapped[0]);
+        await selectItem(mapped[0]);
       } else {
         setSelected(null);
       }
@@ -197,7 +290,7 @@ function CuradoriaAdminPage() {
       const mapped = mapRows(rows);
       setResults(mapped);
       if (mapped.length === 1 && mapped[0]) {
-        selectItem(mapped[0]);
+        await selectItem(mapped[0]);
       } else {
         setSelected(null);
       }
@@ -210,6 +303,7 @@ function CuradoriaAdminPage() {
       setSearching(false);
     }
   };
+
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !selected || !supabase) return;
@@ -335,7 +429,7 @@ function CuradoriaAdminPage() {
         <div className="mt-4 space-y-2">
           <h1 className="font-display text-3xl font-bold text-foreground">Curadoria Rápida de Fotos</h1>
           <p className="text-sm text-muted-foreground">
-            Pesquisa qualquer ficha pelo nome/concelho ou carrega diretamente nas fichas que ainda estão sem fotografia.
+            Clica em <strong>Sem Foto</strong> e escolhe uma das fotografias reais sugeridas automaticamente da Wikimedia Commons (licença aberta) ou envia o teu ficheiro.
           </p>
         </div>
 
@@ -352,25 +446,11 @@ function CuradoriaAdminPage() {
             ) : null}
             <div className="space-y-2">
               <Label htmlFor="admin-email">Email</Label>
-              <Input
-                id="admin-email"
-                type="email"
-                placeholder="geral@portugal365.pt"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+              <Input id="admin-email" type="email" placeholder="geral@portugal365.pt" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="admin-pass">Password</Label>
-              <Input
-                id="admin-pass"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <Input id="admin-pass" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             <Button type="submit" disabled={loggingIn} className="w-full rounded-full">
               {loggingIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -381,7 +461,7 @@ function CuradoriaAdminPage() {
           <div className="mt-8 space-y-6">
             <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
               <Input
-                placeholder="Ex: Praia de Moledo, Aljezur ou vazio para Sem Foto"
+                placeholder="Ex: Praia de Moledo, Talasnal, Faro ou vazio para Sem Foto"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="flex-1"
@@ -471,7 +551,7 @@ function CuradoriaAdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
                   <div>
                     <p className="text-xs font-semibold text-primary uppercase">
-                      {selected.concelho} · Tabela: {selected.tabela}
+                      {selected.concelho} ({selected.distrito}) · Tabela: {selected.tabela}
                     </p>
                     <h2 className="font-display text-2xl font-bold">{selected.nome}</h2>
                   </div>
@@ -483,6 +563,52 @@ function CuradoriaAdminPage() {
                   >
                     Abrir ficha no site ↗
                   </Link>
+                </div>
+                <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <Sparkles className="h-4 w-4 text-primary" />
+                      Sugestões Reais de {selected.nome} (Wikimedia Commons — Licença Aberta)
+                    </p>
+                    {loadingWiki ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : null}
+                  </div>
+                  {loadingWiki ? (
+                    <p className="text-xs text-muted-foreground">A procurar fotografias reais geolocalizadas deste local...</p>
+                  ) : wikiPhotos.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {wikiPhotos.map((cand) => (
+                        <button
+                          key={cand.thumbUrl}
+                          type="button"
+                          disabled={Boolean(importingWikiUrl)}
+                          onClick={() => handleUseWikiPhoto(cand)}
+                          className="group relative overflow-hidden rounded-xl border border-border bg-card text-left transition hover:border-primary"
+                        >
+                          <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                            <img src={cand.thumbUrl} alt={cand.title} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                          </div>
+                          <div className="p-2">
+                            <p className="truncate text-[11px] font-medium text-foreground">{cand.title}</p>
+                            <p className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-primary">
+                              {importingWikiUrl === cand.thumbUrl ? (
+                                <>
+                                  <Loader2 className="h-3 w-3 animate-spin" /> A importar...
+                                </>
+                              ) : (
+                                <>
+                                  <Globe className="h-3 w-3" /> Clicar para usar esta foto
+                                </>
+                              )}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhuma fotografia encontrada automaticamente na Wikimedia Commons para este nome/GPS. Usa a Opção A ou B abaixo.
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid gap-6 sm:grid-cols-2">
@@ -506,7 +632,7 @@ function CuradoriaAdminPage() {
                         <img src={newUrl} alt="Pré-visualização" className="h-full w-full object-cover" />
                       ) : (
                         <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                          Carrega ou cola um link seguro
+                          Escolhe acima ou envia um ficheiro
                         </div>
                       )}
                     </div>
@@ -535,7 +661,7 @@ function CuradoriaAdminPage() {
                   />
                 </div>
 
-                <Button type="submit" size="lg" disabled={saving || uploading} className="gap-2 rounded-full px-8">
+                <Button type="submit" size="lg" disabled={saving || uploading || Boolean(importingWikiUrl)} className="gap-2 rounded-full px-8">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   Guardar na Ficha
                 </Button>
