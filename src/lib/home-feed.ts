@@ -38,6 +38,22 @@ export const FEED_PAGE_SIZE = 24;
 
 type RawRow = Record<string, unknown>;
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const memCache = new Map<string, { expiresAt: number; value: unknown }>();
+
+async function cached<T>(key: string, loader: () => Promise<T>, ttlMs = CACHE_TTL_MS): Promise<T> {
+  const now = Date.now();
+  const hit = memCache.get(key);
+  if (hit && hit.expiresAt > now) return hit.value as T;
+  const value = await loader();
+  memCache.set(key, { expiresAt: now + ttlMs, value });
+  if (memCache.size > 250) {
+    const firstKey = memCache.keys().next().value;
+    if (firstKey) memCache.delete(firstKey);
+  }
+  return value;
+}
+
 export interface FeedRequest {
   filters: PlaceFilterState;
   offset: number;
@@ -275,6 +291,7 @@ function applyRowWhere<Q extends Filterable>(query: Q, where: RowWhere, withPhot
   }
   return next;
 }
+
 async function readInventory(
   table: string,
   columns: string,
@@ -341,25 +358,30 @@ function comercioPlaces(rows: readonly RawRow[] | null): Place[] {
     .map((row) => mapComercioLocalToPlace(row as unknown as ComercioLocalRow))
     .filter((place): place is Place => place !== null && place.image !== "");
 }
-
 export const supabaseFeedSource: FeedSource = {
   empresas: () =>
-    fetchActiveEmpresasAsPlaces()
-      .then((places) => places.filter((place) => place.image !== ""))
-      .catch(() => []),
+    cached("empresas:active", () =>
+      fetchActiveEmpresasAsPlaces()
+        .then((places) => places.filter((place) => place.image !== ""))
+        .catch(() => []),
+    ),
   viewPage: (where, offset, limit) => readPoints("*", where, { offset, limit }),
   viewAll: async (where, light) => (await readPoints(light ? VIEW_LIGHT_COLUMNS : "*", where, null)).rows,
-  mapRows: async (where) => (await readInventory(MAP_VIEW, "*", where, null))?.rows ?? null,
+  mapRows: async (where) =>
+    cached(`map:${JSON.stringify(where)}`, async () => (await readInventory(MAP_VIEW, "*", where, null))?.rows ?? null),
   async recursoRows(slugs) {
     if (!supabase || slugs.length === 0) return [];
     const { data, error } = await supabase.from(RECURSOS_TABLE).select("*").in("slug", [...slugs]).returns<RawRow[]>();
     return error ? [] : (data ?? []);
   },
   recursoRowsAll: async (where) => (await readInventory(RECURSOS_TABLE, "*", where, null))?.rows ?? [],
-  miradouroTipos: (slugs) => fetchMiradouroTipos(slugs),
+  miradouroTipos: (slugs) =>
+    slugs === null ? cached("miradouros:tipos:all", () => fetchMiradouroTipos(null)) : fetchMiradouroTipos(slugs),
   async comercioSlugs(where) {
-    const { data, error } = (await comercioQuery("slug", where)?.returns<RawRow[]>()) ?? { data: null, error: null };
-    return error ? [] : (data ?? []).flatMap((row) => (typeof row["slug"] === "string" ? [row["slug"]] : []));
+    return cached(`comercio:slugs:${JSON.stringify(where)}`, async () => {
+      const { data, error } = (await comercioQuery("slug", where)?.returns<RawRow[]>()) ?? { data: null, error: null };
+      return error ? [] : (data ?? []).flatMap((row) => (typeof row["slug"] === "string" ? [row["slug"]] : []));
+    });
   },
   async comercioBySlugs(slugs) {
     if (!supabase || slugs.length === 0) return [];
@@ -370,10 +392,13 @@ export const supabaseFeedSource: FeedSource = {
     return error ? [] : comercioPlaces(data);
   },
   async comercioAll(where) {
-    const { data, error } = (await comercioQuery("*", where)?.returns<RawRow[]>()) ?? { data: null, error: null };
-    return error ? [] : comercioPlaces(data);
+    return cached(`comercio:all:${JSON.stringify(where)}`, async () => {
+      const { data, error } = (await comercioQuery("*", where)?.returns<RawRow[]>()) ?? { data: null, error: null };
+      return error ? [] : comercioPlaces(data);
+    });
   },
 };
+
 function slugOf(raw: RawRow): string {
   return typeof raw["slug"] === "string" ? raw["slug"] : "";
 }
@@ -422,7 +447,6 @@ async function completeResources(places: readonly Place[], source: FeedSource): 
     return row ? { ...mapRecursoTuristicoToPlace(row), image: place.image } : place;
   });
 }
-
 async function readMatches(
   request: FeedRequest,
   plan: FeedPlan,
@@ -447,13 +471,11 @@ async function readMatches(
   const matching = filterPlaces(all, filters, plan.now);
   return request.coords ? sortByProximity(matching, request.coords) : applyFairRotation(matching, request.seed);
 }
-async function readPage(request: FeedRequest, plan: FeedPlan, source: FeedSource): Promise<FeedPage> {
-  const { filters, offset, limit, seed } = request;
-  const guide = mergeDuplicatePlaces(await source.empresas());
 
-  let exclude: string[] = [];
-  let heads = guide;
-  if (plan.view) {
+async function resolveDeduplicatedHeads(source: FeedSource, hasView: boolean): Promise<{ guide: Place[]; exclude: string[] }> {
+  return cached(`feed:heads:${hasView ? "1" : "0"}`, async () => {
+    const guide = mergeDuplicatePlaces(await source.empresas());
+    if (!hasView || guide.length === 0) return { guide, exclude: [] };
     const concelhos = [...new Set(guide.flatMap((place) => savedMunicipalityNames(place.municipality)))];
     const candidates = mapPoints(
       await source.viewAll({ categorias: VIEW_CATEGORY_VALUES.map(({ value }) => value), concelhos }, true),
@@ -462,10 +484,16 @@ async function readPage(request: FeedRequest, plan: FeedPlan, source: FeedSource
     );
     const keys = new Set(guide.map(duplicateKey));
     const duplicates = candidates.filter((place) => keys.has(duplicateKey(place)));
-    exclude = duplicates.flatMap((place) => (place.inventory ? [place.inventory.slug] : []));
-    heads = mergeDuplicatePlaces([...guide, ...duplicates]).slice(0, guide.length);
-  }
-  heads = filterPlaces(heads, filters, plan.now);
+    const exclude = duplicates.flatMap((place) => (place.inventory ? [place.inventory.slug] : []));
+    const heads = mergeDuplicatePlaces([...guide, ...duplicates]).slice(0, guide.length);
+    return { guide: heads, exclude };
+  });
+}
+
+async function readPage(request: FeedRequest, plan: FeedPlan, source: FeedSource): Promise<FeedPage> {
+  const { filters, offset, limit, seed } = request;
+  const { guide, exclude } = await resolveDeduplicatedHeads(source, Boolean(plan.view));
+  const heads = filterPlaces(guide, filters, plan.now);
 
   const headCount = heads.length;
   const viewOffset = Math.max(0, offset - headCount);
@@ -529,7 +557,6 @@ export async function fetchHomeFeedPage(
   const items = request.filters.context === "now" ? page : await completeResources(page, source);
   return { items, total: matches.length };
 }
-
 const NEARBY_BOX_DEGREES = 0.27;
 
 export async function fetchNearbyFeed(
@@ -558,26 +585,29 @@ export async function fetchNearbyFeed(
 
 export async function fetchParishesForArea(district: string, municipality: string): Promise<string[]> {
   if (!supabase) return [];
-  let query = supabase
-    .from(RECURSOS_TABLE)
-    .select("freguesia")
-    .eq("estado_funcionamento", "ativo")
-    .not("freguesia", "is", null)
-    .neq("freguesia", "");
-  if (district !== "all") {
-    query = query.in("distrito", inventoryDistrictValues(district));
-  }
-  if (municipality !== "all") {
-    query = query.in("concelho", savedMunicipalityNames(municipality));
-  }
-  const { data, error } = await query.limit(5000).returns<Array<{ freguesia: string | null }>>();
-  if (error || !data) return [];
-  const unique = new Set<string>();
-  for (const row of data) {
-    const clean = (row.freguesia ?? "").trim();
-    if (clean) unique.add(clean);
-  }
-  return [...unique].sort((a, b) => a.localeCompare(b, "pt"));
+  return cached(`parishes:${district}:${municipality}`, async () => {
+    if (!supabase) return [];
+    let query = supabase
+      .from(RECURSOS_TABLE)
+      .select("freguesia")
+      .eq("estado_funcionamento", "ativo")
+      .not("freguesia", "is", null)
+      .neq("freguesia", "");
+    if (district !== "all") {
+      query = query.in("distrito", inventoryDistrictValues(district));
+    }
+    if (municipality !== "all") {
+      query = query.in("concelho", savedMunicipalityNames(municipality));
+    }
+    const { data, error } = await query.limit(5000).returns<Array<{ freguesia: string | null }>>();
+    if (error || !data) return [];
+    const unique = new Set<string>();
+    for (const row of data) {
+      const clean = (row.freguesia ?? "").trim();
+      if (clean) unique.add(clean);
+    }
+    return [...unique].sort((a, b) => a.localeCompare(b, "pt"));
+  });
 }
 
 const DISTRICT_IDS: readonly string[] = [...DISTRICTS, ...NATIONAL_DISTRICTS].map((district) => district.id);
