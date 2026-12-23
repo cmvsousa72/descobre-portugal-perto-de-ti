@@ -284,7 +284,6 @@ function HomePage() {
                 {pt ? "Pesquisar" : "Search"}
               </Button>
             </div>
-
             <Select
               value={filters.district}
               onValueChange={(value) =>
@@ -369,6 +368,7 @@ function HomePage() {
           </div>
         </div>
       </section>
+
       <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -388,7 +388,6 @@ function HomePage() {
               );
             })}
           </div>
-
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
             {THEMES.map((theme) => {
               const active = filters.theme === theme.id;
