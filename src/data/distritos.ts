@@ -7,10 +7,6 @@ export interface NationalDistrict {
   municipalities: readonly string[];
 }
 
-/**
- * Os 18 distritos de Portugal Continental e as duas regiões autónomas, com os 308 concelhos.
- * Nomes repetidos nas ilhas levam a ilha ou região entre parênteses, para cada concelho ser único.
- */
 export const NATIONAL_DISTRICTS: readonly NationalDistrict[] = [
   {
     id: "aveiro",
@@ -192,7 +188,6 @@ export const NATIONAL_DISTRICTS: readonly NationalDistrict[] = [
   },
 ];
 
-/** Other ways a region is written in the database, by normalised key. */
 export const DISTRICT_ALIASES: Readonly<Record<string, NationalDistrictId>> = {
   regiao_autonoma_da_madeira: "madeira",
   ilha_da_madeira: "madeira",
@@ -201,19 +196,16 @@ export const DISTRICT_ALIASES: Readonly<Record<string, NationalDistrictId>> = {
   azores: "acores",
 };
 
-/** Island municipalities that share their name with another one, by region. */
 const HOMONYMS: Partial<Record<string, Readonly<Record<string, string>>>> = {
   acores: { Lagoa: "Lagoa (Açores)", Calheta: "Calheta (São Jorge)" },
 };
 
-/** The municipality name used across the site, so a row saved as "Lagoa" in Açores is not Lagoa in Faro. */
 export function canonicalMunicipality(district: string, municipality: string): string {
   return HOMONYMS[district]?.[municipality.trim()] ?? municipality;
 }
 
 export type MapFrameId = "continente" | "madeira" | "acores";
 
-/** Map framings: label and the south-west / north-east corners that show the whole territory. */
 export const MAP_FRAMES: ReadonlyArray<{
   id: MapFrameId;
   label: BilingualText;
@@ -224,7 +216,6 @@ export const MAP_FRAMES: ReadonlyArray<{
   { id: "acores", label: { pt: "Açores", en: "Azores" }, bounds: [[36.9, -31.3], [39.75, -25.0]] },
 ];
 
-/** The archipelago framing for a region filter, or null for the mainland and "all". */
 export function getMapFrameForDistrict(district: string): MapFrameId | null {
   return district === "madeira" || district === "acores" ? district : null;
 }
@@ -247,9 +238,9 @@ export const RECURSO_CATEGORIES: ReadonlyArray<{
   { id: "miradouros", label: { pt: "Miradouros", en: "Viewpoints" } },
 ];
 
-/** Sub-types of monuments and viewpoints: the card badge and the key of the photo bank. */
 export const SUBTYPE_LABELS: Readonly<Record<"monumentos" | "miradouros", Readonly<Record<string, BilingualText>>>> = {
   monumentos: {
+    aldeias_historicas: { pt: "Aldeia Histórica", en: "Historic Village" },
     castelos: { pt: "Castelo", en: "Castle" },
     palacios: { pt: "Palácio", en: "Palace" },
     mosteiros_igrejas: { pt: "Mosteiro / Igreja", en: "Monastery / Church" },
@@ -265,7 +256,6 @@ export const SUBTYPE_LABELS: Readonly<Record<"monumentos" | "miradouros", Readon
   },
 };
 
-/** "Parques & Crianças": categories filed under the family quick filter. */
 export const KIDS_CATEGORIES: readonly RecursoCategoryId[] = [
   "parques_tematicos",
   "zoos_aquarios",
@@ -275,14 +265,12 @@ export const KIDS_CATEGORIES: readonly RecursoCategoryId[] = [
   "quintas_pedagogicas",
 ];
 
-/** Attractions that take the whole day in a generated plan. */
 export const FULL_DAY_CATEGORIES: readonly RecursoCategoryId[] = [
   "parques_tematicos",
   "zoos_aquarios",
   "parques_aquaticos",
 ];
 
-/** Open-air public spaces with no ticket office: no published price means free access. */
 export const OPEN_ACCESS_CATEGORIES: readonly RecursoCategoryId[] = [
   "passadicos",
   "jardins",
@@ -292,7 +280,6 @@ export const OPEN_ACCESS_CATEGORIES: readonly RecursoCategoryId[] = [
   "miradouros",
 ];
 
-/** Other spellings of a category accepted from the database. */
 export const RECURSO_CATEGORY_ALIASES: Readonly<Record<string, RecursoCategoryId>> = {
   parque_tematico: "parques_tematicos",
   zoo: "zoos_aquarios",
