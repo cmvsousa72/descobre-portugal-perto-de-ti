@@ -46,24 +46,12 @@ import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
-const HERO_SLIDES = [
+const FALLBACK_SLIDES = [
   {
     src: heroPortugal,
     alt: "Costa atlântica portuguesa ao nascer do sol",
     captionPt: "Costa Atlântica & Falésias",
     captionEn: "Atlantic Coast & Cliffs",
-  },
-  {
-    src: "https://supabase.co",
-    alt: "Aldeia Histórica de Linhares da Beira",
-    captionPt: "Aldeias Históricas & Serra",
-    captionEn: "Historic Villages & Mountains",
-  },
-  {
-    src: "https://supabase.co",
-    alt: "Aldeia do Xisto do Talasnal",
-    captionPt: "Aldeias do Xisto & Natureza",
-    captionEn: "Schist Villages & Nature",
   },
 ] as const;
 
@@ -71,7 +59,7 @@ export const Route = createFileRoute("/")({
   loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
   head: () => ({
     meta: [
-      { title: "Portugal365 — O Melhor de Portugal Grátis & Operadores Locais" },
+      { title: "Portugal365 (PT365) — O Melhor de Portugal Grátis & Operadores Locais" },
       {
         name: "description",
         content:
@@ -133,6 +121,33 @@ function HomePage() {
   const [hostName, setHostName] = useState<string | null>(null);
   const initial = Route.useLoaderData();
   const [seed, setSeed] = useState(initial.seed);
+  const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
+
+  const hidePhotoless = useCallback((id: string) => {
+    setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
+  }, []);
+
+  const hasValidPhoto = useCallback(
+    (place: Place) =>
+      Boolean(place.photoUrl && place.photoUrl.trim().startsWith("http")) &&
+      !brokenPhotos.has(place.id),
+    [brokenPhotos],
+  );
+
+  const heroSlides = [
+    ...FALLBACK_SLIDES,
+    ...initial.places
+      .filter((p) => p.photoUrl && p.photoUrl.trim().startsWith("http"))
+      .slice(0, 4)
+      .map((p) => ({
+        src: p.photoUrl!,
+        alt: t(p.name),
+        captionPt: `${p.name.pt} • ${p.municipality}`,
+        captionEn: `${p.name.en} • ${p.municipality}`,
+      })),
+  ];
+
+  const activeSlide = heroSlides[slideIndex % heroSlides.length] ?? FALLBACK_SLIDES[0];
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -140,10 +155,10 @@ function HomePage() {
     if (rawHost) setHostName(rawHost.slice(0, 60));
 
     const timer = window.setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+      setSlideIndex((prev) => (prev + 1) % heroSlides.length);
     }, 6500);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [heroSlides.length]);
 
   useEffect(() => {
     if (seed === 0) setSeed(Math.floor(Math.random() * 1_000_000) + 1);
@@ -164,15 +179,11 @@ function HomePage() {
   }, [filters.district, filters.municipality]);
 
   const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
-  const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
-  const hidePhotoless = useCallback((id: string) => {
-    setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
-  }, []);
-  const visiblePlaces = feed.places.filter((place) => !brokenPhotos.has(place.id));
+  const visiblePlaces = feed.places.filter(hasValidPhoto);
   const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
   const { sparse } = feed;
-  const nearby = feed.nearby.filter((item) => !brokenPhotos.has(item.place.id));
-  const mapPlaces = [...feed.mapPlaces, ...nearby.map((item) => item.place)];
+  const nearby = feed.nearby.filter((item) => hasValidPhoto(item.place));
+  const mapPlaces = [...feed.mapPlaces.filter(hasValidPhoto), ...nearby.map((item) => item.place)];
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   const mapFrame = getMapFrameForDistrict(filters.district);
@@ -269,22 +280,17 @@ function HomePage() {
 
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
-      <section className="relative overflow-hidden border-b border-border bg-gradient-to-br from-[#FAF6EE] via-[#F4ECE0] to-[#EAE0D0]">
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07] text-foreground"
-          viewBox="0 0 1200 600"
-          fill="none"
-        >
-          <path d="M-80 120 C 220 40, 480 240, 820 140 C 1020 80, 1150 180, 1300 130" stroke="currentColor" strokeWidth="2" />
-          <path d="M-80 240 C 260 150, 520 350, 860 250 C 1060 190, 1180 290, 1300 240" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M-80 380 C 240 290, 500 480, 840 380 C 1040 320, 1160 420, 1300 370" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-
+      <section
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 20% 20%, rgba(15, 23, 42, 0.04) 1px, transparent 1px), radial-gradient(circle at 80% 60%, rgba(15, 23, 42, 0.04) 1px, transparent 1px)",
+          backgroundSize: "32px 32px",
+        }}
+        className="relative overflow-hidden border-b border-border bg-gradient-to-br from-[#FAF6EE] via-[#F4ECE0] to-[#EAE0D0]"
+      >
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
           {hostName ? (
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-card/90 px-4 py-1.5 text-xs font-semibold text-foreground shadow-xs backdrop-blur-xs sm:text-sm">
@@ -311,7 +317,6 @@ function HomePage() {
                   ? "O melhor de Portugal todos os dias: tesouros grátis ao teu redor e experiências locais autênticas."
                   : "The best of Portugal every day: free treasures around you and authentic local experiences."}
               </h1>
-
               <form
                 role="search"
                 onSubmit={(event) => {
@@ -362,7 +367,6 @@ function HomePage() {
                     ))}
                   </SelectContent>
                 </Select>
-
                 <Select
                   value={filters.municipality}
                   onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
@@ -417,11 +421,11 @@ function HomePage() {
             </div>
             <div className="lg:col-span-5">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border-4 border-card bg-sand shadow-xl">
-                {HERO_SLIDES.map((slide, idx) => {
-                  const active = idx === slideIndex;
+                {heroSlides.map((slide, idx) => {
+                  const active = idx === slideIndex % heroSlides.length;
                   return (
                     <div
-                      key={slide.src}
+                      key={`${slide.src}-${idx}`}
                       aria-hidden={!active}
                       className={`absolute inset-0 transition-opacity duration-1000 ${
                         active ? "opacity-100" : "pointer-events-none opacity-0"
@@ -441,14 +445,14 @@ function HomePage() {
 
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pt-8 pb-3.5 text-white">
                   <span className="text-xs font-semibold tracking-wide drop-shadow-xs sm:text-sm">
-                    {pt ? HERO_SLIDES[slideIndex]!.captionPt : HERO_SLIDES[slideIndex]!.captionEn}
+                    {pt ? activeSlide.captionPt : activeSlide.captionEn}
                   </span>
                   <div className="flex items-center gap-1.5" aria-hidden="true">
-                    {HERO_SLIDES.map((slide, idx) => (
+                    {heroSlides.map((slide, idx) => (
                       <span
-                        key={slide.src}
+                        key={`${slide.src}-dot-${idx}`}
                         className={`h-1.5 rounded-full transition-all ${
-                          idx === slideIndex ? "w-5 bg-white" : "w-1.5 bg-white/55"
+                          idx === slideIndex % heroSlides.length ? "w-5 bg-white" : "w-1.5 bg-white/55"
                         }`}
                       />
                     ))}
@@ -459,7 +463,6 @@ function HomePage() {
           </div>
         </div>
       </section>
-
       <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -533,7 +536,6 @@ function HomePage() {
           ) : null}
         </div>
       </section>
-
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         {showGygTop ? (
           <section
@@ -555,6 +557,7 @@ function HomePage() {
             <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} />
           </section>
         ) : null}
+
         <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
@@ -603,7 +606,6 @@ function HomePage() {
             ))}
           </div>
         </div>
-
         {feed.failed && visiblePlaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
@@ -670,7 +672,7 @@ function HomePage() {
                     variant="outline"
                     onClick={feed.loadMore}
                     disabled={feed.loadingMore}
-                    className="h-11 rounded-full px-8 text-sm font-semibold"
+                    className="h-11 rounded-full px-7 text-sm font-semibold"
                   >
                     {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
                   </Button>
@@ -678,24 +680,22 @@ function HomePage() {
               </div>
             ) : null}
 
-            {sparse ? (
-              <section aria-labelledby="perto-heading" className="space-y-4">
-                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-sand/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+            {sparse && filters.municipality !== "all" ? (
+              <section aria-label={pt ? "Sugerir" : "Suggest"} className="space-y-5 border-t border-border pt-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 id="perto-heading" className="font-display text-xl font-bold text-foreground">
+                    <h3 className="font-display text-lg font-bold text-foreground">
                       {pt
-                        ? `Perto de ${filters.municipality} (até ${NEARBY_RADIUS_KM} km)`
-                        : `Near ${filters.municipality} (within ${NEARBY_RADIUS_KM} km)`}
+                        ? `Ainda há poucas fichas registadas em ${filters.municipality}`
+                        : `Only a few listings in ${filters.municipality} yet`}
                     </h3>
-                    <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                      {nearby.length > 0
-                        ? pt
-                          ? `Ainda há poucas fichas em ${filters.municipality}. Estas são opções reais à volta, das mais próximas para as mais distantes.`
-                          : `There are still few listings in ${filters.municipality}. These are real options around it, nearest first.`
-                        : pt
-                          ? `Ainda há poucas fichas em ${filters.municipality} e à sua volta.`
-                          : `There are still few listings in and around ${filters.municipality}.`}
-                    </p>
+                    {nearby.length > 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        {pt
+                          ? `Locais mais próximos num raio de ${NEARBY_RADIUS_KM} km:`
+                          : `Closest places within ${NEARBY_RADIUS_KM} km:`}
+                      </p>
+                    ) : null}
                   </div>
                   <SuggestPlaceDialog municipality={filters.municipality} />
                 </div>
