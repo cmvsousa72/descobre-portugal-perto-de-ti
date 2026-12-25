@@ -21,7 +21,7 @@ const DISTRICT_COORDS: Record<DistrictId, { lat: number; lng: number }> = {
   algarve: { lat: 37.0179, lng: -7.9308 },
   alentejo: { lat: 38.5714, lng: -7.9135 },
 };
-
+const ALL_WEEK_DAYS: readonly DayOfWeek[] = Array.from({ length: 7 }, (_, i) => i as DayOfWeek);
 interface GygRow {
   titulo: string;
   slug: string;
