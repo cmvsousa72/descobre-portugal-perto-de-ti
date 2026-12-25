@@ -41,7 +41,6 @@ export interface SeoDistrito {
 
 export interface SeoConcelho {
   name: string;
-  /** Address of its page: the view's slug, plus the district when two municipalities share it. */
   slug: string;
   district: string;
   districtSlug: string;
@@ -71,12 +70,10 @@ export function toSeoDistrito(raw: RawRow): SeoDistrito | null {
   };
 }
 
-/** Page slug of a municipality: "calheta" exists in Madeira and Açores, so those become "calheta-madeira". */
 export function concelhoPageSlug(concelhoSlug: string, districtSlug: string, shared: boolean): string {
   return shared ? `${concelhoSlug}-${districtSlug}` : concelhoSlug;
 }
 
-/** View rows as municipality pages; `sharedSlugs` are the slugs more than one municipality uses. */
 export function toSeoConcelhos(rows: readonly RawRow[], sharedSlugs?: ReadonlySet<string>): SeoConcelho[] {
   const seen = new Map<string, number>();
   for (const raw of rows) {
@@ -102,11 +99,6 @@ export function toSeoConcelhos(rows: readonly RawRow[], sharedSlugs?: ReadonlySe
   }
   return result;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Titles and descriptions
-// ---------------------------------------------------------------------------------------------
-
 function places(total: number): string {
   return total === 1 ? "1 local" : `${total} locais`;
 }
@@ -115,7 +107,6 @@ function freeOnes(free: number): string {
   return free === 1 ? "1 gratuito" : `${free} gratuitos`;
 }
 
-/** "em Lisboa", "na Madeira", "nos Açores". */
 export function inArea(slug: string, name: string): string {
   if (slug === "madeira") return "na Madeira";
   if (slug === "acores") return "nos Açores";
@@ -143,7 +134,6 @@ export function buildConcelhoSeo(area: SeoConcelho): AreaSeo {
   };
 }
 
-/** A sentence cut at a word, for meta descriptions. */
 export function clip(value: string, max = 158): string {
   const clean = value.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
@@ -151,16 +141,23 @@ export function clip(value: string, max = 158): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 60)).replace(/[,;:.\s]+$/, "")}…`;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Reads
-// ---------------------------------------------------------------------------------------------
+function districtQueryValues(districtName: string): string[] {
+  const slug = slugifyArea(districtName);
+  if (slug === "madeira") {
+    return ["Madeira", "madeira", "Região Autónoma da Madeira", "Ilha da Madeira", "Porto Santo"];
+  }
+  if (slug === "acores") {
+    return ["Açores", "acores", "Acores", "Região Autónoma dos Açores"];
+  }
+  return Array.from(new Set([districtName, slug]));
+}
 
 async function seoRows(view: string, filters: ReadonlyArray<[string, string]>, order: string): Promise<RawRow[]> {
-  if (!supabase) throw new Error("Base de dados indisponível");
+  if (!supabase) return [];
   let query = supabase.from(view).select("*");
   for (const [column, value] of filters) query = query.eq(column, value);
   const { data, error } = await query.order(order, { ascending: true }).limit(1000).returns<RawRow[]>();
-  if (error) throw new Error(`[${view}] ${error.message}`);
+  if (error) return [];
   return data ?? [];
 }
 
@@ -169,21 +166,20 @@ export interface AreaPlacesPage {
   total: number;
 }
 
-/** One block of 24 places of a district (and municipality), by name, read from the unified view. */
 export async function fetchAreaPlaces(district: string, municipality: string | null, offset: number): Promise<AreaPlacesPage> {
-  if (!supabase) throw new Error("Base de dados indisponível");
-  let query = supabase.from(PONTOS_VIEW).select("*", { count: "exact" }).eq("distrito", district);
+  if (!supabase) return { items: [], total: 0 };
+  const districtValues = districtQueryValues(district);
+  let query = supabase.from(PONTOS_VIEW).select("*", { count: "exact" }).in("distrito", districtValues);
   if (municipality) query = query.eq("concelho", municipality);
   const { data, error, count: total } = await query
     .order("nome", { ascending: true })
     .order("id", { ascending: true })
     .range(offset, offset + AREA_PAGE_SIZE - 1)
     .returns<RawRow[]>();
-  if (error) throw new Error(`[${PONTOS_VIEW}] ${error.message}`);
+  if (error) return { items: [], total: 0 };
   const rows = data ?? [];
   return { items: await hydratePoints(rows, supabaseFeedSource), total: total ?? rows.length };
 }
-
 export interface DistritoPageData {
   area: SeoDistrito;
   concelhos: SeoConcelho[];
@@ -191,16 +187,30 @@ export interface DistritoPageData {
 }
 
 export async function fetchDistritoPage(slug: string): Promise<DistritoPageData | null> {
-  const area = (await seoRows(SEO_DISTRITOS_VIEW, [["distrito_slug", slug]], "distrito")).map(toSeoDistrito)[0];
-  if (!area) return null;
+  const cleanSlug = slugifyArea(slug);
+  const knownDistrict = DISTRICT_PAGES.find((d) => d.slug === cleanSlug || d.id === cleanSlug);
+  const fromView = (await seoRows(SEO_DISTRITOS_VIEW, [["distrito_slug", cleanSlug]], "distrito")).map(toSeoDistrito)[0];
+
+  if (!fromView && !knownDistrict) return null;
+
+  const districtName = fromView?.name ?? knownDistrict!.name;
   const [rows, page] = await Promise.all([
-    seoRows(SEO_CONCELHOS_VIEW, [["distrito_slug", slug]], "concelho"),
-    fetchAreaPlaces(area.name, null, 0),
+    seoRows(SEO_CONCELHOS_VIEW, [["distrito_slug", cleanSlug]], "concelho"),
+    fetchAreaPlaces(districtName, null, 0),
   ]);
-  return { area, concelhos: toSeoConcelhos(rows, await sharedSlugsOf(rows)), page };
+
+  const concelhos = toSeoConcelhos(rows, await sharedSlugsOf(rows));
+  const area: SeoDistrito = fromView ?? {
+    name: districtName,
+    slug: cleanSlug,
+    total: page.total,
+    free: page.items.filter((p) => p.type === "free").length,
+    municipalities: concelhos.length,
+  };
+
+  return { area, concelhos, page };
 }
 
-/** Which of these rows' slugs another district also uses. */
 async function sharedSlugsOf(rows: readonly RawRow[]): Promise<Set<string>> {
   const slugs = [...new Set(rows.map((row) => text(row["concelho_slug"])).filter(Boolean))];
   const shared = new Set<string>();
@@ -216,7 +226,6 @@ async function sharedSlugsOf(rows: readonly RawRow[]): Promise<Set<string>> {
 }
 
 export interface ConcelhoPageData {
-  /** null when the address names more than one municipality: `options` lists them. */
   area: SeoConcelho | null;
   options: SeoConcelho[];
   page: AreaPlacesPage;
@@ -227,7 +236,6 @@ const NO_PLACES: AreaPlacesPage = { items: [], total: 0 };
 export async function fetchConcelhoPage(slug: string): Promise<ConcelhoPageData | null> {
   let matches = toSeoConcelhos(await seoRows(SEO_CONCELHOS_VIEW, [["concelho_slug", slug]], "distrito"));
   if (matches.length === 0) {
-    // "calheta-madeira": the municipality slug followed by its district.
     for (const district of DISTRICT_PAGES) {
       if (!slug.endsWith(`-${district.slug}`)) continue;
       const base = slug.slice(0, -district.slug.length - 1);
@@ -242,32 +250,32 @@ export async function fetchConcelhoPage(slug: string): Promise<ConcelhoPageData 
   return { area, options: [], page: await fetchAreaPlaces(area.district, area.name, 0) };
 }
 
-/** Every district and municipality page, for the sitemap. */
 export async function fetchAreaPaths(): Promise<string[]> {
   const [distritos, concelhos] = await Promise.all([
     seoRows(SEO_DISTRITOS_VIEW, [], "distrito_slug"),
     seoRows(SEO_CONCELHOS_VIEW, [], "concelho_slug"),
   ]);
+  const districtPaths = distritos.length > 0
+    ? distritos.flatMap((row) => {
+        const area = toSeoDistrito(row);
+        return area ? [`/distrito/${area.slug}`] : [];
+      })
+    : DISTRICT_PAGES.map((d) => `/distrito/${d.slug}`);
   return [
-    ...distritos.flatMap((row) => {
-      const area = toSeoDistrito(row);
-      return area ? [`/distrito/${area.slug}`] : [];
-    }),
+    ...districtPaths,
     ...toSeoConcelhos(concelhos).map((area) => `/concelho/${area.slug}`),
   ];
 }
 
 export interface LocalPageData {
   place: Place;
-  /** The municipality page of this place, when the SEO view lists it. */
   municipality: { slug: string; name: string } | null;
 }
 
-/** A place by its slug: the unified view first, then the resources table for records the view leaves out. */
 export async function fetchLocalPage(slug: string): Promise<LocalPageData | null> {
-  if (!supabase) throw new Error("Base de dados indisponível");
+  if (!supabase) return null;
   const { data, error } = await supabase.from(PONTOS_VIEW).select("*").eq("slug", slug).limit(1).returns<RawRow[]>();
-  if (error) throw new Error(`[${PONTOS_VIEW}] ${error.message}`);
+  if (error) return null;
   const raw = data?.[0];
   if (!raw) {
     const place = await fetchRecursoTuristicoBySlug(slug);
