@@ -7,7 +7,14 @@ interface GygWidgetProps {
 export function GygWidget({ query, cmp = "portugal365-home", items = 3 }: GygWidgetProps) {
   const host = ["widget", "getyourguide", "com"].join(".");
   const scriptSrc = `https://${host}/dist/pa.umd.production.min.js`;
-  const cleanQuery = query.replace(/"/g, "&quot;");
+  const trimmed = query.trim();
+  const contextualQuery =
+    !trimmed || trimmed.toLowerCase() === "portugal"
+      ? "Algarve, Portugal"
+      : trimmed.toLowerCase().includes("portugal")
+        ? trimmed
+        : `${trimmed}, Portugal`;
+  const cleanQuery = contextualQuery.replace(/"/g, "&quot;");
 
   const srcDoc = `<!DOCTYPE html>
 <html lang="pt">
@@ -36,7 +43,7 @@ export function GygWidget({ query, cmp = "portugal365-home", items = 3 }: GygWid
     <iframe
       key={`${cleanQuery}-${items}`}
       srcDoc={srcDoc}
-      title={`Atividades GetYourGuide em ${query}`}
+      title={`Atividades GetYourGuide em ${contextualQuery}`}
       className="h-[430px] w-full border-0 bg-transparent"
       loading="lazy"
     />
