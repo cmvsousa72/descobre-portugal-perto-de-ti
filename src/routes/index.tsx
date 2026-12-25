@@ -119,6 +119,8 @@ function HomePage() {
   const [locating, setLocating] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [hostName, setHostName] = useState<string | null>(null);
+  const [hostLocal, setHostLocal] = useState<string | null>(null);
+  const [socialMsg, setSocialMsg] = useState<string | null>(null);
   const rawInitial = Route.useLoaderData();
   const initial = rawInitial ?? EMPTY_HOME_START;
   const [seed, setSeed] = useState(initial.seed ?? 0);
@@ -128,8 +130,12 @@ function HomePage() {
     setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
   }, []);
 
-      const hasValidPhoto = useCallback(
-    (place: Place) => !brokenPhotos.has(place.id),
+  const hasValidPhoto = useCallback(
+    (place: Place) => {
+      const p = place as unknown as Record<string, unknown>;
+      const url = (p.photoUrl || p.imageUrl || p.image || p.photo || p.imagem_url) as string | undefined;
+      return Boolean(url && typeof url === "string" && url.trim().length > 5) && !brokenPhotos.has(place.id);
+    },
     [brokenPhotos],
   );
 
@@ -140,14 +146,22 @@ function HomePage() {
   const heroSlides = [
     ...FALLBACK_SLIDES,
     ...initialList
-      .filter((p) => Boolean(p?.photoUrl && p.photoUrl.trim().startsWith("http")))
+      .filter((p) => {
+        const raw = p as unknown as Record<string, unknown>;
+        const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string | undefined;
+        return Boolean(url && typeof url === "string" && url.trim().startsWith("http"));
+      })
       .slice(0, 4)
-      .map((p) => ({
-        src: p.photoUrl!,
-        alt: t(p.name),
-        captionPt: `${p.name.pt} • ${p.municipality}`,
-        captionEn: `${p.name.en} • ${p.municipality}`,
-      })),
+      .map((p) => {
+        const raw = p as unknown as Record<string, unknown>;
+        const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string;
+        return {
+          src: url,
+          alt: t(p.name),
+          captionPt: `${p.name.pt} • ${p.municipality}`,
+          captionEn: `${p.name.en} • ${p.municipality}`,
+        };
+      }),
   ];
 
   const activeSlide = heroSlides[slideIndex % heroSlides.length] ?? FALLBACK_SLIDES[0];
@@ -155,7 +169,11 @@ function HomePage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const rawHost = params.get("anfitriao")?.trim();
+    const rawLocal = params.get("local")?.trim();
+    const rawMsg = params.get("msg")?.trim();
     if (rawHost) setHostName(rawHost.slice(0, 60));
+    if (rawLocal) setHostLocal(rawLocal.slice(0, 60));
+    if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
 
     const timer = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % heroSlides.length);
@@ -295,13 +313,46 @@ function HomePage() {
         className="relative overflow-hidden border-b border-border bg-gradient-to-br from-[#FAF6EE] via-[#F4ECE0] to-[#EAE0D0]"
       >
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-          {hostName ? (
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-card/90 px-4 py-1.5 text-xs font-semibold text-foreground shadow-xs backdrop-blur-xs sm:text-sm">
-              <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              <span>
-                {pt ? "Guia local oferecido por " : "Local guide offered by "}
-                <strong className="text-primary">{hostName}</strong>
-              </span>
+          {hostName || socialMsg ? (
+            <div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border-2 border-primary/35 bg-card/95 px-4 py-3.5 shadow-md backdrop-blur-xs sm:px-5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                {socialMsg ? (
+                  <>
+                    <p className="font-display text-lg leading-snug font-extrabold text-foreground sm:text-xl">
+                      “{socialMsg}”
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:text-sm">
+                      {hostName ? (
+                        <>
+                          {pt ? "Convite enviado por " : "Invitation sent by "}
+                          <strong className="font-bold text-primary">{hostName}</strong>
+                        </>
+                      ) : pt ? (
+                        "Partilhado consigo através do Portugal365"
+                      ) : (
+                        "Shared with you via Portugal365"
+                      )}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
+                      {pt ? "Guia local oferecido por" : "Local guide offered by"}
+                    </p>
+                    <p className="font-display text-xl leading-tight font-extrabold text-primary sm:text-2xl">
+                      {hostName}
+                      {hostLocal ? (
+                        <span className="ml-2 text-xs font-semibold text-foreground/75 sm:text-sm">
+                          • {hostLocal}
+                        </span>
+                      ) : null}
+                    </p>
+                  </>
+                )}
+              </div>
             </div>
           ) : null}
 
@@ -350,7 +401,6 @@ function HomePage() {
                     {pt ? "Pesquisar" : "Search"}
                   </Button>
                 </div>
-
                 <Select
                   value={filters.district}
                   onValueChange={(value) =>
@@ -371,6 +421,7 @@ function HomePage() {
                     ))}
                   </SelectContent>
                 </Select>
+
                 <Select
                   value={filters.municipality}
                   onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
