@@ -4,6 +4,9 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
   Image as ImageIcon,
   ImageOff,
   Loader2,
@@ -24,6 +27,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PONTOS_VIEW } from "@/lib/pontos-interesse";
 import { supabase } from "@/lib/supabase";
+
+const PAGE_SIZE = 40;
 
 export interface CuradoriaItem {
   id: string;
@@ -58,6 +63,8 @@ interface WikiPhotoCandidate {
   fullUrl: string;
 }
 
+type FilterMode = "missing" | "with_photo" | "search";
+
 function extractSlugFromInput(raw: string): string {
   const trimmed = raw.trim();
   const localMatch = trimmed.match(/\/local\/([^/?#]+)/i);
@@ -65,7 +72,9 @@ function extractSlugFromInput(raw: string): string {
   const locaisMatch = trimmed.match(
     /\/locais\/(?:recurso|monumento|miradouro)%3A([^/?#]+)|\/locais\/(?:recurso|monumento|miradouro):([^/?#]+)/i,
   );
-  if (locaisMatch?.[1] || locaisMatch?.[2]) return decodeURIComponent(locaisMatch[1] ?? locaisMatch[2] ?? "");
+  if (locaisMatch?.[1] || locaisMatch?.[2]) {
+    return decodeURIComponent(locaisMatch[1] ?? locaisMatch[2] ?? "");
+  }
   return trimmed;
 }
 
@@ -107,7 +116,12 @@ async function searchWikimediaPhotos(item: CuradoriaItem, customTerm?: string): 
   const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const targetTokens = norm(baseName)
     .split(/\s+/)
-    .filter((w) => w.length >= 4 && !["praia", "aldeia", "trilho", "percurso", "rota", "igreja", "capela", "museu", "centro", "castelo"].includes(w));
+    .filter(
+      (w) =>
+        w.length >= 4 &&
+        !["praia", "aldeia", "trilho", "percurso", "rota", "igreja", "capela", "museu", "centro", "castelo"].includes(w),
+    );
+
   const matchesSubject = (text: string) => {
     if (customTerm?.trim()) return true;
     const n = norm(text);
@@ -124,7 +138,9 @@ async function searchWikimediaPhotos(item: CuradoriaItem, customTerm?: string): 
     for (const page of Object.values(pages)) {
       const title = page.title ?? "";
       if (!/\.(jpe?g|png|webp)$/i.test(title)) continue;
-      if (/map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon|planta|location|locator|chart|graph/i.test(title)) continue;
+      if (/map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon|planta|location|locator|chart|graph/i.test(title)) {
+        continue;
+      }
       if (!matchesSubject(title)) continue;
       const info = page.imageinfo?.[0];
       if (!info?.thumburl || !info?.url) continue;
@@ -140,15 +156,25 @@ async function searchWikimediaPhotos(item: CuradoriaItem, customTerm?: string): 
 
   try {
     const qWiki = encodeURIComponent(customTerm?.trim() ? baseName : `${baseName} ${item.concelho}`);
-    const resWiki = await fetch(`${ptWikiApi}?action=query&generator=search&gsrsearch=${qWiki}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json&origin=*`);
+    const resWiki = await fetch(
+      `${ptWikiApi}?action=query&generator=search&gsrsearch=${qWiki}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json&origin=*`,
+    );
     if (resWiki.ok) {
       const jsonWiki = await resWiki.json();
-      const wikiPages = jsonWiki?.query?.pages as Record<string, { title?: string; thumbnail?: { source?: string } }> | undefined;
+      const wikiPages = jsonWiki?.query?.pages as
+        | Record<string, { title?: string; thumbnail?: { source?: string } }>
+        | undefined;
       if (wikiPages) {
         for (const wp of Object.values(wikiPages)) {
           const wpTitle = wp.title ?? "";
           const src = wp.thumbnail?.source;
-          if (!src || !matchesSubject(wpTitle) || /map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon/i.test(src)) continue;
+          if (
+            !src ||
+            !matchesSubject(wpTitle) ||
+            /map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon/i.test(src)
+          ) {
+            continue;
+          }
           if (!candidates.has(wpTitle)) {
             candidates.set(wpTitle, {
               title: `${wpTitle} (Wikipédia PT)`,
@@ -161,14 +187,18 @@ async function searchWikimediaPhotos(item: CuradoriaItem, customTerm?: string): 
     }
 
     const qExact = encodeURIComponent(customTerm?.trim() ? baseName : `intitle:"${baseName}"`);
-    const res1 = await fetch(`${commonsApi}?action=query&generator=search&gsrsearch=${qExact}&gsrnamespace=6&gsrlimit=15&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+    const res1 = await fetch(
+      `${commonsApi}?action=query&generator=search&gsrsearch=${qExact}&gsrnamespace=6&gsrlimit=15&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`,
+    );
     if (res1.ok) {
       const json1 = await res1.json();
       addPages(json1?.query?.pages);
     }
 
     if (candidates.size < 4 && item.latitude && item.longitude && !customTerm?.trim()) {
-      const res2 = await fetch(`${commonsApi}?action=query&generator=geosearch&ggscoord=${item.latitude}|${item.longitude}&ggsradius=150&ggsnamespace=6&ggslimit=10&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`);
+      const res2 = await fetch(
+        `${commonsApi}?action=query&generator=geosearch&ggscoord=${item.latitude}|${item.longitude}&ggsradius=150&ggsnamespace=6&ggslimit=10&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`,
+      );
       if (res2.ok) {
         const json2 = await res2.json();
         addPages(json2?.query?.pages);
@@ -201,7 +231,10 @@ function CuradoriaAdminPage() {
   const [approvingId, setApprovingId] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
-  const [onlyMissingPhoto, setOnlyMissingPhoto] = useState(false);
+  const [filterMode, setFilterMode] = useState<FilterMode>("missing");
+  const [page, setPage] = useState(0);
+  const [totalCount, setTotalCount] = useState<number>(0);
+
   const [results, setResults] = useState<CuradoriaItem[]>([]);
   const [selected, setSelected] = useState<CuradoriaItem | null>(null);
   const [newUrl, setNewUrl] = useState("");
@@ -212,9 +245,7 @@ function CuradoriaAdminPage() {
   const [importingWikiUrl, setImportingWikiUrl] = useState<string | null>(null);
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchStatus, setBatchStatus] = useState<string | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [loadingMissing, setLoadingMissing] = useState(false);
-  const [loadingWithPhoto, setLoadingWithPhoto] = useState(false);
+  const [loadingList, setLoadingList] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -430,7 +461,7 @@ function CuradoriaAdminPage() {
     if (!supabase || batchRunning) return;
     const pending = results.filter((it) => !it.fotoAtual);
     if (pending.length === 0) {
-      setError("Carrega primeiro a lista 'Sem Foto' antes de executar o lote automático.");
+      setError("Carrega primeiro uma página do separador 'Sem Foto' antes de executar o lote.");
       return;
     }
     setError(null);
@@ -451,145 +482,76 @@ function CuradoriaAdminPage() {
           setResults((prev) => prev.map((it) => (it.slug === item.slug ? { ...it, fotoAtual: storedUrl } : it)));
         }
       }
-      setSuccess(`Lote concluído! ${updatedCount} de ${pending.length} fichas receberam foto real exata e foram guardadas.`);
+      setSuccess(`Lote concluído! ${updatedCount} de ${pending.length} fichas receberam foto real e foram guardadas.`);
     } finally {
       setBatchRunning(false);
       setBatchStatus(null);
     }
   };
-  const handleLoadMissing = async () => {
+  const fetchCuradoriaPage = async (mode: FilterMode, targetPage: number, searchTerm = query) => {
     if (!supabase) return;
     setError(null);
     setSuccess(null);
-    setLoadingMissing(true);
-    setOnlyMissingPhoto(true);
+    setLoadingList(true);
+    setFilterMode(mode);
+    setPage(targetPage);
+
     try {
-      const term = query.trim();
+      const from = targetPage * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      const cleaned = searchTerm.trim() ? extractSlugFromInput(searchTerm) : "";
+
       let req = supabase
         .from(PONTOS_VIEW)
-        .select("*")
-        .or("imagem_url.is.null,imagem_url.eq.")
+        .select("*", { count: "exact" })
         .order("distrito", { ascending: true })
         .order("concelho", { ascending: true })
         .order("nome", { ascending: true })
-        .limit(40);
+        .range(from, to);
 
-      if (term) {
-        const cleaned = extractSlugFromInput(term);
-        req = req.or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`);
+      if (mode === "missing") {
+        req = req.or("imagem_url.is.null,imagem_url.eq.");
+      } else if (mode === "with_photo") {
+        req = req.not("imagem_url", "is", null).neq("imagem_url", "");
       }
 
-      const { data, error: missingErr } = await req.returns<Array<Record<string, unknown>>>();
-      if (missingErr) throw new Error(missingErr.message);
+      if (cleaned) {
+        req = req.or(
+          `nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`,
+        );
+      }
 
-      const mapped = mapRows(data ?? []).filter((item) => !item.fotoAtual);
+      const { data, count, error: fetchErr } = await req.returns<Array<Record<string, unknown>>>();
+      if (fetchErr) throw new Error(fetchErr.message);
+
+      const mapped = mapRows(data ?? []);
       setResults(mapped);
+      setTotalCount(count ?? mapped.length);
+
       if (mapped.length === 1 && mapped[0]) {
         await selectItem(mapped[0]);
       } else {
         setSelected(null);
       }
+
       if (mapped.length === 0) {
-        setError(term ? "Nenhuma ficha sem foto encontrada para esse filtro." : "Todas as fichas já têm fotografia!");
+        setError(
+          mode === "missing"
+            ? "Nenhuma ficha sem foto encontrada para este filtro."
+            : "Nenhuma ficha encontrada para este filtro.",
+        );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao carregar fichas sem foto.");
+      setError(err instanceof Error ? err.message : "Erro ao carregar fichas.");
     } finally {
-      setLoadingMissing(false);
-    }
-  };
-
-  const handleLoadWithPhoto = async () => {
-    if (!supabase) return;
-    setError(null);
-    setSuccess(null);
-    setLoadingWithPhoto(true);
-    setOnlyMissingPhoto(false);
-    try {
-      const term = query.trim();
-      let req = supabase
-        .from(PONTOS_VIEW)
-        .select("*")
-        .not("imagem_url", "is", null)
-        .neq("imagem_url", "")
-        .order("distrito", { ascending: true })
-        .order("concelho", { ascending: true })
-        .order("nome", { ascending: true })
-        .limit(40);
-
-      if (term) {
-        const cleaned = extractSlugFromInput(term);
-        req = req.or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`);
-      }
-
-      const { data, error: withErr } = await req.returns<Array<Record<string, unknown>>>();
-      if (withErr) throw new Error(withErr.message);
-
-      const mapped = mapRows(data ?? []).filter((item) => Boolean(item.fotoAtual));
-      setResults(mapped);
-      if (mapped.length === 1 && mapped[0]) {
-        await selectItem(mapped[0]);
-      } else {
-        setSelected(null);
-      }
-      if (mapped.length === 0) {
-        setError("Nenhuma ficha com foto encontrada para esse filtro.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao carregar fichas com foto.");
-    } finally {
-      setLoadingWithPhoto(false);
+      setLoadingList(false);
     }
   };
 
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
-    if (!query.trim()) {
-      await handleLoadMissing();
-      return;
-    }
-    setError(null);
-    setSuccess(null);
-    setOnlyMissingPhoto(false);
-    setSearching(true);
-    try {
-      const cleaned = extractSlugFromInput(query);
-      const { data: bySlug } = await supabase
-        .from(PONTOS_VIEW)
-        .select("*")
-        .eq("slug", cleaned)
-        .limit(10)
-        .returns<Array<Record<string, unknown>>>();
-
-      let rows = bySlug ?? [];
-      if (rows.length === 0) {
-        const { data: byName, error: searchErr } = await supabase
-          .from(PONTOS_VIEW)
-          .select("*")
-          .or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`)
-          .order("nome", { ascending: true })
-          .limit(40)
-          .returns<Array<Record<string, unknown>>>();
-        if (searchErr) throw new Error(searchErr.message);
-        rows = byName ?? [];
-      }
-
-      const mapped = mapRows(rows);
-      setResults(mapped);
-      if (mapped.length === 1 && mapped[0]) {
-        await selectItem(mapped[0]);
-      } else {
-        setSelected(null);
-      }
-      if (mapped.length === 0) {
-        setError("Nenhuma ficha encontrada com esse nome, concelho ou link.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao pesquisar fichas.");
-    } finally {
-      setSearching(false);
-    }
+    const nextMode: FilterMode = query.trim() ? "search" : "missing";
+    await fetchCuradoriaPage(nextMode, 0, query);
   };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -659,12 +621,12 @@ function CuradoriaAdminPage() {
   };
 
   const protoCheck = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
-  const displayedResults = onlyMissingPhoto ? results.filter((item) => !item.fotoAtual) : results;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/admin/curadoria" />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
         <div className="flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
             <ArrowLeft className="h-4 w-4" />
@@ -681,7 +643,7 @@ function CuradoriaAdminPage() {
         <div className="mt-4 space-y-2">
           <h1 className="font-display text-3xl font-bold text-foreground">Curadoria & Aprovações</h1>
           <p className="text-sm text-muted-foreground">
-            Valida pedidos de <strong>Parceiros Aderentes / Sugestões Grátis</strong> em 1 clique ou retifica fotografias (40 por página).
+            Valida pedidos de <strong>Parceiros Aderentes / Sugestões Grátis</strong> em 1 clique ou retifica fotografias ({PAGE_SIZE} por página).
           </p>
         </div>
 
@@ -719,31 +681,25 @@ function CuradoriaAdminPage() {
                     Fila de Aprovação ({pendingApprovals.length} pendentes)
                   </h2>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={loadPendingApprovals} disabled={loadingApprovals} className="rounded-full text-xs">
+                <Button type="button" variant="outline" size="sm" onClick={loadPendingApprovals} disabled={loadingApprovals} className="rounded-full">
                   {loadingApprovals ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
                   Atualizar Fila
                 </Button>
               </div>
 
               {pendingApprovals.length === 0 ? (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Sem adesões ou sugestões pendentes de validação neste momento.
-                </p>
+                <p className="mt-3 text-sm text-muted-foreground">Sem pedidos pendentes de aprovação neste momento.</p>
               ) : (
                 <div className="mt-4 space-y-3">
                   {pendingApprovals.map((item) => (
-                    <div key={`${item.sourceTable}-${item.id}`} className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center">
-                      <div className="min-w-0 flex-1 space-y-1">
+                    <div key={item.id} className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center">
+                      <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-foreground">{item.nome}</span>
-                          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                            {item.plano}
-                          </span>
+                          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{item.plano}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {item.concelho} ({item.distrito}) • {item.categoria}
-                          {item.email ? ` • ${item.email}` : ""}
-                          {item.whatsapp ? ` • Tel/WA: ${item.whatsapp}` : ""}
+                          {item.concelho} ({item.distrito}) • {item.categoria} • {item.email || "Sem email"}
                         </p>
                         {item.descricao ? <p className="line-clamp-2 text-xs text-foreground/80">{item.descricao}</p> : null}
                       </div>
@@ -753,10 +709,10 @@ function CuradoriaAdminPage() {
                           size="sm"
                           disabled={approvingId === item.id}
                           onClick={() => handleApprovePending(item, "ativo")}
-                          className="gap-1.5 rounded-full bg-free text-free-foreground hover:bg-free/90"
+                          className="gap-1.5 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
                         >
-                          {approvingId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                          Aprovar {item.email ? "+ Email" : ""}
+                          <Check className="h-3.5 w-3.5" />
+                          Aprovar + E-mail
                         </Button>
                         <Button
                           type="button"
@@ -775,155 +731,187 @@ function CuradoriaAdminPage() {
                 </div>
               )}
             </section>
-
-            <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
-              <Input
-                placeholder="Ex: Praia de Moledo, Talasnal, Lagoa ou vazio..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="flex-1"
-              />
-              <Button type="submit" disabled={searching || loadingMissing || loadingWithPhoto || batchRunning} className="gap-2 rounded-full px-5">
-                {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                Pesquisar
-              </Button>
-              <Button
-                type="button"
-                variant={onlyMissingPhoto ? "default" : "outline"}
-                disabled={searching || loadingMissing || loadingWithPhoto || batchRunning}
-                onClick={handleLoadMissing}
-                className="gap-2 rounded-full px-4"
-              >
-                {loadingMissing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageOff className="h-4 w-4" />}
-                Sem Foto (40)
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={searching || loadingMissing || loadingWithPhoto || batchRunning}
-                onClick={handleLoadWithPhoto}
-                className="gap-2 rounded-full px-4"
-              >
-                {loadingWithPhoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
-                Com Foto (Retificar)
-              </Button>
-            </form>
-            {displayedResults.length > 0 && displayedResults.some((it) => !it.fotoAtual) ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
-                <div className="text-xs text-foreground">
-                  <strong>Auto-Curadoria em Lote:</strong> preenche automaticamente as fichas sem foto desta lista que tenham fotografia oficial exata na Wikipédia/Wikimedia.
-                  {batchStatus ? <p className="mt-1 font-semibold text-primary">{batchStatus}</p> : null}
-                </div>
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
+                  variant={filterMode === "missing" ? "default" : "outline"}
                   size="sm"
-                  disabled={batchRunning}
-                  onClick={handleBatchAutoFill}
-                  className="gap-2 rounded-full"
+                  onClick={() => fetchCuradoriaPage("missing", 0)}
+                  disabled={loadingList}
+                  className="gap-1.5 rounded-full"
                 >
-                  {batchRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-                  {batchRunning ? "A processar lote..." : "Auto-Preencher Lote (Wikimedia Exato)"}
+                  <ImageOff className="h-4 w-4" />
+                  Sem Foto (40/pág)
                 </Button>
-              </div>
-            ) : null}
-
-            {error ? (
-              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-                {error}
-              </div>
-            ) : null}
-
-            {success ? (
-              <div className="flex items-center gap-2 rounded-xl border border-free/40 bg-free-soft p-4 text-sm font-medium text-free">
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
-                <span>{success}</span>
-              </div>
-            ) : null}
-
-            {results.length > 0 ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Resultados ({displayedResults.length}) — clica para editar
-                  </p>
-                  <button
+                <Button
+                  type="button"
+                  variant={filterMode === "with_photo" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => fetchCuradoriaPage("with_photo", 0)}
+                  disabled={loadingList}
+                  className="gap-1.5 rounded-full"
+                >
+                  <ImageIcon className="h-4 w-4" />
+                  Com Foto (Retificar)
+                </Button>
+                {filterMode === "missing" && results.some((r) => !r.fotoAtual) ? (
+                  <Button
                     type="button"
-                    onClick={() => setOnlyMissingPhoto((prev) => !prev)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                      onlyMissingPhoto
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-foreground hover:border-primary/50"
-                    }`}
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleBatchAutoFill}
+                    disabled={batchRunning}
+                    className="gap-1.5 rounded-full"
                   >
-                    <ImageOff className="h-3.5 w-3.5" />
-                    {onlyMissingPhoto ? "A mostrar só Sem Foto ✓" : "Filtrar só Sem Foto"}
-                  </button>
-                </div>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {displayedResults.map((item) => (
-                    <button
-                      key={`${item.tabela}-${item.slug}`}
-                      type="button"
-                      onClick={() => selectItem(item)}
-                      className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                        selected?.slug === item.slug
-                          ? "border-primary bg-primary/5"
-                          : "border-border bg-card hover:border-primary/50"
-                      }`}
-                    >
-                      <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
-                        {item.fotoAtual ? (
-                          <img src={item.fotoAtual} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-amber-50 text-[10px] font-semibold text-amber-700">
-                            Sem foto
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-foreground">{item.nome}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {item.concelho} ({item.distrito}) • {item.tabela}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                    <Wand2 className="h-4 w-4" />
+                    {batchRunning ? "A preencher lote..." : "Auto-Preencher Página (Wiki)"}
+                  </Button>
+                ) : null}
               </div>
-            ) : null}
-            {selected ? (
-              <form onSubmit={handleSave} className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-                  <div>
-                    <p className="text-xs font-semibold text-primary uppercase">
-                      {selected.concelho} ({selected.distrito}) · Tabela: {selected.tabela}
-                    </p>
-                    <h2 className="font-display text-2xl font-bold">{selected.nome}</h2>
+
+              <form onSubmit={handleSearch} className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  placeholder="Pesquisar por nome, concelho, distrito ou colar link /local/..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="flex-1"
+                />
+                <Button type="submit" disabled={loadingList} className="gap-1.5 rounded-full">
+                  {loadingList ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                  Pesquisar
+                </Button>
+              </form>
+
+              {batchStatus ? (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                  {batchStatus}
+                </div>
+              ) : null}
+              {error ? (
+                <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              ) : null}
+              {success ? (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                  {success}
+                </div>
+              ) : null}
+
+              {results.length > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-2.5 text-xs text-muted-foreground">
+                  <span>
+                    A mostrar <strong>{results.length}</strong> de <strong>{totalCount}</strong> fichas • Página{" "}
+                    <strong>{page + 1}</strong> de <strong>{totalPages}</strong>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={page === 0 || loadingList}
+                      onClick={() => fetchCuradoriaPage(filterMode, page - 1)}
+                      className="h-8 gap-1 rounded-full px-3"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      Anterior
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={page + 1 >= totalPages || loadingList}
+                      onClick={() => fetchCuradoriaPage(filterMode, page + 1)}
+                      className="h-8 gap-1 rounded-full px-3"
+                    >
+                      Seguinte
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
-                  <Link
-                    to="/local/$slug"
-                    params={{ slug: selected.slug }}
-                    target="_blank"
-                    className="text-xs font-semibold text-primary hover:underline"
-                  >
-                    Abrir ficha no site ↗
-                  </Link>
+                </div>
+              ) : null}
+
+              {results.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {results.map((item) => {
+                    const isSelected = selected?.slug === item.slug;
+                    return (
+                      <button
+                        key={`${item.tabela}-${item.id}`}
+                        type="button"
+                        onClick={() => selectItem(item)}
+                        className={`flex flex-col overflow-hidden rounded-xl border text-left transition-all ${
+                          isSelected
+                            ? "border-primary ring-2 ring-primary/30 bg-primary/5"
+                            : "border-border bg-background hover:border-primary/50"
+                        }`}
+                      >
+                        <div className="aspect-[4/3] w-full bg-muted">
+                          {item.fotoAtual ? (
+                            <img src={item.fotoAtual} alt={item.nome} className="h-full w-full object-cover" loading="lazy" />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                              Sem foto
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-2.5">
+                          <p className="line-clamp-1 text-xs font-semibold text-foreground">{item.nome}</p>
+                          <p className="line-clamp-1 text-[11px] text-muted-foreground">
+                            {item.concelho} • {item.distrito}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </section>
+            {selected ? (
+              <section className="space-y-5 rounded-2xl border border-primary/30 bg-card p-5 shadow-xs">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                      {selected.tabela} • {selected.concelho}
+                    </span>
+                    <h2 className="font-display text-xl font-bold text-foreground">{selected.nome}</h2>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={`https://unsplash.com{encodeURIComponent(`${selected.nome} ${selected.concelho} Portugal`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+                    >
+                      Unsplash <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <a
+                      href={`https://pexels.com{encodeURIComponent(`${selected.nome} Portugal`)}/`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+                    >
+                      Pexels <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
                 </div>
 
-                <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <div className="space-y-3 rounded-xl border border-border bg-background p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                      <Sparkles className="h-4 w-4 text-primary" />
-                      Sugestões Reais de {selected.nome} ({wikiPhotos.length} encontradas)
-                    </p>
-                    <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <Sparkles className="h-3.5 w-3.5 text-primary" />
+                      Sugestões Automáticas (Wikimedia / Wikipédia PT)
+                    </span>
+                    <div className="flex items-center gap-1.5">
                       <Input
-                        placeholder="Outro termo Wikimedia..."
+                        placeholder="Refinar termo Wiki..."
                         value={wikiQuery}
                         onChange={(e) => setWikiQuery(e.target.value)}
                         className="h-8 w-44 text-xs"
                       />
-                      <Button type="button" size="sm" variant="outline" onClick={handleCustomWikiSearch} disabled={loadingWiki} className="h-8 rounded-full text-xs">
+                      <Button type="button" size="sm" variant="outline" onClick={handleCustomWikiSearch} className="h-8 rounded-full text-xs">
                         Buscar
                       </Button>
                     </div>
@@ -931,88 +919,72 @@ function CuradoriaAdminPage() {
 
                   {loadingWiki ? (
                     <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      A procurar fotografias reais na Wikipédia e Wikimedia Commons...
+                      <Loader2 className="h-4 w-4 animate-spin" /> A procurar fotografias reais...
                     </div>
-                  ) : wikiPhotos.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  ) : wikiPhotos.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      Sem correspondência exata na Wikimedia. Usa os botões <strong>Unsplash</strong> ou <strong>Pexels</strong> acima ou faz upload manual.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                       {wikiPhotos.map((cand) => (
                         <button
                           key={cand.thumbUrl}
                           type="button"
-                          disabled={importingWikiUrl !== null}
+                          disabled={importingWikiUrl === cand.thumbUrl}
                           onClick={() => handleUseWikiPhoto(cand)}
-                          className="group relative overflow-hidden rounded-xl border border-border bg-card text-left transition hover:border-primary"
+                          className="group relative overflow-hidden rounded-lg border border-border text-left hover:border-primary"
                         >
-                          <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
-                            <img src={cand.thumbUrl} alt={cand.title} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
-                          </div>
-                          <div className="p-2">
-                            <p className="line-clamp-1 text-[11px] font-medium text-foreground">{cand.title}</p>
-                            <p className="mt-0.5 text-[10px] font-semibold text-primary">
-                              {importingWikiUrl === cand.thumbUrl ? "A importar..." : "Usar esta foto"}
-                            </p>
-                          </div>
+                          <img src={cand.thumbUrl} alt={cand.title} className="aspect-[4/3] w-full object-cover" />
+                          <p className="line-clamp-1 p-1.5 text-[11px] font-medium">{cand.title}</p>
                         </button>
                       ))}
                     </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Nenhuma fotografia encontrada automaticamente para este termo. Tenta pesquisar outro nome ou carrega uma foto do computador.
-                    </p>
                   )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="foto-url">URL da Fotografia (HTTPS)</Label>
-                    <Input
-                      id="foto-url"
-                      placeholder="https://..."
-                      value={newUrl}
-                      onChange={(e) => setNewUrl(e.target.value)}
-                    />
+                <form onSubmit={handleSave} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="foto-url">URL da Fotografia (https://...)</Label>
+                      <Input
+                        id="foto-url"
+                        value={newUrl}
+                        onChange={(e) => setNewUrl(e.target.value)}
+                        placeholder="https://..."
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="fonte-oficial">Crédito / Fonte Oficial</Label>
+                      <Input
+                        id="fonte-oficial"
+                        value={fonteOficial}
+                        onChange={(e) => setFonteOficial(e.target.value)}
+                        placeholder="Ex: Câmara Municipal / Unsplash / Arquivo Próprio"
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="fonte-oficial">Fonte Oficial / Crédito</Label>
-                    <Input
-                      id="fonte-oficial"
-                      placeholder="Ex: Turismo de Portugal / SNIT ou Wikimedia Commons"
-                      value={fonteOficial}
-                      onChange={(e) => setFonteOficial(e.target.value)}
-                    />
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-4 py-2 text-xs font-medium hover:bg-accent">
+                      {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      {uploading ? "A enviar..." : "Upload do Computador (JPG/PNG/WebP)"}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="hidden" disabled={uploading} />
+                    </label>
+                    <Button type="submit" disabled={saving || !newUrl.startsWith(protoCheck)} className="gap-1.5 rounded-full">
+                      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      Guardar na Ficha
+                    </Button>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold hover:bg-accent">
-                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                    {uploading ? "A enviar foto..." : "Carregar Foto do Computador"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleFileChange}
-                      className="hidden"
-                      disabled={uploading}
-                    />
-                  </label>
-
-                  <Button
-                    type="submit"
-                    disabled={saving || !newUrl.trim().startsWith(protoCheck)}
-                    className="gap-2 rounded-full px-6"
-                  >
-                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                    Guardar na Ficha
-                  </Button>
-                </div>
-
-                {newUrl.trim().startsWith(protoCheck) ? (
-                  <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
-                    <img src={newUrl.trim()} alt="Pré-visualização" className="max-h-64 w-full object-cover" />
-                  </div>
-                ) : null}
-              </form>
+                  {newUrl.startsWith(protoCheck) ? (
+                    <div className="overflow-hidden rounded-xl border border-border bg-muted/40 p-2">
+                      <img src={newUrl} alt="Pré-visualização" className="mx-auto max-h-64 rounded-lg object-contain" />
+                    </div>
+                  ) : null}
+                </form>
+              </section>
             ) : null}
           </div>
         )}
@@ -1022,3 +994,6 @@ function CuradoriaAdminPage() {
     </div>
   );
 }
+
+
+
