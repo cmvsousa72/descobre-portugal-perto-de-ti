@@ -1,6 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, CreditCard, Loader2, Mail, ShieldCheck, Shuffle, Store } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  CreditCard,
+  Loader2,
+  Mail,
+  MapPin,
+  QrCode,
+  ShieldCheck,
+  Shuffle,
+  Sparkles,
+  Store,
+  Wrench,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -42,7 +56,6 @@ interface EmpresasSearch {
   pagamento?: string;
   plano?: string;
   periodo?: string;
-  /** Business name and municipality carried by "É o proprietário? Ative a sua ficha". */
   negocio?: string;
   concelho?: string;
 }
@@ -58,14 +71,14 @@ export const Route = createFileRoute("/empresas/")({
   },
   head: () => ({
     meta: [
-      { title: "Para Empresas — Portugal365" },
+      { title: "Aderir & Parceiros — Portugal365" },
       {
         name: "description",
         content:
-          "Planos para comércio local e operadores turísticos no Portugal365: 0% de comissões, rotação justa e contacto direto.",
+          "QR Code Grátis para alojamentos e espaços locais, planos para comércio e operadores turísticos sem comissões, Outros Serviços (65€/ano) e Destaques por Zona.",
       },
-      { property: "og:title", content: "Para Empresas — Portugal365" },
-      { property: "og:description", content: "Regista o teu negócio local no Portugal365 com contacto direto e sem comissões." },
+      { property: "og:title", content: "Aderir & Parceiros — Portugal365" },
+      { property: "og:description", content: "Entra grátis com QR Code ou regista o teu negócio local no Portugal365 com contacto direto e 0% comissões." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -176,8 +189,8 @@ function ForBusinessesPage() {
           <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">{t(UI_COPY.bizTitle)}</h1>
           <p className="text-sm text-muted-foreground sm:text-base">
             {pt
-              ? "No Portugal365 cobramos 0% de comissões: os clientes falam diretamente contigo. Os parceiros aparecem em rotação justa junto dos locais gratuitos do teu concelho."
-              : "Portugal365 charges 0% commission: customers contact you directly. Partners appear in fair rotation next to the free places in your municipality."}
+              ? "No Portugal365 cobramos 0% de comissões: os clientes falam diretamente contigo. Começa gratuitamente com o Kit QR ou escolhe o plano ideal para teres ficha direta no guia."
+              : "Portugal365 charges 0% commission: customers contact you directly. Start for free with the QR Kit or pick the ideal plan for a direct listing in the guide."}
           </p>
         </div>
 
@@ -193,6 +206,35 @@ function ForBusinessesPage() {
             </div>
           ))}
         </div>
+
+        {/* Nível 0 — Porta de Entrada Universal: Plano Grátis QR Code */}
+        <section className="mt-8 rounded-2xl border-2 border-free/40 bg-free-soft/70 p-6 sm:p-7">
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+            <div className="max-w-2xl space-y-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
+                <QrCode className="h-3.5 w-3.5" />
+                {pt ? "Plano Grátis • Parceiro QR Code (0 €)" : "Free Plan • QR Code Partner (€0)"}
+              </div>
+              <h2 className="font-display text-2xl font-bold text-foreground">
+                {pt
+                  ? "Oferece o Guia Portugal365 aos teus hóspedes ou clientes"
+                  : "Offer the Portugal365 Guide to your guests or customers"}
+              </h2>
+              <p className="text-sm text-foreground/85">
+                {pt
+                  ? "Ideal para Alojamentos Locais, Hotéis, Cafés, Restaurantes e Táxis/Transfers. Personaliza e imprime cartazes A5 ou autocolantes A6/A7 com o nome do teu espaço (saudação automática no topo do guia). Nota: este plano gratuito não inclui ficha pública no diretório."
+                  : "Ideal for Local Accommodations, Hotels, Cafés, Restaurants and Taxis/Transfers. Customize and print A5 posters or A6/A7 stickers with your venue name. Note: this free plan does not include a public directory listing."}
+              </p>
+            </div>
+            <Button asChild size="lg" variant="free" className="shrink-0 gap-2 rounded-full px-6 font-bold shadow-sm">
+              <Link to="/kit-qr">
+                <QrCode className="h-4 w-4" />
+                {pt ? "Criar QR Grátis Agora" : "Create Free QR Now"}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </section>
         {saved ? (
           <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
             <div className="flex items-start gap-3">
@@ -234,7 +276,7 @@ function ForBusinessesPage() {
             </div>
           </div>
         ) : (
-          <div className="mt-10 space-y-8">
+          <div className="mt-10 space-y-10">
             {paid ? (
               <div className="rounded-2xl border border-free/40 bg-free-soft p-5">
                 <h2 className="font-display text-xl font-bold">
@@ -269,88 +311,78 @@ function ForBusinessesPage() {
               onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
             />
 
-            {paid ? (
-              <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
-                <h2 className="font-display text-2xl font-bold">
-                  {pt ? "A tua ficha" : "Your listing"} — {t(selectedPlan.name)}{" "}
-                  <span className="text-base font-normal text-muted-foreground">
-                    ({formatEuro(selectedPlan.prices[form.period].total, lang)} / {form.period === "anual" ? (pt ? "ano" : "year") : pt ? "semestre" : "6 months"})
-                  </span>
-                </h2>
-                {error ? (
-                  <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive">{error}</p>
-                ) : null}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <p className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="biz-name">{pt ? "Nome do negócio *" : "Business name *"}</Label>
-                    <Input id="biz-name" required value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+            {/* Novas Áreas: Outros Parceiros & Serviços (65€/ano) + Destaques por Zona */}
+            <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase">
+                    <Wrench className="h-3.5 w-3.5" />
+                    Outros Parceiros & Serviços
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-display text-3xl font-bold text-foreground">65 €</span>
+                    <span className="text-sm text-muted-foreground">/ ano</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Pasta dedicada sem colidir com o guia turístico. Ideal para quem apoia residentes, proprietários de férias e visitantes:
                   </p>
-                  <p className="space-y-2">
-                    <Label>{pt ? "Distrito ou região *" : "District or region *"}</Label>
-                    <Select
-                      value={form.district}
-                      onValueChange={(v) => {
-                        const district = v as NationalDistrictId;
-                        setForm((p) => ({ ...p, district, municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
-                      }}
-                    >
-                      <SelectTrigger aria-label={pt ? "Distrito" : "District"}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {NATIONAL_DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
-                  </p>
-                  <p className="space-y-2">
-                    <Label>{pt ? "Concelho *" : "Municipality *"}</Label>
-                    <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v }))}>
-                      <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {municipalities.map((m) => (<SelectItem key={m} value={m}>{m}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
-                  </p>
-                  <p className="space-y-2">
-                    <Label>{pt ? "Tipo de negócio *" : "Business type *"}</Label>
-                    <Select value={form.category} onValueChange={(v) => setForm((p) => ({ ...p, category: v as CategoryId }))}>
-                      <SelectTrigger aria-label={pt ? "Tipo de negócio" : "Business type"}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {BUSINESS_CATEGORIES.map((c) => (<SelectItem key={c.id} value={c.id}>{t(c.label)}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
-                  </p>
-                  <p className="space-y-2">
-                    <Label htmlFor="biz-whatsapp">WhatsApp / {pt ? "Telefone" : "Phone"} *</Label>
-                    <Input id="biz-whatsapp" required value={form.whatsapp} onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))} />
-                  </p>
-                  <p className="space-y-2">
-                    <Label htmlFor="biz-email">Email *</Label>
-                    <Input id="biz-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
-                  </p>
-                  <p className="space-y-2">
-                    <Label htmlFor="biz-website">Website ({pt ? "opcional" : "optional"} — https://...)</Label>
-                    <Input id="biz-website" value={form.website} onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))} />
-                  </p>
-                  <p className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="biz-desc">{pt ? "Descrição, morada e horários *" : "Description, address and opening hours *"}</Label>
-                    <Textarea id="biz-desc" rows={4} required value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
-                  </p>
+                  <ul className="space-y-1.5 text-xs text-foreground/90 sm:text-sm">
+                    <li>• <strong>Mobilidade:</strong> Táxis, TVDE, transfers, rent-a-car</li>
+                    <li>• <strong>Estadia & Imobiliário:</strong> Alojamentos locais e imobiliárias</li>
+                    <li>• <strong>Serviços Locais:</strong> Piscinas, jardinagem, limpezas, ar condicionado, obras</li>
+                  </ul>
                 </div>
-                <Button type="submit" size="lg" disabled={submitting} className="rounded-full px-8">
-                  {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  {pt ? "Submeter ficha para aprovação" : "Submit listing for approval"}
-                </Button>
-              </form>
-            ) : (
-              <p className="rounded-2xl border border-dashed border-border bg-sand/50 p-5 text-sm text-muted-foreground">
-                {pt
-                  ? "O formulário da ficha abre depois de subscreveres um plano através do pagamento Stripe."
-                  : "The listing form opens after you subscribe to a plan through Stripe payment."}
-              </p>
-            )}
-          </div>
-        )}
-      </main>
-      <SiteFooter />
-    </div>
-  );
-}
+                <div className="mt-6">
+                  <Button asChild variant="outline" className="w-full gap-2 rounded-full">
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Adesão Outros Parceiros & Serviços (65€/ano) — Portugal365")}`}
+                    >
+                      <Mail className="h-4 w-4" />
+                      Pedir Adesão (65 €/ano)
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-2xl border border-paid/40 bg-paid-soft/40 p-6 shadow-xs">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-paid px-3 py-1 text-xs font-bold text-paid-foreground uppercase">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Destaques por Zona (Máx. 4 por Setor)
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-foreground">
+                    Visibilidade de topo exclusiva na tua área
+                  </h3>
+                  <p className="text-xs text-muted-foreground sm:text-sm">
+                    Disponível para Parceiros Aderentes. Limitado a apenas <strong>4 vagas por setor</strong> para garantir destaque real:
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                    <div className="rounded-xl border border-border bg-card p-2.5">
+                      <span className="block text-[11px] font-semibold text-muted-foreground">Freguesia</span>
+                      <span className="font-display text-lg font-bold text-foreground">35 €</span>
+                      <span className="block text-[10px] text-muted-foreground">/ mês</span>
+                    </div>
+                    <div className="rounded-xl border border-primary/40 bg-card p-2.5">
+                      <span className="block text-[11px] font-semibold text-primary">Concelho</span>
+                      <span className="font-display text-lg font-bold text-foreground">65 €</span>
+                      <span className="block text-[10px] text-muted-foreground">/ mês</span>
+                    </div>
+                    <div className="rounded-xl border border-border bg-card p-2.5">
+                      <span className="block text-[11px] font-semibold text-muted-foreground">Distrito</span>
+                      <span className="font-display text-lg font-bold text-foreground">135 €</span>
+                      <span className="block text-[10px] text-muted-foreground">/ mês</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-6">
+                  <Button asChild variant="default" className="w-full gap-2 rounded-full">
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Reservar Vaga de Destaque por Zona — Portugal365")}`}
+                    >
+                      <MapPin className="h-4 w-4" />
+                      Reservar Vaga na Minha Zona
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            </section>
