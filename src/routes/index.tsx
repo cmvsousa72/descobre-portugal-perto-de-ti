@@ -304,105 +304,130 @@ function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
-      <section
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 20% 20%, rgba(15, 23, 42, 0.04) 1px, transparent 1px), radial-gradient(circle at 80% 60%, rgba(15, 23, 42, 0.04) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
-        }}
-        className="relative overflow-hidden border-b border-border bg-gradient-to-br from-[#FAF6EE] via-[#F4ECE0] to-[#EAE0D0]"
-      >
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-                    {hostName || socialMsg ? (
-            <div className="mb-5 inline-flex items-center gap-3 rounded-2xl border-2 border-primary/35 bg-card/95 px-4 py-2.5 shadow-sm backdrop-blur-xs">
-              <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <div className="text-sm sm:text-base">
-                {socialMsg ? (
-                  <p className="font-display font-bold text-foreground">
-                    “{socialMsg}”
-                    {hostName ? (
-                      <span className="ml-2 font-extrabold text-primary">— {hostName}</span>
-                    ) : null}
-                  </p>
-                ) : (
-                  <p className="font-display font-bold text-foreground">
-                    {pt ? "Oferecido por " : "Offered by "}
-                    <span className="text-lg font-extrabold text-primary">{hostName}</span>
-                    {hostLocal ? (
-                      <span className="ml-1.5 text-xs font-semibold text-muted-foreground sm:text-sm">
-                        • {hostLocal}
-                      </span>
-                    ) : null}
-                  </p>
-                )}
+      <section className="mx-auto w-full max-w-6xl px-4 pt-5 pb-2 sm:px-6 sm:pt-7">
+        {hostName || socialMsg ? (
+          <div className="mb-4 inline-flex items-center gap-3 rounded-2xl border-2 border-primary/35 bg-card px-4 py-2.5 shadow-sm">
+            <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="text-sm sm:text-base">
+              {socialMsg ? (
+                <p className="font-display font-bold text-foreground">
+                  “{socialMsg}”
+                  {hostName ? (
+                    <span className="ml-2 font-extrabold text-primary">— {hostName}</span>
+                  ) : null}
+                </p>
+              ) : (
+                <p className="font-display font-bold text-foreground">
+                  {pt ? "Oferecido por " : "Offered by "}
+                  <span className="text-lg font-extrabold text-primary">{hostName}</span>
+                  {hostLocal ? (
+                    <span className="ml-1.5 text-xs font-semibold text-muted-foreground sm:text-sm">
+                      • {hostLocal}
+                    </span>
+                  ) : null}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-sand shadow-lg">
+          <div className="relative h-[290px] w-full sm:h-[370px]">
+            {heroSlides.map((slide, idx) => {
+              const active = idx === slideIndex % heroSlides.length;
+              return (
+                <div
+                  key={`${slide.src}-${idx}`}
+                  aria-hidden={!active}
+                  className={`absolute inset-0 transition-opacity duration-1000 ${
+                    active ? "opacity-100" : "pointer-events-none opacity-0"
+                  }`}
+                >
+                  <img
+                    src={slide.src}
+                    alt={slide.alt}
+                    fetchPriority={idx === 0 ? "high" : "auto"}
+                    className={`h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
+                      active ? "scale-105" : "scale-100"
+                    }`}
+                  />
+                </div>
+              );
+            })}
+
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+
+            <div className="absolute inset-x-0 bottom-0 flex flex-col justify-end p-5 text-white sm:p-8">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span className="inline-block rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold tracking-wider uppercase backdrop-blur-xs">
+                    {pt ? activeSlide.captionPt : activeSlide.captionEn}
+                  </span>
+                  <h1 className="mt-2 font-display text-2xl leading-tight font-bold tracking-tight drop-shadow-sm sm:text-4xl">
+                    {pt
+                      ? "O melhor de Portugal ao teu redor."
+                      : "The best of Portugal around you."}
+                  </h1>
+                </div>
+
+                <div className="flex items-center gap-1.5 pb-1" aria-hidden="true">
+                  {heroSlides.map((slide, idx) => (
+                    <span
+                      key={`${slide.src}-dot-${idx}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === slideIndex % heroSlides.length ? "w-6 bg-white" : "w-1.5 bg-white/55"
+                      }`}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-3.5 py-1 text-xs font-bold tracking-wide text-primary uppercase shadow-2xs">
-                <span>PORTUGAL 365</span>
-                <span aria-hidden="true">•</span>
-                <span className="font-semibold text-muted-foreground">
-                  {pt ? "Tesouros Grátis & Experiências Locais" : "Free Treasures & Local Experiences"}
-                </span>
+          </div>
+          <div className="bg-card p-4 sm:p-5">
+            <form
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
+            >
+              <div className="relative flex items-center sm:col-span-12">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  aria-label={pt ? "Pesquisar" : "Search"}
+                  value={filters.query}
+                  onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
+                  placeholder={
+                    pt
+                      ? "O que queres explorar hoje? (ex: praias, passadiços, museus, artesanato...)"
+                      : "What do you want to explore today? (e.g. beaches, boardwalks, museums...)"
+                  }
+                  className="h-11 w-full rounded-xl border border-input bg-background pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                />
+                <Button type="submit" size="sm" className="absolute right-1.5 h-8 rounded-lg px-4 text-xs font-semibold">
+                  {pt ? "Pesquisar" : "Search"}
+                </Button>
               </div>
 
-              <h1 className="mt-3 font-display text-2xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
-                {pt
-                  ? "Descobre o melhor de Portugal todos os dias."
-                  : "Discover the best of Portugal every day."}
-              </h1>
-
-              <h1 className="mt-3.5 font-display text-3xl leading-[1.12] font-bold tracking-tight text-foreground sm:text-5xl">
-                {pt
-                  ? "O melhor de Portugal todos os dias: tesouros grátis ao teu redor e experiências locais autênticas."
-                  : "The best of Portugal every day: free treasures around you and authentic local experiences."}
-              </h1>
-
-              <form
-                role="search"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="mt-6 grid grid-cols-1 gap-2.5 rounded-2xl border border-border/80 bg-card/95 p-3 shadow-md backdrop-blur-xs sm:grid-cols-3"
-              >
-                <div className="relative flex items-center sm:col-span-3">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    aria-label={pt ? "Pesquisar" : "Search"}
-                    value={filters.query}
-                    onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
-                    placeholder={
-                      pt
-                        ? "O que queres explorar hoje? (ex: passadiços, museus, artesanato...)"
-                        : "What do you want to explore today? (e.g. boardwalks, museums, crafts...)"
-                    }
-                    className="h-12 w-full rounded-xl border border-input bg-background pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-                  />
-                  <Button type="submit" size="sm" className="absolute right-1.5 h-9 rounded-lg px-4 text-xs font-semibold sm:text-sm">
-                    {pt ? "Pesquisar" : "Search"}
-                  </Button>
-                </div>
+              <div className="sm:col-span-3">
                 <Select
                   value={filters.district}
                   onValueChange={(value) =>
                     setFilters((prev) => ({ ...prev, district: value as NationalDistrictId | "all", municipality: "all", parish: "all" }))
                   }
                 >
-                  <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                  <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-11 rounded-xl bg-background text-sm font-medium">
                     <SelectValue>
-                      {filters.district === "all" ? (pt ? "Distrito ou região: todos" : "District or region: all") : selectedDistrictLabel}
+                      {filters.district === "all" ? (pt ? "Distrito: todos" : "District: all") : selectedDistrictLabel}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{pt ? "Distrito ou região: todos" : "District or region: all"}</SelectItem>
+                    <SelectItem value="all">{pt ? "Distrito: todos" : "District: all"}</SelectItem>
                     {NATIONAL_DISTRICTS.map((district) => (
                       <SelectItem key={district.id} value={district.id}>
                         {t(district.label)}
@@ -410,12 +435,14 @@ function HomePage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
 
+              <div className="sm:col-span-3">
                 <Select
                   value={filters.municipality}
                   onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
                 >
-                  <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                  <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-11 rounded-xl bg-background text-sm font-medium">
                     <SelectValue>
                       {filters.municipality === "all" ? (pt ? "Concelho: todos" : "Municipality: all") : filters.municipality}
                     </SelectValue>
@@ -429,9 +456,11 @@ function HomePage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
 
+              <div className="sm:col-span-3">
                 <Select value={filters.parish} onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}>
-                  <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                  <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-11 rounded-xl bg-background text-sm font-medium">
                     <SelectValue>{filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -443,68 +472,26 @@ function HomePage() {
                     ))}
                   </SelectContent>
                 </Select>
-              </form>
+              </div>
 
-              <div className="mt-3.5">
+              <div className="sm:col-span-3">
                 <Button
                   type="button"
                   variant="free"
                   aria-pressed={userCoords !== null}
                   onClick={handleNearMe}
                   disabled={locating}
-                  className="h-13 w-full gap-2.5 rounded-2xl px-6 text-base font-bold shadow-md sm:w-auto sm:min-w-[280px]"
+                  className="h-11 w-full gap-2 rounded-xl px-4 text-sm font-bold shadow-xs"
                 >
-                  <LocateFixed className="h-5 w-5" aria-hidden="true" />
+                  <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {locating
                     ? pt ? "A localizar..." : "Locating..."
                     : userCoords
-                      ? pt ? "Perto de Mim ✓ (Ativo)" : "Near Me ✓ (Active)"
-                      : pt ? "Perto de Mim — Descobrir ao meu redor" : "Near Me — Discover around me"}
+                      ? pt ? "Perto de Mim ✓" : "Near Me ✓"
+                      : pt ? "Perto de Mim" : "Near Me"}
                 </Button>
               </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border-4 border-card bg-sand shadow-xl">
-                {heroSlides.map((slide, idx) => {
-                  const active = idx === slideIndex % heroSlides.length;
-                  return (
-                    <div
-                      key={`${slide.src}-${idx}`}
-                      aria-hidden={!active}
-                      className={`absolute inset-0 transition-opacity duration-1000 ${
-                        active ? "opacity-100" : "pointer-events-none opacity-0"
-                      }`}
-                    >
-                      <img
-                        src={slide.src}
-                        alt={slide.alt}
-                        fetchPriority={idx === 0 ? "high" : "auto"}
-                        className={`h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
-                          active ? "scale-105" : "scale-100"
-                        }`}
-                      />
-                    </div>
-                  );
-                })}
-
-                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pt-8 pb-3.5 text-white">
-                  <span className="text-xs font-semibold tracking-wide drop-shadow-xs sm:text-sm">
-                    {pt ? activeSlide.captionPt : activeSlide.captionEn}
-                  </span>
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    {heroSlides.map((slide, idx) => (
-                      <span
-                        key={`${slide.src}-dot-${idx}`}
-                        className={`h-1.5 rounded-full transition-all ${
-                          idx === slideIndex % heroSlides.length ? "w-5 bg-white" : "w-1.5 bg-white/55"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+            </form>
           </div>
         </div>
       </section>
