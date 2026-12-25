@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { Compass, Lightbulb, Stamp, Store } from "lucide-react";
+import { Compass, Lightbulb, QrCode, Stamp, Store } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
@@ -10,7 +10,7 @@ import { getVisitorLevel } from "@/lib/visitor-level";
 export function SiteHeader({
   currentPath = "/",
 }: {
-  currentPath?: "/" | "/empresas" | "/locais" | "/experiencias" | "/admin/curadoria";
+  currentPath?: "/" | "/empresas" | "/locais" | "/experiencias" | "/admin/curadoria" | "/kit-qr" | "/afiliados";
 }) {
   const { lang, setLang, t } = useLanguage();
   const visitor = useVisitor();
@@ -55,11 +55,19 @@ export function SiteHeader({
           <Logo />
         </Link>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <div
             aria-label="Language switcher"
             className="gtranslate_wrapper hidden min-h-9 min-w-[140px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-sand px-2.5 md:flex [&>a]:inline-flex [&>a]:shrink-0 [&>a]:items-center [&_img]:h-5 [&_img]:w-5"
           />
+
+          <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 rounded-full border-free/50 bg-free-soft px-3 text-free hover:bg-free/15 sm:px-3.5">
+            <Link to="/kit-qr">
+              <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="text-xs font-bold sm:text-sm">QR Grátis</span>
+            </Link>
+          </Button>
+
           {currentPath === "/empresas" ? (
             <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-3 sm:px-4">
               <Link to="/">{t(UI_COPY.backToGuide)}</Link>
