@@ -223,7 +223,7 @@ function HomePage() {
   const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
   const { sparse } = feed;
   const nearby = feed.nearby.filter((item) => hasValidPhoto(item.place));
-  const mapPlaces = [...feed.mapPlaces.filter(hasValidPhoto), ...nearby.map((item) => item.place)];
+  const mapPlaces = [...feed.mapPlaces, ...nearby.map((item) => item.place)];
 
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   const mapFrame = getMapFrameForDistrict(filters.district);
@@ -322,6 +322,9 @@ function HomePage() {
     }
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
   };
+
+  const toggleTheme = (theme: ThemeId) =>
+    setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
 
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
