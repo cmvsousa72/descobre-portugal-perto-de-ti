@@ -119,8 +119,9 @@ function HomePage() {
   const [locating, setLocating] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [hostName, setHostName] = useState<string | null>(null);
-  const initial = Route.useLoaderData();
-  const [seed, setSeed] = useState(initial.seed);
+  const rawInitial = Route.useLoaderData();
+  const initial = rawInitial ?? EMPTY_HOME_START;
+  const [seed, setSeed] = useState(initial.seed ?? 0);
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
 
   const hidePhotoless = useCallback((id: string) => {
@@ -129,15 +130,19 @@ function HomePage() {
 
   const hasValidPhoto = useCallback(
     (place: Place) =>
-      Boolean(place.photoUrl && place.photoUrl.trim().startsWith("http")) &&
+      Boolean(place?.photoUrl && place.photoUrl.trim().startsWith("http")) &&
       !brokenPhotos.has(place.id),
     [brokenPhotos],
   );
 
+  const initialList = Array.isArray((initial as { places?: Place[] })?.places)
+    ? (initial as { places: Place[] }).places
+    : [];
+
   const heroSlides = [
     ...FALLBACK_SLIDES,
-    ...initial.places
-      .filter((p) => p.photoUrl && p.photoUrl.trim().startsWith("http"))
+    ...initialList
+      .filter((p) => Boolean(p?.photoUrl && p.photoUrl.trim().startsWith("http")))
       .slice(0, 4)
       .map((p) => ({
         src: p.photoUrl!,
@@ -317,6 +322,7 @@ function HomePage() {
                   ? "O melhor de Portugal todos os dias: tesouros grátis ao teu redor e experiências locais autênticas."
                   : "The best of Portugal every day: free treasures around you and authentic local experiences."}
               </h1>
+
               <form
                 role="search"
                 onSubmit={(event) => {
@@ -419,6 +425,7 @@ function HomePage() {
                 </Button>
               </div>
             </div>
+
             <div className="lg:col-span-5">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border-4 border-card bg-sand shadow-xl">
                 {heroSlides.map((slide, idx) => {
@@ -536,6 +543,7 @@ function HomePage() {
           ) : null}
         </div>
       </section>
+
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         {showGygTop ? (
           <section
@@ -662,94 +670,6 @@ function HomePage() {
             {visiblePlaces.length > 0 ? (
               <div className="flex flex-col items-center gap-3">
                 <p role="status" className="text-sm text-muted-foreground tabular-nums">
-                  {pt
-                    ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
-                    : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
-                </p>
-                {feed.hasMore ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={feed.loadMore}
-                    disabled={feed.loadingMore}
-                    className="h-11 rounded-full px-7 text-sm font-semibold"
-                  >
-                    {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {sparse && filters.municipality !== "all" ? (
-              <section aria-label={pt ? "Sugerir" : "Suggest"} className="space-y-5 border-t border-border pt-7">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-display text-lg font-bold text-foreground">
-                      {pt
-                        ? `Ainda há poucas fichas registadas em ${filters.municipality}`
-                        : `Only a few listings in ${filters.municipality} yet`}
-                    </h3>
-                    {nearby.length > 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {pt
-                          ? `Locais mais próximos num raio de ${NEARBY_RADIUS_KM} km:`
-                          : `Closest places within ${NEARBY_RADIUS_KM} km:`}
-                      </p>
-                    ) : null}
-                  </div>
-                  <SuggestPlaceDialog municipality={filters.municipality} />
-                </div>
-                {nearby.length > 0 ? (
-                  <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-                    {nearby.map(({ place, km }) => (
-                      <PlaceCard
-                        key={place.id}
-                        place={place}
-                        now={now}
-                        distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
-                        count={initial.recommendations[place.id]}
-                        onPhotoUnavailable={hidePhotoless}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {mapPlaces.length === 0 && !feed.mapPending ? (
-              <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
-                {pt
-                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
-                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
-              </p>
-            ) : null}
-            {feed.mapPending ? (
-              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
-            ) : (
-              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
-                </Suspense>
-              </ClientOnly>
-            )}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
-
-function MapPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
-      {label}
-    </div>
-  );
-}
                   {pt
                     ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
                     : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
