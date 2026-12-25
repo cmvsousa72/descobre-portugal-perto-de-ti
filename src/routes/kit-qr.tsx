@@ -1,1 +1,233 @@
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Coluna Esquerda: Configuração (oculta ao imprimir) */}
+          <div className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs lg:col-span-6 print:hidden">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMode("business")}
+                className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border-2 p-3.5 text-left transition-colors ${
+                  mode === "business"
+                    ? "border-primary bg-primary/10 text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:border-primary/40"
+                }`}
+              >
+                <Building2 className="h-5 w-5 text-primary" />
+                <span className="font-display text-sm font-bold">Estabelecimento</span>
+                <span className="text-[11px] leading-tight">AL, Café, Restaurante, Táxi</span>
+              </button>
 
+              <button
+                type="button"
+                onClick={() => setMode("social")}
+                className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border-2 p-3.5 text-left transition-colors ${
+                  mode === "social"
+                    ? "border-primary bg-primary/10 text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:border-primary/40"
+                }`}
+              >
+                <Heart className="h-5 w-5 text-primary" />
+                <span className="font-display text-sm font-bold">Convite Social</span>
+                <span className="text-[11px] leading-tight">Partilhar com amigos</span>
+              </button>
+            </div>
+
+            {mode === "business" ? (
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="host-name">Nome do Espaço / Alojamento / Serviço</Label>
+                  <Input
+                    id="host-name"
+                    placeholder="Ex: Casa da Falésia • Porches"
+                    value={hostName}
+                    onChange={(e) => setHostName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="loc-label">Localidade no Cartaz</Label>
+                  <Input
+                    id="loc-label"
+                    placeholder="Ex: Porches • Lagoa • Algarve"
+                    value={locationLabel}
+                    onChange={(e) => setLocationLabel(e.target.value)}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="sender-name">O teu nome (opcional)</Label>
+                  <Input
+                    id="sender-name"
+                    placeholder="Ex: Carlos"
+                    value={hostName}
+                    onChange={(e) => setHostName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Mensagem de Convite</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SOCIAL_MESSAGES.map((msg) => (
+                      <button
+                        key={msg}
+                        type="button"
+                        onClick={() => setSocialMsg(msg)}
+                        className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                          socialMsg === msg
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background text-foreground hover:border-primary/50"
+                        }`}
+                      >
+                        {msg}
+                      </button>
+                    ))}
+                  </div>
+                  <Input
+                    placeholder="Ou escreve a tua frase..."
+                    value={socialMsg}
+                    onChange={(e) => setSocialMsg(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              <Label>Fotografia de Fundo do Cartaz</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {PRESET_PHOTOS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setPhotoUrl(preset.url)}
+                    className={`overflow-hidden rounded-xl border-2 text-left transition ${
+                      photoUrl === preset.url ? "border-primary" : "border-border opacity-80 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={preset.url} alt={preset.label} className="h-14 w-full object-cover" />
+                    <p className="truncate p-1.5 text-[10px] font-semibold">{preset.label}</p>
+                  </button>
+                ))}
+              </div>
+              <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold hover:bg-accent">
+                <ImagePlus className="h-4 w-4 text-primary" />
+                Carregar Foto Própria do Espaço
+                <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+              </label>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Formato de Impressão</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "a5", title: "Cartaz A5", sub: "Receção / Mesa" },
+                    { id: "a6", title: "Autocolante A6", sub: "Porta / Montra" },
+                    { id: "a7", title: "Mini A7", sub: "Chaveiro / Quarto" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setFormat(item.id)}
+                    className={`cursor-pointer rounded-xl border p-2.5 text-center transition ${
+                      format === item.id
+                        ? "border-primary bg-primary/10 font-semibold text-primary"
+                        : "border-border bg-background text-foreground hover:border-primary/40"
+                    }`}
+                  >
+                    <span className="block text-xs font-bold">{item.title}</span>
+                    <span className="block text-[10px] text-muted-foreground">{item.sub}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 pt-2">
+              <Button type="button" onClick={handlePrint} className="flex-1 gap-2 rounded-full">
+                <Printer className="h-4 w-4" />
+                Imprimir / Guardar PDF
+              </Button>
+              <Button type="button" variant="outline" onClick={handleCopyLink} className="gap-2 rounded-full">
+                {copied ? <Check className="h-4 w-4 text-free" /> : <Copy className="h-4 w-4" />}
+                {copied ? "Link Copiado!" : "Copiar Link"}
+              </Button>
+            </div>
+          </div>
+          {/* Coluna Direita: Cartaz / Autocolante Pronto a Imprimir */}
+          <div className="flex flex-col items-center justify-center lg:col-span-6">
+            <div
+              className={`relative overflow-hidden rounded-3xl border-4 border-card bg-[#FAF6EE] text-foreground shadow-2xl transition-all print:border-2 print:border-black print:shadow-none ${
+                format === "a5"
+                  ? "w-full max-w-[420px]"
+                  : format === "a6"
+                    ? "w-full max-w-[340px]"
+                    : "w-full max-w-[280px]"
+              }`}
+            >
+              {/* Fotografia Superior */}
+              <div className={`relative w-full overflow-hidden ${format === "a7" ? "h-36" : "h-48"}`}>
+                <img src={photoUrl} alt="Portugal365" className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold tracking-wide text-primary uppercase shadow-xs">
+                  <Sparkles className="h-3 w-3" />
+                  PORTUGAL 365
+                </div>
+                <div className="absolute inset-x-4 bottom-3 text-white">
+                  <p className="font-display text-lg leading-tight font-bold drop-shadow-xs">
+                    {mode === "business"
+                      ? hostName.trim() || "O Seu Guia Local de Portugal"
+                      : socialMsg.trim() || "Lembrei-me de ti, vamos?"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-white/90">
+                    {mode === "business"
+                      ? locationLabel.trim() || "Portugal"
+                      : hostName.trim()
+                        ? `Convite de ${hostName.trim()}`
+                        : "Todos podem ter um e fazer parte do mesmo"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Corpo do Cartaz com QR Code */}
+              <div className="flex flex-col items-center px-6 py-5 text-center">
+                <p className="text-xs font-semibold text-foreground/90 sm:text-sm">
+                  {mode === "business"
+                    ? "Aponta a câmara e descobre praias, trilhos, cultura grátis e experiências locais ao teu redor:"
+                    : "Lê o QR Code no telemóvel para explorarmos juntos o melhor de Portugal:"}
+                </p>
+
+                <div className="my-4 rounded-2xl border-2 border-border bg-white p-3 shadow-sm">
+                  <img
+                    src={qrImageUrl}
+                    alt="QR Code Portugal365"
+                    className={format === "a7" ? "h-36 w-36" : "h-44 w-44"}
+                  />
+                </div>
+
+                <div className="rounded-full bg-primary px-4 py-1 text-xs font-bold tracking-wide text-primary-foreground">
+                  portugal365.pt
+                </div>
+                <p className="mt-2 text-[11px] font-medium text-muted-foreground">
+                  Guia de Portugal: Joias Grátis & Operadores Locais • 0% Comissões
+                </p>
+                {refCode ? (
+                  <p className="mt-1 text-[10px] text-muted-foreground/70">Ref: {refCode}</p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground print:hidden">
+              <Share2 className="h-3.5 w-3.5 text-primary" />
+              <span>
+                Dica: Podes guardar a imagem do QR Code (botão direito → Guardar imagem) ou imprimir diretamente em {format.toUpperCase()}.
+              </span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <div className="print:hidden">
+        <SiteFooter />
+      </div>
+    </div>
+  );
+}
