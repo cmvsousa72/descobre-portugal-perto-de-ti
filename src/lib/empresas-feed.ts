@@ -36,9 +36,8 @@ export interface EmpresaDetailRow extends EmpresaPublicRow {
   galeria: string[] | null;
 }
 
-const ALL_WEEK_DAYS: readonly DayOfWeek[] =;
+const ALL_WEEK_DAYS: readonly DayOfWeek[] = Array.from({ length: 7 }, (_, i) => i as DayOfWeek);
 
-/** Active, non-expired business by slug, or null. */
 export async function fetchActiveEmpresaBySlug(slug: string): Promise<EmpresaDetailRow | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
