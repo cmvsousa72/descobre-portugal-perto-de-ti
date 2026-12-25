@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as KitQrRouteImport } from './routes/kit-qr'
 import { Route as RoteiroRouteImport } from './routes/roteiro'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SugerirRouteImport } from './routes/sugerir'
@@ -27,6 +28,11 @@ import { Route as ApiPublicAprovarEmpresaRouteImport } from './routes/api/public
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KitQrRoute = KitQrRouteImport.update({
+  id: '/kit-qr',
+  path: '/kit-qr',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoteiroRoute = RoteiroRouteImport.update({
@@ -97,6 +103,7 @@ const ApiPublicAprovarEmpresaRoute = ApiPublicAprovarEmpresaRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/kit-qr': typeof KitQrRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugerir': typeof SugerirRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/kit-qr': typeof KitQrRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugerir': typeof SugerirRoute
@@ -130,6 +138,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/kit-qr': typeof KitQrRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugerir': typeof SugerirRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/kit-qr'
     | '/roteiro'
     | '/sitemap.xml'
     | '/sugerir'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/kit-qr'
     | '/roteiro'
     | '/sitemap.xml'
     | '/sugerir'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/kit-qr'
     | '/roteiro'
     | '/sitemap.xml'
     | '/sugerir'
@@ -197,6 +209,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  KitQrRoute: typeof KitQrRoute
   RoteiroRoute: typeof RoteiroRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SugerirRoute: typeof SugerirRoute
@@ -219,6 +232,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kit-qr': {
+      id: '/kit-qr'
+      path: '/kit-qr'
+      fullPath: '/kit-qr'
+      preLoaderRoute: typeof KitQrRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roteiro': {
@@ -317,6 +337,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  KitQrRoute: KitQrRoute,
   RoteiroRoute: RoteiroRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SugerirRoute: SugerirRoute,
