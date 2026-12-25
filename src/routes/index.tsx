@@ -128,7 +128,7 @@ function HomePage() {
     setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
   }, []);
 
-    const hasValidPhoto = useCallback(
+      const hasValidPhoto = useCallback(
     (place: Place) => !brokenPhotos.has(place.id),
     [brokenPhotos],
   );
