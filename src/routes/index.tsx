@@ -46,12 +46,36 @@ import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
-const FALLBACK_SLIDES = [
+const HERO_SLIDES = [
   {
     src: heroPortugal,
     alt: "Costa atlântica portuguesa ao nascer do sol",
-    captionPt: "Costa Atlântica & Falésias",
-    captionEn: "Atlantic Coast & Cliffs",
+    captionPt: "Costa Atlântica & Falésias • Portugal",
+    captionEn: "Atlantic Coast & Cliffs • Portugal",
+  },
+  {
+    src: "https://supabase.co",
+    alt: "Serra da Estrela e Penhas da Saúde",
+    captionPt: "Serra da Estrela • Covilhã",
+    captionEn: "Serra da Estrela • Covilhã",
+  },
+  {
+    src: "https://supabase.co",
+    alt: "Aldeia do Xisto do Talasnal na Serra da Lousã",
+    captionPt: "Aldeia do Xisto do Talasnal • Lousã",
+    captionEn: "Talasnal Schist Village • Lousã",
+  },
+  {
+    src: "https://supabase.co",
+    alt: "Aldeia Histórica de Belmonte",
+    captionPt: "Aldeia Histórica de Belmonte • Rota GR22",
+    captionEn: "Historic Village of Belmonte • GR22 Route",
+  },
+  {
+    src: "https://supabase.co",
+    alt: "Idanha-a-Velha e Muralhas Romanas",
+    captionPt: "Idanha-a-Velha • Património Histórico",
+    captionEn: "Idanha-a-Velha • Historic Heritage",
   },
 ] as const;
 
@@ -139,32 +163,28 @@ function HomePage() {
     [brokenPhotos],
   );
 
-  const initialList = Array.isArray((initial as { places?: Place[] })?.places)
-    ? (initial as { places: Place[] }).places
-    : [];
+  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
 
-  const heroSlides = [
-    ...FALLBACK_SLIDES,
-    ...initialList
-      .filter((p) => {
-        const raw = p as unknown as Record<string, unknown>;
-        const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string | undefined;
-        return Boolean(url && typeof url === "string" && url.trim().startsWith("http"));
-      })
-      .slice(0, 4)
-      .map((p) => {
-        const raw = p as unknown as Record<string, unknown>;
-        const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string;
-        return {
-          src: url,
-          alt: t(p.name),
-          captionPt: `${p.name.pt} • ${p.municipality}`,
-          captionEn: `${p.name.en} • ${p.municipality}`,
-        };
-      }),
-  ];
+  const dynamicSlides = feed.places
+    .filter((p) => {
+      const raw = p as unknown as Record<string, unknown>;
+      const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string | undefined;
+      return Boolean(url && typeof url === "string" && url.trim().startsWith("http"));
+    })
+    .slice(0, 5)
+    .map((p) => {
+      const raw = p as unknown as Record<string, unknown>;
+      const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string;
+      return {
+        src: url,
+        alt: t(p.name),
+        captionPt: `${p.name.pt} • ${p.municipality}`,
+        captionEn: `${p.name.en} • ${p.municipality}`,
+      };
+    });
 
-  const activeSlide = heroSlides[slideIndex % heroSlides.length] ?? FALLBACK_SLIDES[0];
+  const slides = dynamicSlides.length >= 2 ? [HERO_SLIDES[0]!, ...dynamicSlides] : [HERO_SLIDES[0]!];
+  const activeSlide = slides[slideIndex % slides.length] ?? HERO_SLIDES[0]!;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -176,10 +196,10 @@ function HomePage() {
     if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
 
     const timer = window.setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % heroSlides.length);
-    }, 6500);
+      setSlideIndex((prev) => (prev + 1) % slides.length);
+    }, 5500);
     return () => window.clearInterval(timer);
-  }, [heroSlides.length]);
+  }, [slides.length]);
 
   useEffect(() => {
     if (seed === 0) setSeed(Math.floor(Math.random() * 1_000_000) + 1);
@@ -199,7 +219,6 @@ function HomePage() {
     };
   }, [filters.district, filters.municipality]);
 
-  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
   const visiblePlaces = feed.places.filter(hasValidPhoto);
   const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
   const { sparse } = feed;
@@ -302,200 +321,196 @@ function HomePage() {
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-[#F6F2EA] text-foreground">
       <SiteHeader currentPath="/" />
-      <section className="mx-auto w-full max-w-6xl px-4 pt-5 pb-2 sm:px-6 sm:pt-7">
-        {hostName || socialMsg ? (
-          <div className="mb-4 inline-flex items-center gap-3 rounded-2xl border-2 border-primary/35 bg-card px-4 py-2.5 shadow-sm">
-            <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-            <div className="text-sm sm:text-base">
-              {socialMsg ? (
-                <p className="font-display font-bold text-foreground">
-                  “{socialMsg}”
-                  {hostName ? (
-                    <span className="ml-2 font-extrabold text-primary">— {hostName}</span>
-                  ) : null}
-                </p>
-              ) : (
-                <p className="font-display font-bold text-foreground">
-                  {pt ? "Oferecido por " : "Offered by "}
-                  <span className="text-lg font-extrabold text-primary">{hostName}</span>
-                  {hostLocal ? (
-                    <span className="ml-1.5 text-xs font-semibold text-muted-foreground sm:text-sm">
-                      • {hostLocal}
-                    </span>
-                  ) : null}
-                </p>
-              )}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-sand shadow-lg">
-          <div className="relative h-[290px] w-full sm:h-[370px]">
-            {heroSlides.map((slide, idx) => {
-              const active = idx === slideIndex % heroSlides.length;
-              return (
-                <div
-                  key={`${slide.src}-${idx}`}
-                  aria-hidden={!active}
-                  className={`absolute inset-0 transition-opacity duration-1000 ${
-                    active ? "opacity-100" : "pointer-events-none opacity-0"
+      <section className="relative w-full border-b border-border bg-[#EAE2D3]">
+        <div className="relative h-[340px] w-full overflow-hidden sm:h-[430px]">
+          {slides.map((slide, idx) => {
+            const active = idx === slideIndex % slides.length;
+            return (
+              <div
+                key={`${slide.src}-${idx}`}
+                aria-hidden={!active}
+                className={`absolute inset-0 transition-opacity duration-1000 ${
+                  active ? "opacity-100" : "pointer-events-none opacity-0"
+                }`}
+              >
+                <img
+                  src={slide.src}
+                  alt={slide.alt}
+                  fetchPriority={idx === 0 ? "high" : "auto"}
+                  className={`h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
+                    active ? "scale-105" : "scale-100"
                   }`}
-                >
-                  <img
-                    src={slide.src}
-                    alt={slide.alt}
-                    fetchPriority={idx === 0 ? "high" : "auto"}
-                    className={`h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
-                      active ? "scale-105" : "scale-100"
+                />
+              </div>
+            );
+          })}
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/15" />
+
+          <div className="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {hostName || socialMsg ? (
+                <div className="inline-flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 px-4 py-2 text-foreground shadow-lg backdrop-blur-xs">
+                  <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <div className="text-xs sm:text-sm">
+                    {socialMsg ? (
+                      <p className="font-display font-bold">
+                        “{socialMsg}”
+                        {hostName ? <span className="ml-2 font-extrabold text-primary">— {hostName}</span> : null}
+                      </p>
+                    ) : (
+                      <p className="font-display font-bold">
+                        {pt ? "Oferecido por " : "Offered by "}
+                        <span className="text-base font-extrabold text-primary">{hostName}</span>
+                        {hostLocal ? <span className="ml-1.5 font-medium text-muted-foreground">• {hostLocal}</span> : null}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <span className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                  {pt ? activeSlide.captionPt : activeSlide.captionEn}
+                </span>
+              )}
+
+              <div className="flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 backdrop-blur-xs" aria-hidden="true">
+                {slides.map((slide, idx) => (
+                  <span
+                    key={`${slide.src}-dot-${idx}`}
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx === slideIndex % slides.length ? "w-6 bg-white" : "w-1.5 bg-white/55"
                     }`}
                   />
-                </div>
-              );
-            })}
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-
-            <div className="absolute inset-x-0 bottom-0 flex flex-col justify-end p-5 text-white sm:p-8">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <span className="inline-block rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold tracking-wider uppercase backdrop-blur-xs">
-                    {pt ? activeSlide.captionPt : activeSlide.captionEn}
-                  </span>
-                  <h1 className="mt-2 font-display text-2xl leading-tight font-bold tracking-tight drop-shadow-sm sm:text-4xl">
-                    {pt
-                      ? "O melhor de Portugal ao teu redor."
-                      : "The best of Portugal around you."}
-                  </h1>
-                </div>
-
-                <div className="flex items-center gap-1.5 pb-1" aria-hidden="true">
-                  {heroSlides.map((slide, idx) => (
-                    <span
-                      key={`${slide.src}-dot-${idx}`}
-                      className={`h-1.5 rounded-full transition-all ${
-                        idx === slideIndex % heroSlides.length ? "w-6 bg-white" : "w-1.5 bg-white/55"
-                      }`}
-                    />
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
-          </div>
-          <div className="bg-card p-4 sm:p-5">
-            <form
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
-              }}
-              className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
-            >
-              <div className="relative flex items-center sm:col-span-12">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  aria-label={pt ? "Pesquisar" : "Search"}
-                  value={filters.query}
-                  onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
-                  placeholder={
-                    pt
-                      ? "O que queres explorar hoje? (ex: praias, passadiços, museus, artesanato...)"
-                      : "What do you want to explore today? (e.g. beaches, boardwalks, museums...)"
-                  }
-                  className="h-11 w-full rounded-xl border border-input bg-background pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-                />
-                <Button type="submit" size="sm" className="absolute right-1.5 h-8 rounded-lg px-4 text-xs font-semibold">
-                  {pt ? "Pesquisar" : "Search"}
-                </Button>
-              </div>
 
-              <div className="sm:col-span-3">
-                <Select
-                  value={filters.district}
-                  onValueChange={(value) =>
-                    setFilters((prev) => ({ ...prev, district: value as NationalDistrictId | "all", municipality: "all", parish: "all" }))
-                  }
-                >
-                  <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-11 rounded-xl bg-background text-sm font-medium">
-                    <SelectValue>
-                      {filters.district === "all" ? (pt ? "Distrito: todos" : "District: all") : selectedDistrictLabel}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{pt ? "Distrito: todos" : "District: all"}</SelectItem>
-                    {NATIONAL_DISTRICTS.map((district) => (
-                      <SelectItem key={district.id} value={district.id}>
-                        {t(district.label)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="sm:col-span-3">
-                <Select
-                  value={filters.municipality}
-                  onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
-                >
-                  <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-11 rounded-xl bg-background text-sm font-medium">
-                    <SelectValue>
-                      {filters.municipality === "all" ? (pt ? "Concelho: todos" : "Municipality: all") : filters.municipality}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{pt ? "Concelho: todos" : "Municipality: all"}</SelectItem>
-                    {municipalities.map((municipality) => (
-                      <SelectItem key={municipality} value={municipality}>
-                        {municipality}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="sm:col-span-3">
-                <Select value={filters.parish} onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}>
-                  <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-11 rounded-xl bg-background text-sm font-medium">
-                    <SelectValue>{filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{pt ? "Freguesia: todas" : "Parish: all"}</SelectItem>
-                    {parishes.map((parish) => (
-                      <SelectItem key={parish} value={parish}>
-                        {parish}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="sm:col-span-3">
-                <Button
-                  type="button"
-                  variant="free"
-                  aria-pressed={userCoords !== null}
-                  onClick={handleNearMe}
-                  disabled={locating}
-                  className="h-11 w-full gap-2 rounded-xl px-4 text-sm font-bold shadow-xs"
-                >
-                  <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {locating
-                    ? pt ? "A localizar..." : "Locating..."
-                    : userCoords
-                      ? pt ? "Perto de Mim ✓" : "Near Me ✓"
-                      : pt ? "Perto de Mim" : "Near Me"}
-                </Button>
-              </div>
-            </form>
+            <div className="pb-10 text-white sm:pb-12">
+              <h1 className="max-w-2xl font-display text-3xl leading-[1.1] font-bold tracking-tight drop-shadow-md sm:text-5xl">
+                {pt ? "O melhor de Portugal ao teu redor." : "The best of Portugal around you."}
+              </h1>
+              <p className="mt-2 max-w-xl text-sm font-medium text-white/90 drop-shadow-xs sm:text-base">
+                {pt
+                  ? "Tesouros grátis, trilhos, cultura e operadores locais perto de ti."
+                  : "Free treasures, trails, culture and local operators near you."}
+              </p>
+            </div>
           </div>
         </div>
+        <div className="relative z-20 mx-auto -mt-12 w-full max-w-6xl px-4 pb-6 sm:-mt-14 sm:px-6">
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="grid grid-cols-1 gap-2.5 rounded-2xl border border-border/90 bg-white p-3.5 shadow-xl sm:grid-cols-12 sm:p-4"
+          >
+            <div className="relative flex items-center sm:col-span-12">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label={pt ? "Pesquisar" : "Search"}
+                value={filters.query}
+                onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
+                placeholder={
+                  pt
+                    ? "O que queres explorar hoje? (ex: praias, passadiços, museus, artesanato...)"
+                    : "What do you want to explore today? (e.g. beaches, boardwalks, museums...)"
+                }
+                className="h-11 w-full rounded-xl border border-input bg-[#FAF8F5] pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              />
+              <Button type="submit" size="sm" className="absolute right-1.5 h-8 rounded-lg px-4 text-xs font-semibold">
+                {pt ? "Pesquisar" : "Search"}
+              </Button>
+            </div>
+
+            <div className="sm:col-span-3">
+              <Select
+                value={filters.district}
+                onValueChange={(value) =>
+                  setFilters((prev) => ({ ...prev, district: value as NationalDistrictId | "all", municipality: "all", parish: "all" }))
+                }
+              >
+                <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-11 rounded-xl bg-[#FAF8F5] text-sm font-medium">
+                  <SelectValue>
+                    {filters.district === "all" ? (pt ? "Distrito: todos" : "District: all") : selectedDistrictLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{pt ? "Distrito: todos" : "District: all"}</SelectItem>
+                  {NATIONAL_DISTRICTS.map((district) => (
+                    <SelectItem key={district.id} value={district.id}>
+                      {t(district.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="sm:col-span-3">
+              <Select
+                value={filters.municipality}
+                onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
+              >
+                <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-11 rounded-xl bg-[#FAF8F5] text-sm font-medium">
+                  <SelectValue>
+                    {filters.municipality === "all" ? (pt ? "Concelho: todos" : "Municipality: all") : filters.municipality}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{pt ? "Concelho: todos" : "Municipality: all"}</SelectItem>
+                  {municipalities.map((municipality) => (
+                    <SelectItem key={municipality} value={municipality}>
+                      {municipality}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="sm:col-span-3">
+              <Select value={filters.parish} onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}>
+                <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-11 rounded-xl bg-[#FAF8F5] text-sm font-medium">
+                  <SelectValue>{filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{pt ? "Freguesia: todas" : "Parish: all"}</SelectItem>
+                  {parishes.map((parish) => (
+                    <SelectItem key={parish} value={parish}>
+                      {parish}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="sm:col-span-3">
+              <Button
+                type="button"
+                variant="free"
+                aria-pressed={userCoords !== null}
+                onClick={handleNearMe}
+                disabled={locating}
+                className="h-11 w-full gap-2 rounded-xl px-4 text-sm font-bold shadow-xs"
+              >
+                <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {locating
+                  ? pt ? "A localizar..." : "Locating..."
+                  : userCoords
+                    ? pt ? "Perto de Mim ✓" : "Near Me ✓"
+                    : pt ? "Perto de Mim" : "Near Me"}
+              </Button>
+            </div>
+          </form>
+        </div>
       </section>
-      <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
+      <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-[#EFE9DD] py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {INTENTS.map((intent) => {
@@ -532,7 +547,7 @@ function HomePage() {
                         : "border-primary bg-primary text-primary-foreground"
                       : terracotta
                         ? "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
-                        : "border-border bg-card text-foreground hover:border-primary/50"
+                        : "border-border bg-white text-foreground hover:border-primary/50"
                   }`}
                 >
                   {t(theme.label)}
@@ -558,7 +573,7 @@ function HomePage() {
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   filters.query === "GR22"
                     ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                    : "border-primary/40 bg-card text-primary hover:bg-primary/10"
+                    : "border-primary/40 bg-white text-primary hover:bg-primary/10"
                 }`}
               >
                 <span>🏰</span>
@@ -573,7 +588,7 @@ function HomePage() {
         {showGygTop ? (
           <section
             aria-labelledby="gyg-top-heading"
-            className="mb-8 rounded-2xl border border-primary/25 bg-accent/40 p-4 sm:p-6"
+            className="mb-8 rounded-2xl border border-primary/25 bg-white/90 p-4 shadow-xs sm:p-6"
           >
             <div className="mb-4">
               <h2 id="gyg-top-heading" className="font-display text-xl font-bold text-foreground sm:text-2xl">
@@ -615,7 +630,7 @@ function HomePage() {
             </p>
           </div>
 
-          <div className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs">
+          <div className="inline-flex rounded-full border border-border bg-white p-1 shadow-xs">
             {(
               [
                 { id: "list", icon: LayoutGrid, label: pt ? "Vista Lista" : "List View" },
@@ -640,7 +655,7 @@ function HomePage() {
           </div>
         </div>
         {feed.failed && visiblePlaces.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
               {pt ? "Não foi possível carregar a lista" : "The list could not be loaded"}
             </h3>
@@ -651,11 +666,11 @@ function HomePage() {
         ) : feed.pending ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-hidden="true">
             {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-sand/60" />
+              <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-white/60" />
             ))}
           </div>
         ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
             <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
             <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
             <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
@@ -705,7 +720,7 @@ function HomePage() {
                     variant="outline"
                     onClick={feed.loadMore}
                     disabled={feed.loadingMore}
-                    className="h-11 rounded-full px-7 text-sm font-semibold"
+                    className="h-11 rounded-full bg-white px-7 text-sm font-semibold"
                   >
                     {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
                   </Button>
@@ -752,7 +767,7 @@ function HomePage() {
         ) : (
           <div className="space-y-3">
             {mapPlaces.length === 0 && !feed.mapPending ? (
-              <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
+              <p className="rounded-xl border border-dashed border-border bg-white/70 px-4 py-3 text-sm text-muted-foreground">
                 {pt
                   ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
                   : "No listings match these filters in this region yet. The map shows the selected archipelago."}
@@ -778,7 +793,7 @@ function HomePage() {
 
 function MapPlaceholder({ label }: { label: string }) {
   return (
-    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
+    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-white/70 text-sm text-muted-foreground">
       {label}
     </div>
   );
