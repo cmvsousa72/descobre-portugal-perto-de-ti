@@ -441,7 +441,7 @@ function HomePage() {
 
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pt-8 pb-3.5 text-white">
                   <span className="text-xs font-semibold tracking-wide drop-shadow-xs sm:text-sm">
-                    {pt ? HERO_SLIDES[slideIndex].captionPt : HERO_SLIDES[slideIndex].captionEn}
+                    {pt ? HERO_SLIDES[slideIndex]!.captionPt : HERO_SLIDES[slideIndex]!.captionEn}
                   </span>
                   <div className="flex items-center gap-1.5" aria-hidden="true">
                     {HERO_SLIDES.map((slide, idx) => (

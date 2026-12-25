@@ -13,8 +13,8 @@ interface SocialCandidate {
 }
 
 function getServiceSupabase() {
-  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+  const url = process.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"] || "";
+  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"] || process.env["VITE_SUPABASE_ANON_KEY"] || "";
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false } });
 }
@@ -75,7 +75,8 @@ async function publishToFacebook(pageId: string, token: string, imageUrl: string
   if (!res.ok || json.error) {
     return { ok: false, error: json.error?.message ?? `HTTP ${res.status}` };
   }
-  return { ok: true, id: json.post_id ?? json.id };
+  const id = json.post_id ?? json.id;
+  return id ? { ok: true, id } : { ok: true };
 }
 
 async function publishToInstagram(igUserId: string, token: string, imageUrl: string, caption: string): Promise<{ ok: boolean; id?: string; error?: string }> {
@@ -101,7 +102,7 @@ async function publishToInstagram(igUserId: string, token: string, imageUrl: str
   if (!publishRes.ok || publishJson.error) {
     return { ok: false, error: publishJson.error?.message ?? `Media publish HTTP ${publishRes.status}` };
   }
-  return { ok: true, id: publishJson.id };
+  return publishJson.id ? { ok: true, id: publishJson.id } : { ok: true };
 }
 export const Route = createFileRoute("/api/cron/social-post")({
   server: {
@@ -109,7 +110,7 @@ export const Route = createFileRoute("/api/cron/social-post")({
       GET: async ({ request }) => {
         const url = new URL(request.url);
         const dryRun = url.searchParams.get("dryRun") === "1";
-        const cronSecret = process.env.CRON_SECRET;
+        const cronSecret = process.env["CRON_SECRET"];
         const authHeader = request.headers.get("authorization");
         const queryKey = url.searchParams.get("key");
 
@@ -151,9 +152,9 @@ export const Route = createFileRoute("/api/cron/social-post")({
         const chosen = pool[Math.floor(Math.random() * pool.length)]!;
         const caption = buildCaption(chosen);
 
-        const pageId = process.env.META_PAGE_ID?.trim() ?? "";
-        const igUserId = process.env.META_IG_USER_ID?.trim() ?? "";
-        const metaToken = process.env.META_ACCESS_TOKEN?.trim() ?? "";
+        const pageId = process.env["META_PAGE_ID"]?.trim() ?? "";
+        const igUserId = process.env["META_IG_USER_ID"]?.trim() ?? "";
+        const metaToken = process.env["META_ACCESS_TOKEN"]?.trim() ?? "";
 
         if (dryRun || !metaToken || (!pageId && !igUserId)) {
           return Response.json({
@@ -171,7 +172,7 @@ export const Route = createFileRoute("/api/cron/social-post")({
 
         if (pageId) {
           const fb = await publishToFacebook(pageId, metaToken, chosen.imagem_url, caption);
-          results.facebook = fb;
+          results["facebook"] = fb;
           await db.from("social_posts_log").insert({
             place_slug: chosen.slug,
             place_name: chosen.nome,
@@ -187,7 +188,7 @@ export const Route = createFileRoute("/api/cron/social-post")({
 
         if (igUserId) {
           const ig = await publishToInstagram(igUserId, metaToken, chosen.imagem_url, caption);
-          results.instagram = ig;
+          results["instagram"] = ig;
           await db.from("social_posts_log").insert({
             place_slug: chosen.slug,
             place_name: chosen.nome,

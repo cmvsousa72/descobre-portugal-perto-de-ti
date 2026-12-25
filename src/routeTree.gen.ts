@@ -23,6 +23,7 @@ import { Route as ExperienciasIndexRouteImport } from './routes/experiencias.ind
 import { Route as ExperienciasSlugRouteImport } from './routes/experiencias.$slug'
 import { Route as LocaisPlaceIdRouteImport } from './routes/locais.$placeId'
 import { Route as LocalSlugRouteImport } from './routes/local.$slug'
+import { Route as ApiCronSocialPostRouteImport } from './routes/api/cron/social-post'
 import { Route as ApiPublicAprovarEmpresaRouteImport } from './routes/api/public/aprovar-empresa'
 
 const IndexRoute = IndexRouteImport.update({
@@ -95,6 +96,11 @@ const LocalSlugRoute = LocalSlugRouteImport.update({
   path: '/local/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronSocialPostRoute = ApiCronSocialPostRouteImport.update({
+  id: '/api/cron/social-post',
+  path: '/api/cron/social-post',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAprovarEmpresaRoute = ApiPublicAprovarEmpresaRouteImport.update({
   id: '/api/public/aprovar-empresa',
   path: '/api/public/aprovar-empresa',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/local/$slug': typeof LocalSlugRoute
   '/empresas/': typeof EmpresasIndexRoute
   '/experiencias/': typeof ExperienciasIndexRoute
+  '/api/cron/social-post': typeof ApiCronSocialPostRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRoutesByTo {
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/local/$slug': typeof LocalSlugRoute
   '/empresas': typeof EmpresasIndexRoute
   '/experiencias': typeof ExperienciasIndexRoute
+  '/api/cron/social-post': typeof ApiCronSocialPostRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRoutesById {
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/local/$slug': typeof LocalSlugRoute
   '/empresas/': typeof EmpresasIndexRoute
   '/experiencias/': typeof ExperienciasIndexRoute
+  '/api/cron/social-post': typeof ApiCronSocialPostRoute
   '/api/public/aprovar-empresa': typeof ApiPublicAprovarEmpresaRoute
 }
 export interface FileRouteTypes {
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/local/$slug'
     | '/empresas/'
     | '/experiencias/'
+    | '/api/cron/social-post'
     | '/api/public/aprovar-empresa'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/local/$slug'
     | '/empresas'
     | '/experiencias'
+    | '/api/cron/social-post'
     | '/api/public/aprovar-empresa'
   id:
     | '__root__'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/local/$slug'
     | '/empresas/'
     | '/experiencias/'
+    | '/api/cron/social-post'
     | '/api/public/aprovar-empresa'
   fileRoutesById: FileRoutesById
 }
@@ -222,6 +234,7 @@ export interface RootRouteChildren {
   LocalSlugRoute: typeof LocalSlugRoute
   EmpresasIndexRoute: typeof EmpresasIndexRoute
   ExperienciasIndexRoute: typeof ExperienciasIndexRoute
+  ApiCronSocialPostRoute: typeof ApiCronSocialPostRoute
   ApiPublicAprovarEmpresaRoute: typeof ApiPublicAprovarEmpresaRoute
 }
 
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocalSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/social-post': {
+      id: '/api/cron/social-post'
+      path: '/api/cron/social-post'
+      fullPath: '/api/cron/social-post'
+      preLoaderRoute: typeof ApiCronSocialPostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/aprovar-empresa': {
       id: '/api/public/aprovar-empresa'
       path: '/api/public/aprovar-empresa'
@@ -350,6 +370,7 @@ const rootRouteChildren: RootRouteChildren = {
   LocalSlugRoute: LocalSlugRoute,
   EmpresasIndexRoute: EmpresasIndexRoute,
   ExperienciasIndexRoute: ExperienciasIndexRoute,
+  ApiCronSocialPostRoute: ApiCronSocialPostRoute,
   ApiPublicAprovarEmpresaRoute: ApiPublicAprovarEmpresaRoute,
 }
 export const routeTree = rootRouteImport

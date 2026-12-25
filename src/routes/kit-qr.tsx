@@ -1,3 +1,103 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Building2, Check, Copy, Heart, ImagePlus, Printer, Share2, Sparkles } from "lucide-react";
+import { useMemo, useState, type ChangeEvent } from "react";
+import heroPortugal from "@/assets/hero-portugal.jpg";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const SITE_URL = "https://portugal365.pt/";
+const PRESET_PHOTOS = [{ label: "Paisagem de Portugal", url: heroPortugal }];
+const SOCIAL_MESSAGES = [
+  "Lembrei-me de ti, vamos?",
+  "Há tanto de Portugal para descobrirmos juntos!",
+  "Escolhe um lugar e eu trato do roteiro.",
+];
+
+interface KitQrSearch {
+  ref?: string;
+}
+
+export const Route = createFileRoute("/kit-qr")({
+  validateSearch: (search: Record<string, unknown>): KitQrSearch => {
+    const ref = search["ref"];
+    return typeof ref === "string" && ref.trim() ? { ref: ref.trim().slice(0, 80) } : {};
+  },
+  head: () => ({
+    meta: [
+      { title: "Kit QR Grátis — Portugal365" },
+      {
+        name: "description",
+        content: "Crie e imprima um cartaz com QR Code para partilhar o guia Portugal365 no seu alojamento, estabelecimento ou com amigos.",
+      },
+      { property: "og:title", content: "Kit QR Grátis — Portugal365" },
+      {
+        property: "og:description",
+        content: "Crie e imprima um cartaz com QR Code para partilhar o guia Portugal365 no seu alojamento, estabelecimento ou com amigos.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_URL}kit-qr` },
+      { name: "twitter:card", content: "summary" },
+    ],
+    links: [{ rel: "canonical", href: `${SITE_URL}kit-qr` }],
+  }),
+  component: KitQrPage,
+});
+
+function KitQrPage() {
+  const search = Route.useSearch();
+  const [mode, setMode] = useState<"business" | "social">("business");
+  const [hostName, setHostName] = useState("");
+  const [locationLabel, setLocationLabel] = useState("");
+  const [socialMsg, setSocialMsg] = useState(SOCIAL_MESSAGES[0] ?? "Vamos descobrir Portugal?");
+  const [photoUrl, setPhotoUrl] = useState<string>(heroPortugal);
+  const [format, setFormat] = useState<"a5" | "a6" | "a7">("a5");
+  const [copied, setCopied] = useState(false);
+  const refCode = search.ref ?? "";
+
+  const shareUrl = useMemo(() => {
+    const url = new URL(SITE_URL);
+    if (refCode) url.searchParams.set("ref", refCode);
+    return url.toString();
+  }, [refCode]);
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=0&data=${encodeURIComponent(shareUrl)}`;
+
+  const handlePhotoUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setPhotoUrl(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handlePrint = () => window.print();
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SiteHeader currentPath="/kit-qr" />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <div className="mx-auto mb-8 max-w-3xl text-center print:hidden">
+          <p className="mb-2 text-xs font-bold tracking-widest text-primary uppercase">Ferramenta gratuita</p>
+          <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">O seu Kit QR Portugal365</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Personalize o cartaz, aponte a câmara ao QR Code e partilhe descobertas em qualquer canto de Portugal.
+          </p>
+        </div>
+
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Coluna Esquerda: Configuração (oculta ao imprimir) */}
           <div className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs lg:col-span-6 print:hidden">
@@ -102,7 +202,7 @@
                       photoUrl === preset.url ? "border-primary" : "border-border opacity-80 hover:opacity-100"
                     }`}
                   >
-                    <img src={preset.url} alt={preset.label} className="h-14 w-full object-cover" />
+                    <img src={preset.url} alt={preset.label} width={300} height={112} loading="lazy" className="h-14 w-full object-cover" />
                     <p className="truncate p-1.5 text-[10px] font-semibold">{preset.label}</p>
                   </button>
                 ))}
@@ -165,7 +265,7 @@
             >
               {/* Fotografia Superior */}
               <div className={`relative w-full overflow-hidden ${format === "a7" ? "h-36" : "h-48"}`}>
-                <img src={photoUrl} alt="Portugal365" className="h-full w-full object-cover" />
+                <img src={photoUrl} alt="Portugal365" width={1200} height={630} fetchPriority="high" className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                 <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold tracking-wide text-primary uppercase shadow-xs">
                   <Sparkles className="h-3 w-3" />
@@ -199,6 +299,8 @@
                   <img
                     src={qrImageUrl}
                     alt="QR Code Portugal365"
+                    width={512}
+                    height={512}
                     className={format === "a7" ? "h-36 w-36" : "h-44 w-44"}
                   />
                 </div>

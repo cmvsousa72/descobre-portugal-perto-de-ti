@@ -355,7 +355,7 @@ function CuradoriaAdminPage() {
     const cleanId = item.id.includes(":") ? (item.id.split(":")[1] ?? item.id) : item.id;
     const payload: Record<string, string> = { imagem_url: photoUrl };
     if (sourceText !== undefined) {
-      payload.fonte_oficial = sourceText;
+      payload["fonte_oficial"] = sourceText;
     }
 
     for (const table of tryTables) {

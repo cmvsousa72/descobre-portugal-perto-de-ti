@@ -28,7 +28,7 @@ export function SiteHeader({
     const wrapper = document.querySelector(".gtranslate_wrapper");
     if (!wrapper || wrapper.children.length > 0) return;
 
-    (window as unknown as Record<string, unknown>).gtranslateSettings = {
+    (window as unknown as Record<string, unknown>)["gtranslateSettings"] = {
       default_language: "pt",
       native_language_names: true,
       languages: ["pt", "en", "fr", "es", "de"],
