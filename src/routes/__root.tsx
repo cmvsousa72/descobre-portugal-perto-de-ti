@@ -31,26 +31,85 @@ const FONTS_API_HOST = ["fonts", "googleapis", "com"].join(".");
 const FONTS_STATIC_HOST = ["fonts", "gstatic", "com"].join(".");
 const FONTS_CSS_HREF = `${PROTO}${FONTS_API_HOST}/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap`;
 
-function getCanonicalUrl(pathname: string): string {
-  const cleanPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
-  return `${SITE_ORIGIN}${cleanPath}`;
+const TRACKING_OR_QR_PARAMS = [
+  "anfitriao",
+  "local",
+  "msg",
+  "ref",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "fbclid",
+  "gclid",
+];
+
+function getCanonicalUrl(rawPath: string): string {
+  const pathOnly = rawPath.split("?")[0].split("#")[0] || "/";
+  const normalizedPath =
+    pathOnly === "/" ? "/" : pathOnly.replace(/\/+$/, "") || "/";
+  return `${SITE_ORIGIN}${normalizedPath}`;
 }
 
+function hasPersonalizationParams(searchStr?: string): boolean {
+  if (!searchStr) return false;
+  const cleanSearch = searchStr.startsWith("?") ? searchStr.slice(1) : searchStr;
+  const params = new URLSearchParams(cleanSearch);
+  return TRACKING_OR_QR_PARAMS.some((key) => params.has(key));
+}
+
+const STRUCTURED_DATA_JSON = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_ORIGIN}/#website`,
+      url: `${SITE_ORIGIN}/`,
+      name: "Portugal365",
+      alternateName: ["PT365", "Portugal 365"],
+      description:
+        "Guia hiperlocal de Portugal com tesouros gratuitos, trilhos, cultura, eventos e operadores locais sem comissões.",
+      inLanguage: ["pt-PT", "en"],
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE_ORIGIN}/#organization`,
+      name: "Portugal365",
+      alternateName: "PT365",
+      url: `${SITE_ORIGIN}/`,
+      email: "geral@portugal365.pt",
+      areaServed: {
+        "@type": "Country",
+        name: "Portugal",
+      },
+    },
+  ],
+});
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F2EA] px-4">
+      <div className="max-w-md rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm">
+        <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold tracking-wide text-amber-900">
+          PORTUGAL365 • PT365
+        </span>
+        <h1 className="mt-4 font-serif text-6xl font-bold text-stone-900">404</h1>
+        <h2 className="mt-3 text-xl font-semibold text-stone-900">
+          Página não encontrada
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-stone-600">
+          O endereço que procuras não existe, mudou de lugar ou já não está disponível.
         </p>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
           >
-            Go home
+            Voltar ao início
+          </Link>
+          <Link
+            to="/kit-qr"
+            className="inline-flex items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50"
+          >
+            Kit QR Grátis
           </Link>
         </div>
       </div>
@@ -61,59 +120,86 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F2EA] px-4">
+      <div className="max-w-md rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm">
+        <span className="inline-block rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold tracking-wide text-rose-900">
+          PORTUGAL365 • PT365
+        </span>
+        <h1 className="mt-4 text-xl font-semibold tracking-tight text-stone-900">
+          Não foi possível carregar esta página
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+        <p className="mt-2 text-sm leading-relaxed text-stone-600">
+          Ocorreu uma falha temporária ao carregar os dados. Podes tentar novamente ou regressar à página inicial.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
           >
-            Try again
+            Tentar novamente
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50"
           >
-            Go home
+            Voltar ao início
           </a>
         </div>
       </div>
     </div>
   );
 }
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => {
     const currentMatch = matches[matches.length - 1];
-    const canonicalHref = getCanonicalUrl(currentMatch?.pathname ?? "/");
+    const pathname = currentMatch?.pathname ?? "/";
+    const searchStr =
+      typeof window !== "undefined" ? window.location.search : "";
+    const canonicalHref = getCanonicalUrl(pathname);
+    const isVariantUrl = hasPersonalizationParams(searchStr);
 
     return {
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "Portugal365 (PT365) — Guia de Portugal: Joias Grátis & Operadores Locais" },
+        {
+          title:
+            "Portugal365 (PT365) — Guia de Portugal: Joias Grátis & Operadores Locais",
+        },
         {
           name: "description",
           content:
             "Portugal365 (PT365): O melhor de Portugal todos os dias — tesouros grátis ao teu redor, cultura, natureza e operadores locais sem comissões em todo o país.",
         },
-        { name: "author", content: "Portugal365" },
-        { property: "og:site_name", content: "Portugal365" },
+        {
+          name: "keywords",
+          content:
+            "Portugal365, PT365, Portugal 365, o que visitar em Portugal, turismo grátis Portugal, aldeias históricas, aldeias do xisto, operadores locais Portugal, guia hiperlocal Portugal",
+        },
+        {
+          name: "robots",
+          content: isVariantUrl
+            ? "noindex, follow"
+            : "index, follow, max-image-preview:large",
+        },
+        { name: "author", content: "Portugal365 (PT365)" },
+        { property: "og:site_name", content: "Portugal365 (PT365)" },
+        { property: "og:locale", content: "pt_PT" },
         { property: "og:url", content: canonicalHref },
-        { property: "og:title", content: "Portugal365 (PT365) — Guia de Portugal: Joias Grátis & Operadores Locais" },
+        {
+          property: "og:title",
+          content:
+            "Portugal365 (PT365) — Guia de Portugal: Joias Grátis & Operadores Locais",
+        },
         {
           property: "og:description",
           content:
@@ -130,17 +216,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           href: `${PROTO}${FONTS_STATIC_HOST}`,
           crossOrigin: "anonymous",
         },
-        {
-          rel: "stylesheet",
-          href: FONTS_CSS_HREF,
-        },
-        {
-          rel: "stylesheet",
-          href: appCss,
-        },
+        { rel: "stylesheet", href: FONTS_CSS_HREF },
+        { rel: "stylesheet", href: appCss },
         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       ],
       scripts: [
+        { type: "application/ld+json", children: STRUCTURED_DATA_JSON },
         {
           children: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='${GTM_SCRIPT_SRC}';f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-MNJC94DV');`,
         },
