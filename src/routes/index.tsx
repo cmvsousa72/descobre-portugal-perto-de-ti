@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Search,
   SearchX,
+  Sparkles,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -44,6 +45,27 @@ import {
 import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
+
+const HERO_SLIDES = [
+  {
+    src: heroPortugal,
+    alt: "Costa atlântica portuguesa ao nascer do sol",
+    captionPt: "Costa Atlântica & Falésias",
+    captionEn: "Atlantic Coast & Cliffs",
+  },
+  {
+    src: "https://supabase.co",
+    alt: "Aldeia Histórica de Linhares da Beira",
+    captionPt: "Aldeias Históricas & Serra",
+    captionEn: "Historic Villages & Mountains",
+  },
+  {
+    src: "https://supabase.co",
+    alt: "Aldeia do Xisto do Talasnal",
+    captionPt: "Aldeias do Xisto & Natureza",
+    captionEn: "Schist Villages & Nature",
+  },
+] as const;
 
 export const Route = createFileRoute("/")({
   loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
@@ -107,8 +129,21 @@ function HomePage() {
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [hostName, setHostName] = useState<string | null>(null);
   const initial = Route.useLoaderData();
   const [seed, setSeed] = useState(initial.seed);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const rawHost = params.get("anfitriao")?.trim();
+    if (rawHost) setHostName(rawHost.slice(0, 60));
+
+    const timer = window.setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (seed === 0) setSeed(Math.floor(Math.random() * 1_000_000) + 1);
@@ -190,6 +225,7 @@ function HomePage() {
         : shownTotal === 1
           ? `1 ${t(UI_COPY.resultsSingular)}`
           : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
+
   const handleNearMe = () => {
     if (userCoords) {
       setUserCoords(null);
@@ -237,151 +273,193 @@ function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
+      <section className="relative overflow-hidden border-b border-border bg-gradient-to-br from-[#FAF6EE] via-[#F4ECE0] to-[#EAE0D0]">
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07] text-foreground"
+          viewBox="0 0 1200 600"
+          fill="none"
+        >
+          <path d="M-80 120 C 220 40, 480 240, 820 140 C 1020 80, 1150 180, 1300 130" stroke="currentColor" strokeWidth="2" />
+          <path d="M-80 240 C 260 150, 520 350, 860 250 C 1060 190, 1180 290, 1300 240" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M-80 380 C 240 290, 500 480, 840 380 C 1040 320, 1160 420, 1300 370" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
 
-      <section className="relative overflow-hidden">
-        <img
-          src={heroPortugal}
-          alt="Costa atlântica portuguesa ao nascer do sol"
-          fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <div className="hero-scrim absolute inset-0" aria-hidden="true" />
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-14">
-          <h1 className="max-w-3xl font-display text-3xl leading-[1.1] font-bold tracking-tight text-hero-foreground sm:text-5xl">
-            {t(UI_COPY.heroTitle)}
-          </h1>
-
-          <form
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className="mt-6 grid grid-cols-1 gap-2.5 rounded-2xl bg-card p-3 shadow-lg sm:grid-cols-3"
-          >
-            <div className="relative flex items-center sm:col-span-3">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                aria-label={pt ? "Pesquisar" : "Search"}
-                value={filters.query}
-                onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
-                placeholder={
-                  pt
-                    ? "O que queres explorar hoje? (ex: passadiços, museus, artesanato...)"
-                    : "What do you want to explore today? (e.g. boardwalks, museums, crafts...)"
-                }
-                className="h-12 w-full rounded-xl border border-input bg-background pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                className="absolute right-1.5 h-9 rounded-lg px-4 text-xs font-semibold sm:text-sm"
-              >
-                {pt ? "Pesquisar" : "Search"}
-              </Button>
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+          {hostName ? (
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-card/90 px-4 py-1.5 text-xs font-semibold text-foreground shadow-xs backdrop-blur-xs sm:text-sm">
+              <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>
+                {pt ? "Guia local oferecido por " : "Local guide offered by "}
+                <strong className="text-primary">{hostName}</strong>
+              </span>
             </div>
-            <Select
-              value={filters.district}
-              onValueChange={(value) =>
-                setFilters((prev) => ({
-                  ...prev,
-                  district: value as NationalDistrictId | "all",
-                  municipality: "all",
-                  parish: "all",
-                }))
-              }
-            >
-              <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-12 rounded-xl bg-background text-sm font-medium">
-                <SelectValue>
-                  {filters.district === "all"
-                    ? pt
-                      ? "Distrito ou região: todos"
-                      : "District or region: all"
-                    : selectedDistrictLabel}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{pt ? "Distrito ou região: todos" : "District or region: all"}</SelectItem>
-                {NATIONAL_DISTRICTS.map((district) => (
-                  <SelectItem key={district.id} value={district.id}>
-                    {t(district.label)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          ) : null}
 
-            <Select
-              value={filters.municipality}
-              onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
-            >
-              <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-12 rounded-xl bg-background text-sm font-medium">
-                <SelectValue>
-                  {filters.municipality === "all"
-                    ? pt
-                      ? "Concelho: todos"
-                      : "Municipality: all"
-                    : filters.municipality}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{pt ? "Concelho: todos" : "Municipality: all"}</SelectItem>
-                {municipalities.map((municipality) => (
-                  <SelectItem key={municipality} value={municipality}>
-                    {municipality}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/85 px-3.5 py-1 text-xs font-bold tracking-wide text-primary uppercase shadow-2xs">
+                <span>PORTUGAL 365</span>
+                <span aria-hidden="true">•</span>
+                <span className="font-semibold text-muted-foreground">
+                  {pt ? "Joias Grátis & Operadores Locais" : "Free Gems & Local Operators"}
+                </span>
+              </div>
 
-            <Select
-              value={filters.parish}
-              onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}
-            >
-              <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-12 rounded-xl bg-background text-sm font-medium">
-                <SelectValue>
-                  {filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{pt ? "Freguesia: todas" : "Parish: all"}</SelectItem>
-                {parishes.map((parish) => (
-                  <SelectItem key={parish} value={parish}>
-                    {parish}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </form>
+              <h1 className="mt-3.5 font-display text-3xl leading-[1.12] font-bold tracking-tight text-foreground sm:text-5xl">
+                {pt
+                  ? "O melhor de Portugal todos os dias: tesouros grátis ao teu redor e experiências locais autênticas."
+                  : "The best of Portugal every day: free treasures around you and authentic local experiences."}
+              </h1>
 
-          <div className="mt-3">
-            <Button
-              type="button"
-              variant="free"
-              aria-pressed={userCoords !== null}
-              onClick={handleNearMe}
-              disabled={locating}
-              className="h-13 w-full gap-2.5 rounded-2xl px-6 text-base font-bold shadow-md sm:w-auto sm:min-w-[280px]"
-            >
-              <LocateFixed className="h-5 w-5" aria-hidden="true" />
-              {locating
-                ? pt
-                  ? "A localizar..."
-                  : "Locating..."
-                : userCoords
-                  ? pt
-                    ? "Perto de Mim ✓ (Ativo)"
-                    : "Near Me ✓ (Active)"
-                  : pt
-                    ? "Perto de Mim — Descobrir ao meu redor"
-                    : "Near Me — Discover around me"}
-            </Button>
+              <form
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="mt-6 grid grid-cols-1 gap-2.5 rounded-2xl border border-border/80 bg-card/95 p-3 shadow-md backdrop-blur-xs sm:grid-cols-3"
+              >
+                <div className="relative flex items-center sm:col-span-3">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    aria-label={pt ? "Pesquisar" : "Search"}
+                    value={filters.query}
+                    onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
+                    placeholder={
+                      pt
+                        ? "O que queres explorar hoje? (ex: passadiços, museus, artesanato...)"
+                        : "What do you want to explore today? (e.g. boardwalks, museums, crafts...)"
+                    }
+                    className="h-12 w-full rounded-xl border border-input bg-background pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                  />
+                  <Button type="submit" size="sm" className="absolute right-1.5 h-9 rounded-lg px-4 text-xs font-semibold sm:text-sm">
+                    {pt ? "Pesquisar" : "Search"}
+                  </Button>
+                </div>
+
+                <Select
+                  value={filters.district}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({ ...prev, district: value as NationalDistrictId | "all", municipality: "all", parish: "all" }))
+                  }
+                >
+                  <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                    <SelectValue>
+                      {filters.district === "all" ? (pt ? "Distrito ou região: todos" : "District or region: all") : selectedDistrictLabel}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{pt ? "Distrito ou região: todos" : "District or region: all"}</SelectItem>
+                    {NATIONAL_DISTRICTS.map((district) => (
+                      <SelectItem key={district.id} value={district.id}>
+                        {t(district.label)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={filters.municipality}
+                  onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
+                >
+                  <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                    <SelectValue>
+                      {filters.municipality === "all" ? (pt ? "Concelho: todos" : "Municipality: all") : filters.municipality}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{pt ? "Concelho: todos" : "Municipality: all"}</SelectItem>
+                    {municipalities.map((municipality) => (
+                      <SelectItem key={municipality} value={municipality}>
+                        {municipality}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={filters.parish} onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}>
+                  <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-12 rounded-xl bg-background text-sm font-medium">
+                    <SelectValue>{filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{pt ? "Freguesia: todas" : "Parish: all"}</SelectItem>
+                    {parishes.map((parish) => (
+                      <SelectItem key={parish} value={parish}>
+                        {parish}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </form>
+
+              <div className="mt-3.5">
+                <Button
+                  type="button"
+                  variant="free"
+                  aria-pressed={userCoords !== null}
+                  onClick={handleNearMe}
+                  disabled={locating}
+                  className="h-13 w-full gap-2.5 rounded-2xl px-6 text-base font-bold shadow-md sm:w-auto sm:min-w-[280px]"
+                >
+                  <LocateFixed className="h-5 w-5" aria-hidden="true" />
+                  {locating
+                    ? pt ? "A localizar..." : "Locating..."
+                    : userCoords
+                      ? pt ? "Perto de Mim ✓ (Ativo)" : "Near Me ✓ (Active)"
+                      : pt ? "Perto de Mim — Descobrir ao meu redor" : "Near Me — Discover around me"}
+                </Button>
+              </div>
+            </div>
+            <div className="lg:col-span-5">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border-4 border-card bg-sand shadow-xl">
+                {HERO_SLIDES.map((slide, idx) => {
+                  const active = idx === slideIndex;
+                  return (
+                    <div
+                      key={slide.src}
+                      aria-hidden={!active}
+                      className={`absolute inset-0 transition-opacity duration-1000 ${
+                        active ? "opacity-100" : "pointer-events-none opacity-0"
+                      }`}
+                    >
+                      <img
+                        src={slide.src}
+                        alt={slide.alt}
+                        fetchPriority={idx === 0 ? "high" : "auto"}
+                        className={`h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
+                          active ? "scale-105" : "scale-100"
+                        }`}
+                      />
+                    </div>
+                  );
+                })}
+
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pt-8 pb-3.5 text-white">
+                  <span className="text-xs font-semibold tracking-wide drop-shadow-xs sm:text-sm">
+                    {pt ? HERO_SLIDES[slideIndex].captionPt : HERO_SLIDES[slideIndex].captionEn}
+                  </span>
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    {HERO_SLIDES.map((slide, idx) => (
+                      <span
+                        key={slide.src}
+                        className={`h-1.5 rounded-full transition-all ${
+                          idx === slideIndex ? "w-5 bg-white" : "w-1.5 bg-white/55"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
+
       <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-sand/70 py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -477,198 +555,3 @@ function HomePage() {
             <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} />
           </section>
         ) : null}
-        <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              {userCoords
-                ? pt
-                  ? "Ordenado por Proximidade"
-                  : "Sorted by Proximity"
-                : pt
-                  ? "Ordenado por Proximidade & Rotação Justa"
-                  : "Sorted by Proximity & Fair Rotation"}
-              {hasActiveFilters ? (
-                <button
-                  type="button"
-                  onClick={() => setFilters(DEFAULT_FILTERS)}
-                  className="ml-3 inline-flex cursor-pointer items-center gap-1 font-semibold text-primary hover:underline"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  {t(UI_COPY.clearFilters)}
-                </button>
-              ) : null}
-            </p>
-          </div>
-
-          <div className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs">
-            {(
-              [
-                { id: "list", icon: LayoutGrid, label: pt ? "Vista Lista" : "List View" },
-                { id: "map", icon: MapIcon, label: pt ? "Mapa Interativo" : "Interactive Map" },
-              ] as const
-            ).map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                aria-pressed={viewMode === mode.id}
-                onClick={() => setViewMode(mode.id)}
-                className={`inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  viewMode === mode.id
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <mode.icon className="h-4 w-4" aria-hidden="true" />
-                {mode.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {feed.failed && visiblePlaces.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
-            <h3 className="font-display text-xl font-semibold text-foreground">
-              {pt ? "Não foi possível carregar a lista" : "The list could not be loaded"}
-            </h3>
-            <Button type="button" onClick={feed.retry} className="mt-5 h-10 rounded-full px-6">
-              {pt ? "Tentar novamente" : "Try again"}
-            </Button>
-          </div>
-        ) : feed.pending ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-sand/60" />
-            ))}
-          </div>
-        ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-sand/50 px-6 py-14 text-center">
-            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
-            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              {pt
-                ? "Experimenta outra palavra, outro concelho ou outra categoria."
-                : "Try another word, municipality or category."}
-            </p>
-            <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
-              {t(UI_COPY.clearFilters)}
-            </Button>
-            {sparse || filters.context === "kids" ? (
-              <div className="mt-5">
-                <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
-              </div>
-            ) : null}
-          </div>
-        ) : viewMode === "list" ? (
-          <div className="space-y-8">
-            {visiblePlaces.length > 0 ? (
-              <div
-                aria-busy={feed.updating}
-                className={`grid auto-rows-fr grid-cols-1 gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${feed.updating ? "opacity-60" : ""}`}
-              >
-                {visiblePlaces.map((place) => (
-                  <PlaceCard
-                    key={place.id}
-                    place={place}
-                    now={now}
-                    distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
-                    count={initial.recommendations[place.id]}
-                    onPhotoUnavailable={hidePhotoless}
-                  />
-                ))}
-              </div>
-            ) : null}
-
-            {visiblePlaces.length > 0 ? (
-              <div className="flex flex-col items-center gap-3">
-                <p role="status" className="text-sm text-muted-foreground tabular-nums">
-                  {pt
-                    ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
-                    : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
-                </p>
-                {feed.hasMore ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={feed.loadMore}
-                    disabled={feed.loadingMore}
-                    className="h-11 rounded-full px-8 text-sm font-semibold"
-                  >
-                    {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {sparse ? (
-              <section aria-labelledby="perto-heading" className="space-y-4">
-                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-sand/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h3 id="perto-heading" className="font-display text-xl font-bold text-foreground">
-                      {pt
-                        ? `Perto de ${filters.municipality} (até ${NEARBY_RADIUS_KM} km)`
-                        : `Near ${filters.municipality} (within ${NEARBY_RADIUS_KM} km)`}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                      {nearby.length > 0
-                        ? pt
-                          ? `Ainda há poucas fichas em ${filters.municipality}. Estas são opções reais à volta, das mais próximas para as mais distantes.`
-                          : `There are still few listings in ${filters.municipality}. These are real options around it, nearest first.`
-                        : pt
-                          ? `Ainda há poucas fichas em ${filters.municipality} e à sua volta.`
-                          : `There are still few listings in and around ${filters.municipality}.`}
-                    </p>
-                  </div>
-                  <SuggestPlaceDialog municipality={filters.municipality} />
-                </div>
-                {nearby.length > 0 ? (
-                  <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-                    {nearby.map(({ place, km }) => (
-                      <PlaceCard
-                        key={place.id}
-                        place={place}
-                        now={now}
-                        distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
-                        count={initial.recommendations[place.id]}
-                        onPhotoUnavailable={hidePhotoless}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {mapPlaces.length === 0 && !feed.mapPending ? (
-              <p className="rounded-xl border border-dashed border-border bg-sand/50 px-4 py-3 text-sm text-muted-foreground">
-                {pt
-                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
-                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
-              </p>
-            ) : null}
-            {feed.mapPending ? (
-              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
-            ) : (
-              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
-                </Suspense>
-              </ClientOnly>
-            )}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
-
-function MapPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-sand text-sm text-muted-foreground">
-      {label}
-    </div>
-  );
-}
