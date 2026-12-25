@@ -6,7 +6,6 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import {
-  AREA_PAGE_SIZE,
   buildDistritoSeo,
   fetchAreaPlaces,
   fetchDistritoPage,
@@ -39,6 +38,7 @@ export const Route = createFileRoute("/distrito/$slug")({
   },
   component: DistritoPage,
 });
+
 function DistritoPage() {
   const { lang } = useLanguage();
   const pt = lang === "pt";
