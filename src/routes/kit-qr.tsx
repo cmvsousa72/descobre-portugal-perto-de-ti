@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const SITE_URL = "https://portugal365.pt/";
+const SITE_URL = "https://portugal365.pt";
 const PRESET_PHOTOS = [{ label: "Paisagem de Portugal", url: heroPortugal }];
 const SOCIAL_MESSAGES = [
   "Lembrei-me de ti, vamos?",
@@ -38,10 +38,10 @@ export const Route = createFileRoute("/kit-qr")({
         content: "Crie e imprima um cartaz com QR Code para partilhar o guia Portugal365 no seu alojamento, estabelecimento ou com amigos.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: `${SITE_URL}kit-qr` },
+      { property: "og:url", content: `${SITE_URL}/kit-qr` },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [{ rel: "canonical", href: `${SITE_URL}kit-qr` }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/kit-qr` }],
   }),
   component: KitQrPage,
 });
@@ -58,10 +58,20 @@ function KitQrPage() {
   const refCode = search.ref ?? "";
 
   const shareUrl = useMemo(() => {
-    const url = new URL(SITE_URL);
+    const url = new URL("/", SITE_URL);
     if (refCode) url.searchParams.set("ref", refCode);
+    const cleanHost = hostName.trim();
+    if (cleanHost) url.searchParams.set("anfitriao", cleanHost.slice(0, 60));
+    if (mode === "business") {
+      const cleanLoc = locationLabel.trim();
+      if (cleanLoc) url.searchParams.set("local", cleanLoc.slice(0, 60));
+    } else {
+      const cleanMsg = socialMsg.trim();
+      if (cleanMsg) url.searchParams.set("msg", cleanMsg.slice(0, 90));
+    }
     return url.toString();
-  }, [refCode]);
+  }, [refCode, hostName, locationLabel, socialMsg, mode]);
+
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=0&data=${encodeURIComponent(shareUrl)}`;
 
   const handlePhotoUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -85,7 +95,6 @@ function KitQrPage() {
       setCopied(false);
     }
   };
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/kit-qr" />
@@ -99,7 +108,6 @@ function KitQrPage() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Coluna Esquerda: Configuração (oculta ao imprimir) */}
           <div className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs lg:col-span-6 print:hidden">
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -252,7 +260,6 @@ function KitQrPage() {
               </Button>
             </div>
           </div>
-          {/* Coluna Direita: Cartaz / Autocolante Pronto a Imprimir */}
           <div className="flex flex-col items-center justify-center lg:col-span-6">
             <div
               className={`relative overflow-hidden rounded-3xl border-4 border-card bg-[#FAF6EE] text-foreground shadow-2xl transition-all print:border-2 print:border-black print:shadow-none ${
@@ -263,7 +270,6 @@ function KitQrPage() {
                     : "w-full max-w-[280px]"
               }`}
             >
-              {/* Fotografia Superior */}
               <div className={`relative w-full overflow-hidden ${format === "a7" ? "h-36" : "h-48"}`}>
                 <img src={photoUrl} alt="Portugal365" width={1200} height={630} fetchPriority="high" className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -287,7 +293,6 @@ function KitQrPage() {
                 </div>
               </div>
 
-              {/* Corpo do Cartaz com QR Code */}
               <div className="flex flex-col items-center px-6 py-5 text-center">
                 <p className="text-xs font-semibold text-foreground/90 sm:text-sm">
                   {mode === "business"
