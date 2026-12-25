@@ -1,5 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, Globe, ImageOff, ImagePlus, Loader2, Lock, LogOut, Save, Search, Sparkles, Upload, Wand2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  Check,
+  CheckCircle2,
+  Globe,
+  Image as ImageIcon,
+  ImageOff,
+  ImagePlus,
+  Loader2,
+  Lock,
+  LogOut,
+  Mail,
+  Save,
+  Search,
+  Sparkles,
+  Upload,
+  Wand2,
+  X,
+} from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -20,6 +39,22 @@ export interface CuradoriaItem {
   longitude: number | null;
   tabela: "recursos_turisticos" | "monumentos" | "miradouros";
   fotoAtual: string;
+  fonteOficial: string;
+}
+
+interface PendingApprovalItem {
+  id: string;
+  nome: string;
+  concelho: string;
+  distrito: string;
+  categoria: string;
+  plano: string;
+  email: string;
+  whatsapp: string;
+  website: string;
+  descricao: string;
+  fotoCapa: string;
+  sourceTable: "empresas" | "comercio_local_sugestoes";
 }
 
 interface WikiPhotoCandidate {
@@ -32,13 +67,17 @@ function extractSlugFromInput(raw: string): string {
   const trimmed = raw.trim();
   const localMatch = trimmed.match(/\/local\/([^/?#]+)/i);
   if (localMatch?.[1]) return decodeURIComponent(localMatch[1]);
-  const locaisMatch = trimmed.match(/\/locais\/(?:recurso|monumento|miradouro)%3A([^/?#]+)|\/locais\/(?:recurso|monumento|miradouro):([^/?#]+)/i);
+  const locaisMatch = trimmed.match(
+    /\/locais\/(?:recurso|monumento|miradouro)%3A([^/?#]+)|\/locais\/(?:recurso|monumento|miradouro):([^/?#]+)/i,
+  );
   if (locaisMatch?.[1] || locaisMatch?.[2]) return decodeURIComponent(locaisMatch[1] ?? locaisMatch[2] ?? "");
   return trimmed;
 }
 
 function detectTable(row: Record<string, unknown>): "recursos_turisticos" | "monumentos" | "miradouros" {
-  const origem = String(row["origem_tabela"] ?? row["tabela_origem"] ?? row["tabela"] ?? row["tipo_ponto"] ?? row["categoria"] ?? "").toLowerCase();
+  const origem = String(
+    row["origem_tabela"] ?? row["tabela_origem"] ?? row["tabela"] ?? row["tipo_ponto"] ?? row["categoria"] ?? "",
+  ).toLowerCase();
   if (origem.includes("monumento")) return "monumentos";
   if (origem.includes("miradouro")) return "miradouros";
   return "recursos_turisticos";
@@ -56,18 +95,25 @@ function mapRows(rows: Record<string, unknown>[]): CuradoriaItem[] {
     longitude: typeof row["longitude"] === "number" ? row["longitude"] : Number(row["longitude"]) || null,
     tabela: detectTable(row),
     fotoAtual: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
+    fonteOficial: String(row["fonte_oficial"] ?? row["fonte"] ?? "").trim(),
   }));
 }
+
 async function searchWikimediaPhotos(item: CuradoriaItem, customTerm?: string): Promise<WikiPhotoCandidate[]> {
-  const baseName = customTerm?.trim() || item.nome
-    .replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "")
-    .replace(/^Praia (?:Fluvial )?(?:de|do|da|dos|das)\s+/i, "")
-    .replace(/\s*\([^)]*\)/g, "")
-    .split("/")[0]
-    ?.trim() || item.nome;
+  const baseName =
+    customTerm?.trim() ||
+    item.nome
+      .replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "")
+      .replace(/^Praia (?:Fluvial )?(?:de|do|da|dos|das)\s+/i, "")
+      .replace(/\s*\([^)]*\)/g, "")
+      .split("/")[0]
+      ?.trim() ||
+    item.nome;
 
   const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const targetTokens = norm(baseName).split(/\s+/).filter((w) => w.length >= 4 && !["praia", "aldeia", "trilho", "percurso", "rota", "igreja", "capela", "museu", "centro", "castelo"].includes(w));
+  const targetTokens = norm(baseName)
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !["praia", "aldeia", "trilho", "percurso", "rota", "igreja", "capela", "museu", "centro", "castelo"].includes(w));
   const matchesSubject = (text: string) => {
     if (customTerm?.trim()) return true;
     const n = norm(text);
@@ -140,27 +186,32 @@ async function searchWikimediaPhotos(item: CuradoriaItem, customTerm?: string): 
 
   return [...candidates.values()].slice(0, 12);
 }
+
 export const Route = createFileRoute("/admin/curadoria")({
   head: () => ({
     meta: [
-      { title: "Curadoria de Fotos — Portugal365" },
+      { title: "Curadoria & Aprovações — Portugal365" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: CuradoriaAdminPage,
 });
-
 function CuradoriaAdminPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalItem[]>([]);
+  const [loadingApprovals, setLoadingApprovals] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+
   const [query, setQuery] = useState("");
   const [onlyMissingPhoto, setOnlyMissingPhoto] = useState(false);
   const [results, setResults] = useState<CuradoriaItem[]>([]);
   const [selected, setSelected] = useState<CuradoriaItem | null>(null);
   const [newUrl, setNewUrl] = useState("");
+  const [fonteOficial, setFonteOficial] = useState("");
   const [wikiQuery, setWikiQuery] = useState("");
   const [wikiPhotos, setWikiPhotos] = useState<WikiPhotoCandidate[]>([]);
   const [loadingWiki, setLoadingWiki] = useState(false);
@@ -169,15 +220,68 @@ function CuradoriaAdminPage() {
   const [batchStatus, setBatchStatus] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [loadingMissing, setLoadingMissing] = useState(false);
+  const [loadingWithPhoto, setLoadingWithPhoto] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const loadPendingApprovals = async () => {
+    if (!supabase) return;
+    setLoadingApprovals(true);
+    try {
+      const [{ data: empRows }, { data: sugRows }] = await Promise.all([
+        supabase.from("empresas").select("*").eq("estado", "pendente").order("created_at", { ascending: false }).limit(50),
+        supabase
+          .from("comercio_local_sugestoes")
+          .select("*")
+          .eq("estado", "pendente")
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ]);
+
+      const mappedEmp: PendingApprovalItem[] = ((empRows ?? []) as Record<string, unknown>[]).map((r) => ({
+        id: String(r["id"] ?? ""),
+        nome: String(r["nome"] ?? ""),
+        concelho: String(r["concelho"] ?? ""),
+        distrito: String(r["distrito"] ?? ""),
+        categoria: String(r["categoria"] ?? r["area"] ?? ""),
+        plano: String(r["plano"] ?? "aderente"),
+        email: String(r["email"] ?? ""),
+        whatsapp: String(r["whatsapp"] ?? r["telefone"] ?? ""),
+        website: String(r["website"] ?? ""),
+        descricao: String(r["descricao"] ?? ""),
+        fotoCapa: String(r["foto_capa"] ?? ""),
+        sourceTable: "empresas",
+      }));
+
+      const mappedSug: PendingApprovalItem[] = ((sugRows ?? []) as Record<string, unknown>[]).map((r) => ({
+        id: String(r["id"] ?? ""),
+        nome: String(r["nome"] ?? ""),
+        concelho: String(r["concelho"] ?? ""),
+        distrito: String(r["distrito"] ?? ""),
+        categoria: String(r["tipo"] ?? "sugestao_comunidade"),
+        plano: "Sugestão Comunidade / Grátis",
+        email: String(r["email_contacto"] ?? r["email"] ?? ""),
+        whatsapp: String(r["telefone"] ?? ""),
+        website: String(r["website"] ?? ""),
+        descricao: String(r["descricao_pt"] ?? ""),
+        fotoCapa: String(r["foto_capa"] ?? r["imagem_url"] ?? ""),
+        sourceTable: "comercio_local_sugestoes",
+      }));
+
+      setPendingApprovals([...mappedEmp, ...mappedSug]);
+    } finally {
+      setLoadingApprovals(false);
+    }
+  };
+
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
-      setUserEmail(data.session?.user?.email ?? null);
+      const mail = data.session?.user?.email ?? null;
+      setUserEmail(mail);
+      if (mail) void loadPendingApprovals();
     });
   }, []);
 
@@ -198,7 +302,9 @@ function CuradoriaAdminPage() {
         setError(authErr?.message ?? "Credenciais inválidas.");
         return;
       }
-      setUserEmail(data.user.email ?? email.trim());
+      const mail = data.user.email ?? email.trim();
+      setUserEmail(mail);
+      await loadPendingApprovals();
     } finally {
       setLoggingIn(false);
     }
@@ -209,19 +315,58 @@ function CuradoriaAdminPage() {
     setUserEmail(null);
     setResults([]);
     setSelected(null);
+    setPendingApprovals([]);
   };
 
-  const persistPhotoToDb = async (item: CuradoriaItem, photoUrl: string): Promise<boolean> => {
+  const handleApprovePending = async (item: PendingApprovalItem, action: "ativo" | "rejeitado") => {
+    if (!supabase) return;
+    setApprovingId(item.id);
+    setError(null);
+    setSuccess(null);
+    try {
+      const { error: updErr } = await supabase.from(item.sourceTable).update({ estado: action }).eq("id", item.id);
+      if (updErr) throw new Error(updErr.message);
+
+      setPendingApprovals((prev) => prev.filter((p) => p.id !== item.id));
+      if (action === "ativo") {
+        setSuccess(`"${item.nome}" aprovado e publicado no Portugal365!`);
+        if (item.email) {
+          const subject = encodeURIComponent(`Bem-vindo ao Portugal365 — ${item.nome} já está publicado!`);
+          const body = encodeURIComponent(
+            `Olá!\n\nConfirmamos a aprovação e publicação da ficha "${item.nome}" (${item.concelho}) no Portugal365 (https://portugal365.pt).\n\nObrigado por fazer parte do guia local de Portugal com 0% de comissões.\n\nCumprimentos,\nEquipa Portugal365\ngeral@portugal365.pt`,
+          );
+          window.open(`mailto:${item.email}?subject=${subject}&body=${body}`, "_blank");
+        }
+      } else {
+        setSuccess(`Pedido de "${item.nome}" marcado como rejeitado.`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao processar aprovação.");
+    } finally {
+      setApprovingId(null);
+    }
+  };
+  const persistPhotoToDb = async (item: CuradoriaItem, photoUrl: string, sourceText?: string): Promise<boolean> => {
     if (!supabase) return false;
     const tryTables: Array<"recursos_turisticos" | "monumentos" | "miradouros"> = [
       item.tabela,
       ...(["recursos_turisticos", "monumentos", "miradouros"] as const).filter((t) => t !== item.tabela),
     ];
-    const cleanId = item.id.includes(":") ? item.id.split(":")[1] ?? item.id : item.id;
+    const cleanId = item.id.includes(":") ? (item.id.split(":")[1] ?? item.id) : item.id;
+    const payload: Record<string, string> = { imagem_url: photoUrl };
+    if (sourceText !== undefined) {
+      payload.fonte_oficial = sourceText;
+    }
+
     for (const table of tryTables) {
-      const { data: byId, error: idErr } = await supabase.from(table).update({ imagem_url: photoUrl }).eq("id", cleanId).select("id");
+      const { data: byId, error: idErr } = await supabase.from(table).update(payload).eq("id", cleanId).select("id");
       if (!idErr && byId && byId.length > 0) return true;
-      const { data: byName, error: nameErr } = await supabase.from(table).update({ imagem_url: photoUrl }).eq("nome", item.nome).eq("concelho", item.concelho).select("id");
+      const { data: byName, error: nameErr } = await supabase
+        .from(table)
+        .update(payload)
+        .eq("nome", item.nome)
+        .eq("concelho", item.concelho)
+        .select("id");
       if (!nameErr && byName && byName.length > 0) return true;
     }
     return false;
@@ -245,9 +390,11 @@ function CuradoriaAdminPage() {
       return imageUrl;
     }
   };
+
   const selectItem = async (item: CuradoriaItem) => {
     setSelected(item);
     setNewUrl(item.fotoAtual);
+    setFonteOficial(item.fonteOficial);
     setWikiQuery("");
     setError(null);
     setSuccess(null);
@@ -280,6 +427,9 @@ function CuradoriaAdminPage() {
     try {
       const storedUrl = await uploadExternalToStorage(selected, candidate.thumbUrl);
       setNewUrl(storedUrl);
+      if (!fonteOficial.trim()) {
+        setFonteOficial("Wikimedia Commons / Wikipédia PT");
+      }
       setSuccess("Foto real carregada! Clica em 'Guardar na Ficha' para aplicar.");
     } finally {
       setImportingWikiUrl(null);
@@ -305,7 +455,7 @@ function CuradoriaAdminPage() {
         const best = matches[0];
         if (!best) continue;
         const storedUrl = await uploadExternalToStorage(item, best.thumbUrl);
-        const ok = await persistPhotoToDb(item, storedUrl);
+        const ok = await persistPhotoToDb(item, storedUrl, item.fonteOficial || "Wikimedia Commons / Wikipédia PT");
         if (ok) {
           updatedCount++;
           setResults((prev) => prev.map((it) => (it.slug === item.slug ? { ...it, fotoAtual: storedUrl } : it)));
@@ -317,7 +467,6 @@ function CuradoriaAdminPage() {
       setBatchStatus(null);
     }
   };
-
   const handleLoadMissing = async () => {
     if (!supabase) return;
     setError(null);
@@ -333,7 +482,7 @@ function CuradoriaAdminPage() {
         .order("distrito", { ascending: true })
         .order("concelho", { ascending: true })
         .order("nome", { ascending: true })
-        .limit(60);
+        .limit(40);
 
       if (term) {
         const cleaned = extractSlugFromInput(term);
@@ -360,6 +509,49 @@ function CuradoriaAdminPage() {
     }
   };
 
+  const handleLoadWithPhoto = async () => {
+    if (!supabase) return;
+    setError(null);
+    setSuccess(null);
+    setLoadingWithPhoto(true);
+    setOnlyMissingPhoto(false);
+    try {
+      const term = query.trim();
+      let req = supabase
+        .from(PONTOS_VIEW)
+        .select("*")
+        .not("imagem_url", "is", null)
+        .neq("imagem_url", "")
+        .order("distrito", { ascending: true })
+        .order("concelho", { ascending: true })
+        .order("nome", { ascending: true })
+        .limit(40);
+
+      if (term) {
+        const cleaned = extractSlugFromInput(term);
+        req = req.or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`);
+      }
+
+      const { data, error: withErr } = await req.returns<Record<string, unknown>[]>();
+      if (withErr) throw new Error(withErr.message);
+
+      const mapped = mapRows(data ?? []).filter((item) => Boolean(item.fotoAtual));
+      setResults(mapped);
+      if (mapped.length === 1 && mapped[0]) {
+        await selectItem(mapped[0]);
+      } else {
+        setSelected(null);
+      }
+      if (mapped.length === 0) {
+        setError("Nenhuma ficha com foto encontrada para esse filtro.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao carregar fichas com foto.");
+    } finally {
+      setLoadingWithPhoto(false);
+    }
+  };
+
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
@@ -369,6 +561,7 @@ function CuradoriaAdminPage() {
     }
     setError(null);
     setSuccess(null);
+    setOnlyMissingPhoto(false);
     setSearching(true);
     try {
       const cleaned = extractSlugFromInput(query);
@@ -386,7 +579,7 @@ function CuradoriaAdminPage() {
           .select("*")
           .or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,distrito.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`)
           .order("nome", { ascending: true })
-          .limit(50)
+          .limit(40)
           .returns<Record<string, unknown>[]>();
         if (searchErr) throw new Error(searchErr.message);
         rows = byName ?? [];
@@ -460,14 +653,14 @@ function CuradoriaAdminPage() {
     setSuccess(null);
     setSaving(true);
     try {
-      const savedOk = await persistPhotoToDb(selected, cleanUrl);
+      const savedOk = await persistPhotoToDb(selected, cleanUrl, fonteOficial.trim());
       if (!savedOk) {
         throw new Error("Nenhuma ficha encontrada para atualizar.");
       }
-      const updatedItem: CuradoriaItem = { ...selected, fotoAtual: cleanUrl };
+      const updatedItem: CuradoriaItem = { ...selected, fotoAtual: cleanUrl, fonteOficial: fonteOficial.trim() };
       setSelected(updatedItem);
       setResults((prev) => prev.map((it) => (it.slug === updatedItem.slug ? updatedItem : it)));
-      setSuccess("Foto atualizada com sucesso na base de dados!");
+      setSuccess("Foto e fonte atualizadas com sucesso na base de dados!");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao guardar a foto.");
     } finally {
@@ -496,9 +689,9 @@ function CuradoriaAdminPage() {
         </div>
 
         <div className="mt-4 space-y-2">
-          <h1 className="font-display text-3xl font-bold text-foreground">Curadoria Rápida de Fotos</h1>
+          <h1 className="font-display text-3xl font-bold text-foreground">Curadoria & Aprovações</h1>
           <p className="text-sm text-muted-foreground">
-            Clica em <strong>Sem Foto</strong> para listar fichas pendentes e usa o <strong>Auto-Preencher Lote</strong> ou escolhe entre até 12 sugestões reais da Wikimedia/Wikipédia.
+            Valida pedidos de <strong>Parceiros Aderentes / Sugestões Grátis</strong> em 1 clique ou retifica fotografias (40 por página).
           </p>
         </div>
 
@@ -528,29 +721,105 @@ function CuradoriaAdminPage() {
           </form>
         ) : (
           <div className="mt-8 space-y-6">
+            {/* Fila de Aprovação em 1 Clique */}
+            <section className="rounded-2xl border border-primary/25 bg-card p-5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-primary" />
+                  <h2 className="font-display text-lg font-bold">
+                    Fila de Aprovação ({pendingApprovals.length} pendentes)
+                  </h2>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={loadPendingApprovals} disabled={loadingApprovals} className="rounded-full text-xs">
+                  {loadingApprovals ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+                  Atualizar Fila
+                </Button>
+              </div>
+
+              {pendingApprovals.length === 0 ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Sem adesões ou sugestões pendentes de validação neste momento.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {pendingApprovals.map((item) => (
+                    <div key={`${item.sourceTable}-${item.id}`} className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-foreground">{item.nome}</span>
+                          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                            {item.plano}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {item.concelho} ({item.distrito}) • {item.categoria}
+                          {item.email ? ` • ${item.email}` : ""}
+                          {item.whatsapp ? ` • Tel/WA: ${item.whatsapp}` : ""}
+                        </p>
+                        {item.descricao ? <p className="line-clamp-2 text-xs text-foreground/80">{item.descricao}</p> : null}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={approvingId === item.id}
+                          onClick={() => handleApprovePending(item, "ativo")}
+                          className="gap-1.5 rounded-full bg-free text-free-foreground hover:bg-free/90"
+                        >
+                          {approvingId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                          Aprovar {item.email ? "+ Email" : ""}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={approvingId === item.id}
+                          onClick={() => handleApprovePending(item, "rejeitado")}
+                          className="gap-1 rounded-full text-destructive hover:bg-destructive/10"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Rejeitar
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Barra de Pesquisa e Filtros de Curadoria */}
             <form onSubmit={handleSearch} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row">
               <Input
-                placeholder="Ex: Praia de Moledo, Talasnal, Faro ou vazio para Sem Foto"
+                placeholder="Ex: Praia de Moledo, Talasnal, Lagoa ou vazio..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="flex-1"
               />
-              <Button type="submit" disabled={searching || loadingMissing || batchRunning} className="gap-2 rounded-full px-6">
+              <Button type="submit" disabled={searching || loadingMissing || loadingWithPhoto || batchRunning} className="gap-2 rounded-full px-5">
                 {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 Pesquisar
               </Button>
               <Button
                 type="button"
                 variant={onlyMissingPhoto ? "default" : "outline"}
-                disabled={searching || loadingMissing || batchRunning}
+                disabled={searching || loadingMissing || loadingWithPhoto || batchRunning}
                 onClick={handleLoadMissing}
-                className="gap-2 rounded-full px-5"
+                className="gap-2 rounded-full px-4"
               >
                 {loadingMissing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageOff className="h-4 w-4" />}
-                Sem Foto
+                Sem Foto (40)
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={searching || loadingMissing || loadingWithPhoto || batchRunning}
+                onClick={handleLoadWithPhoto}
+                className="gap-2 rounded-full px-4"
+              >
+                {loadingWithPhoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+                Com Foto (Retificar)
               </Button>
             </form>
-
             {displayedResults.length > 0 && displayedResults.some((it) => !it.fotoAtual) ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
                 <div className="text-xs text-foreground">
@@ -671,33 +940,29 @@ function CuradoriaAdminPage() {
                       </Button>
                     </div>
                   </div>
+
                   {loadingWiki ? (
-                    <p className="text-xs text-muted-foreground">A procurar fotografias reais na Wikimedia/Wikipédia...</p>
+                    <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      A procurar fotografias reais na Wikipédia e Wikimedia Commons...
+                    </div>
                   ) : wikiPhotos.length > 0 ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {wikiPhotos.map((cand) => (
                         <button
                           key={cand.thumbUrl}
                           type="button"
-                          disabled={Boolean(importingWikiUrl)}
+                          disabled={importingWikiUrl !== null}
                           onClick={() => handleUseWikiPhoto(cand)}
                           className="group relative overflow-hidden rounded-xl border border-border bg-card text-left transition hover:border-primary"
                         >
-                          <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                          <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
                             <img src={cand.thumbUrl} alt={cand.title} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
                           </div>
                           <div className="p-2">
-                            <p className="truncate text-[11px] font-medium text-foreground">{cand.title}</p>
-                            <p className="mt-0.5 flex items-center gap-1 text-[10px] font-semibold text-primary">
-                              {importingWikiUrl === cand.thumbUrl ? (
-                                <>
-                                  <Loader2 className="h-3 w-3 animate-spin" /> A importar...
-                                </>
-                              ) : (
-                                <>
-                                  <Globe className="h-3 w-3" /> Clicar para usar esta foto
-                                </>
-                              )}
+                            <p className="line-clamp-1 text-[11px] font-medium text-foreground">{cand.title}</p>
+                            <p className="mt-0.5 text-[10px] font-semibold text-primary">
+                              {importingWikiUrl === cand.thumbUrl ? "A importar..." : "Usar esta foto"}
                             </p>
                           </div>
                         </button>
@@ -705,65 +970,59 @@ function CuradoriaAdminPage() {
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      Sem correspondência automática exata. Escreve um termo alternativo na caixa acima ou usa a Opção A/B abaixo.
+                      Nenhuma fotografia encontrada automaticamente para este termo. Tenta pesquisar outro nome ou carrega uma foto do computador.
                     </p>
                   )}
                 </div>
-
-                <div className="grid gap-6 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">Foto Atual</p>
-                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-border bg-muted">
-                      {selected.fotoAtual ? (
-                        <img src={selected.fotoAtual} alt={selected.nome} className="h-full w-full object-cover" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                          Sem foto definida
-                        </div>
-                      )}
-                    </div>
+                    <Label htmlFor="foto-url">URL da Fotografia (HTTPS)</Label>
+                    <Input
+                      id="foto-url"
+                      placeholder="https://..."
+                      value={newUrl}
+                      onChange={(e) => setNewUrl(e.target.value)}
+                    />
                   </div>
-
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-primary uppercase">Pré-visualização Nova Foto</p>
-                    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-primary/40 bg-muted">
-                      {newUrl.startsWith(protoCheck) ? (
-                        <img src={newUrl} alt="Pré-visualização" className="h-full w-full object-cover" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                          Escolhe acima ou envia um ficheiro
-                        </div>
-                      )}
-                    </div>
+                    <Label htmlFor="fonte-oficial">Fonte Oficial / Crédito</Label>
+                    <Input
+                      id="fonte-oficial"
+                      placeholder="Ex: Turismo de Portugal / SNIT ou Wikimedia Commons"
+                      value={fonteOficial}
+                      onChange={(e) => setFonteOficial(e.target.value)}
+                    />
                   </div>
                 </div>
 
-                <div className="space-y-3 rounded-xl bg-sand/50 p-4">
-                  <Label className="flex items-center gap-2 font-semibold">
-                    <ImagePlus className="h-4 w-4 text-primary" />
-                    Opção A: Enviar ficheiro do computador / telemóvel (JPG, PNG, WebP até 5 MB)
-                  </Label>
-                  <div className="flex items-center gap-3">
-                    <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} disabled={uploading} />
-                    {uploading ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Upload className="h-5 w-5 text-muted-foreground" />}
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold hover:bg-accent">
+                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {uploading ? "A enviar foto..." : "Carregar Foto do Computador"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleFileChange}
+                      className="hidden"
+                      disabled={uploading}
+                    />
+                  </label>
+
+                  <Button
+                    type="submit"
+                    disabled={saving || !newUrl.trim().startsWith(protoCheck)}
+                    className="gap-2 rounded-full px-6"
+                  >
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    Guardar na Ficha
+                  </Button>
+                </div>
+
+                {newUrl.trim().startsWith(protoCheck) ? (
+                  <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+                    <img src={newUrl.trim()} alt="Pré-visualização" className="max-h-64 w-full object-cover" />
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="nova-foto-url">Opção B: Ou cola diretamente o URL da foto</Label>
-                  <Input
-                    id="nova-foto-url"
-                    placeholder="Endereço da imagem"
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <Button type="submit" size="lg" disabled={saving || uploading || Boolean(importingWikiUrl)} className="gap-2 rounded-full px-8">
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Guardar na Ficha
-                </Button>
+                ) : null}
               </form>
             ) : null}
           </div>
