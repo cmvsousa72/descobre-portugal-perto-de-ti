@@ -18,6 +18,7 @@ import { VisitorPanels } from "@/components/VisitorPanels";
 import { FloatingPlanner } from "@/components/FloatingPlanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
+const SITE_ORIGIN = "https://portugal365.pt";
 const PROTO = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
 const GTM_HOST = ["www", "googletagmanager", "com"].join(".");
 const GTM_SCRIPT_SRC = `${PROTO}${GTM_HOST}/gtm.js?id=GTM-MNJC94DV`;
@@ -29,6 +30,11 @@ const GYG_SCRIPT_SRC = `${PROTO}${GYG_HOST}/dist/pa.umd.production.min.js`;
 const FONTS_API_HOST = ["fonts", "googleapis", "com"].join(".");
 const FONTS_STATIC_HOST = ["fonts", "gstatic", "com"].join(".");
 const FONTS_CSS_HREF = `${PROTO}${FONTS_API_HOST}/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap`;
+
+function getCanonicalUrl(pathname: string): string {
+  const cleanPath = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  return `${SITE_ORIGIN}${cleanPath}`;
+}
 
 function NotFoundComponent() {
   return (
@@ -91,55 +97,63 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Portugal365 — Guia Hiperlocal de Portugal" },
-      {
-        name: "description",
-        content:
-          "Descobre jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
-      },
-      { name: "author", content: "Portugal365" },
-      { property: "og:title", content: "Portugal365 — Guia Hiperlocal de Portugal" },
-      {
-        property: "og:description",
-        content:
-          "Descobre jardins, miradouros, feiras gratuitas e operadores locais sem comissões no Porto, Lisboa, Algarve e Alentejo.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      { rel: "preconnect", href: `${PROTO}${FONTS_API_HOST}` },
-      {
-        rel: "preconnect",
-        href: `${PROTO}${FONTS_STATIC_HOST}`,
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: FONTS_CSS_HREF,
-      },
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-    ],
-    scripts: [
-      {
-        children: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='${GTM_SCRIPT_SRC}';f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-MNJC94DV');`,
-      },
-      {
-        src: GYG_SCRIPT_SRC,
-        async: true,
-        defer: true,
-        "data-gyg-partner-id": "KQ9YODF",
-        "data-gyg-partner-cmp": "portugal365-auto",
-      },
-    ],
-  }),
+  head: ({ matches }) => {
+    const currentMatch = matches[matches.length - 1];
+    const canonicalHref = getCanonicalUrl(currentMatch?.pathname ?? "/");
+
+    return {
+      meta: [
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: "Portugal365 (PT365) — Guia de Portugal: Joias Grátis & Operadores Locais" },
+        {
+          name: "description",
+          content:
+            "Portugal365 (PT365): O melhor de Portugal todos os dias — tesouros grátis ao teu redor, cultura, natureza e operadores locais sem comissões em todo o país.",
+        },
+        { name: "author", content: "Portugal365" },
+        { property: "og:site_name", content: "Portugal365" },
+        { property: "og:url", content: canonicalHref },
+        { property: "og:title", content: "Portugal365 (PT365) — Guia de Portugal: Joias Grátis & Operadores Locais" },
+        {
+          property: "og:description",
+          content:
+            "Descobre jardins, praias, aldeias, miradouros, feiras gratuitas e operadores locais sem comissões em Portugal Continental, Madeira e Açores.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        { rel: "canonical", href: canonicalHref },
+        { rel: "preconnect", href: `${PROTO}${FONTS_API_HOST}` },
+        {
+          rel: "preconnect",
+          href: `${PROTO}${FONTS_STATIC_HOST}`,
+          crossOrigin: "anonymous",
+        },
+        {
+          rel: "stylesheet",
+          href: FONTS_CSS_HREF,
+        },
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      ],
+      scripts: [
+        {
+          children: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='${GTM_SCRIPT_SRC}';f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-MNJC94DV');`,
+        },
+        {
+          src: GYG_SCRIPT_SRC,
+          async: true,
+          defer: true,
+          "data-gyg-partner-id": "KQ9YODF",
+          "data-gyg-partner-cmp": "portugal365-auto",
+        },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
