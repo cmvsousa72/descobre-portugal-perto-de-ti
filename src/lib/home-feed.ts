@@ -272,6 +272,12 @@ function applyArea<Q extends Filterable>(query: Q, where: ComercioWhere, distric
 
 function inventoryDistrictValues(id: string): string[] {
   const label = NATIONAL_DISTRICTS.find((district) => district.id === id)?.label.pt;
+  if (id === "madeira") {
+    return ["Madeira", "madeira", "Região Autónoma da Madeira", "Ilha da Madeira", "Porto Santo"];
+  }
+  if (id === "acores") {
+    return ["Açores", "acores", "Acores", "Região Autónoma dos Açores", "São Miguel", "Terceira", "Faial", "Pico"];
+  }
   return label ? [label, id] : [id];
 }
 
