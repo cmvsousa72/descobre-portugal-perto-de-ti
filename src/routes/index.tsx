@@ -313,44 +313,27 @@ function HomePage() {
         className="relative overflow-hidden border-b border-border bg-gradient-to-br from-[#FAF6EE] via-[#F4ECE0] to-[#EAE0D0]"
       >
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-          {hostName || socialMsg ? (
-            <div className="mb-6 flex flex-wrap items-center gap-3.5 rounded-2xl border-2 border-primary/35 bg-card/95 px-4 py-3.5 shadow-md backdrop-blur-xs sm:px-5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
+                    {hostName || socialMsg ? (
+            <div className="mb-5 inline-flex items-center gap-3 rounded-2xl border-2 border-primary/35 bg-card/95 px-4 py-2.5 shadow-sm backdrop-blur-xs">
+              <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="text-sm sm:text-base">
                 {socialMsg ? (
-                  <>
-                    <p className="font-display text-lg leading-snug font-extrabold text-foreground sm:text-xl">
-                      “{socialMsg}”
-                    </p>
-                    <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:text-sm">
-                      {hostName ? (
-                        <>
-                          {pt ? "Convite enviado por " : "Invitation sent by "}
-                          <strong className="font-bold text-primary">{hostName}</strong>
-                        </>
-                      ) : pt ? (
-                        "Partilhado consigo através do Portugal365"
-                      ) : (
-                        "Shared with you via Portugal365"
-                      )}
-                    </p>
-                  </>
+                  <p className="font-display font-bold text-foreground">
+                    “{socialMsg}”
+                    {hostName ? (
+                      <span className="ml-2 font-extrabold text-primary">— {hostName}</span>
+                    ) : null}
+                  </p>
                 ) : (
-                  <>
-                    <p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
-                      {pt ? "Guia local oferecido por" : "Local guide offered by"}
-                    </p>
-                    <p className="font-display text-xl leading-tight font-extrabold text-primary sm:text-2xl">
-                      {hostName}
-                      {hostLocal ? (
-                        <span className="ml-2 text-xs font-semibold text-foreground/75 sm:text-sm">
-                          • {hostLocal}
-                        </span>
-                      ) : null}
-                    </p>
-                  </>
+                  <p className="font-display font-bold text-foreground">
+                    {pt ? "Oferecido por " : "Offered by "}
+                    <span className="text-lg font-extrabold text-primary">{hostName}</span>
+                    {hostLocal ? (
+                      <span className="ml-1.5 text-xs font-semibold text-muted-foreground sm:text-sm">
+                        • {hostLocal}
+                      </span>
+                    ) : null}
+                  </p>
                 )}
               </div>
             </div>
@@ -362,9 +345,15 @@ function HomePage() {
                 <span>PORTUGAL 365</span>
                 <span aria-hidden="true">•</span>
                 <span className="font-semibold text-muted-foreground">
-                  {pt ? "Joias Grátis & Operadores Locais" : "Free Gems & Local Operators"}
+                  {pt ? "Tesouros Grátis & Experiências Locais" : "Free Treasures & Local Experiences"}
                 </span>
               </div>
+
+              <h1 className="mt-3 font-display text-2xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl">
+                {pt
+                  ? "Descobre o melhor de Portugal todos os dias."
+                  : "Discover the best of Portugal every day."}
+              </h1>
 
               <h1 className="mt-3.5 font-display text-3xl leading-[1.12] font-bold tracking-tight text-foreground sm:text-5xl">
                 {pt
