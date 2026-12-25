@@ -246,7 +246,11 @@ function HomePage() {
       ? filters.parish
       : filters.municipality !== "all"
         ? filters.municipality
-        : selectedDistrictLabel;
+        : userCoords
+          ? pt
+            ? "Perto de Ti"
+            : "Near You"
+          : selectedDistrictLabel;
 
   const gygSearchQuery =
     filters.query.trim() ||
@@ -258,7 +262,8 @@ function HomePage() {
 
   const showGygTop =
     filters.intent !== "free" &&
-    (filters.intent === "partners" ||
+    (userCoords !== null ||
+      filters.intent === "partners" ||
       filters.district !== "all" ||
       filters.municipality !== "all" ||
       filters.parish !== "all" ||
@@ -399,6 +404,7 @@ function HomePage() {
             </div>
           </div>
         </div>
+
         <div className="relative z-20 mx-auto -mt-12 w-full max-w-6xl px-4 pb-6 sm:-mt-14 sm:px-6">
           <form
             role="search"
@@ -583,7 +589,6 @@ function HomePage() {
           ) : null}
         </div>
       </section>
-
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         {showGygTop ? (
           <section
@@ -602,7 +607,7 @@ function HomePage() {
                   : "Guided tours, cruises and tickets with instant booking."}
               </p>
             </div>
-            <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} />
+            <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} coords={userCoords} />
           </section>
         ) : null}
 
@@ -654,147 +659,3 @@ function HomePage() {
             ))}
           </div>
         </div>
-        {feed.failed && visiblePlaces.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
-            <h3 className="font-display text-xl font-semibold text-foreground">
-              {pt ? "Não foi possível carregar a lista" : "The list could not be loaded"}
-            </h3>
-            <Button type="button" onClick={feed.retry} className="mt-5 h-10 rounded-full px-6">
-              {pt ? "Tentar novamente" : "Try again"}
-            </Button>
-          </div>
-        ) : feed.pending ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-white/60" />
-            ))}
-          </div>
-        ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
-            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
-            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              {pt
-                ? "Experimenta outra palavra, outro concelho ou outra categoria."
-                : "Try another word, municipality or category."}
-            </p>
-            <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
-              {t(UI_COPY.clearFilters)}
-            </Button>
-            {sparse || filters.context === "kids" ? (
-              <div className="mt-5">
-                <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
-              </div>
-            ) : null}
-          </div>
-        ) : viewMode === "list" ? (
-          <div className="space-y-8">
-            {visiblePlaces.length > 0 ? (
-              <div
-                aria-busy={feed.updating}
-                className={`grid auto-rows-fr grid-cols-1 gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${feed.updating ? "opacity-60" : ""}`}
-              >
-                {visiblePlaces.map((place) => (
-                  <PlaceCard
-                    key={place.id}
-                    place={place}
-                    now={now}
-                    distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
-                    count={initial.recommendations[place.id]}
-                    onPhotoUnavailable={hidePhotoless}
-                  />
-                ))}
-              </div>
-            ) : null}
-
-            {visiblePlaces.length > 0 ? (
-              <div className="flex flex-col items-center gap-3">
-                <p role="status" className="text-sm text-muted-foreground tabular-nums">
-                  {pt
-                    ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
-                    : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
-                </p>
-                {feed.hasMore ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={feed.loadMore}
-                    disabled={feed.loadingMore}
-                    className="h-11 rounded-full bg-white px-7 text-sm font-semibold"
-                  >
-                    {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {sparse && filters.municipality !== "all" ? (
-              <section aria-label={pt ? "Sugerir" : "Suggest"} className="space-y-5 border-t border-border pt-7">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-display text-lg font-bold text-foreground">
-                      {pt
-                        ? `Ainda há poucas fichas registadas em ${filters.municipality}`
-                        : `Only a few listings in ${filters.municipality} yet`}
-                    </h3>
-                    {nearby.length > 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {pt
-                          ? `Locais mais próximos num raio de ${NEARBY_RADIUS_KM} km:`
-                          : `Closest places within ${NEARBY_RADIUS_KM} km:`}
-                      </p>
-                    ) : null}
-                  </div>
-                  <SuggestPlaceDialog municipality={filters.municipality} />
-                </div>
-                {nearby.length > 0 ? (
-                  <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-                    {nearby.map(({ place, km }) => (
-                      <PlaceCard
-                        key={place.id}
-                        place={place}
-                        now={now}
-                        distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
-                        count={initial.recommendations[place.id]}
-                        onPhotoUnavailable={hidePhotoless}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {mapPlaces.length === 0 && !feed.mapPending ? (
-              <p className="rounded-xl border border-dashed border-border bg-white/70 px-4 py-3 text-sm text-muted-foreground">
-                {pt
-                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
-                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
-              </p>
-            ) : null}
-            {feed.mapPending ? (
-              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
-            ) : (
-              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
-                </Suspense>
-              </ClientOnly>
-            )}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
-
-function MapPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-white/70 text-sm text-muted-foreground">
-      {label}
-    </div>
-  );
-}
