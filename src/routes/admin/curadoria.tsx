@@ -880,7 +880,7 @@ function CuradoriaAdminPage() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <a
-                      href={`https://unsplash.com{encodeURIComponent(`${selected.nome} ${selected.concelho} Portugal`)}`}
+                      href={`https://unsplash.com/s/photos/${encodeURIComponent(`${selected.nome} ${selected.concelho} Portugal`)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
@@ -888,7 +888,7 @@ function CuradoriaAdminPage() {
                       Unsplash <ExternalLink className="h-3 w-3" />
                     </a>
                     <a
-                      href={`https://pexels.com{encodeURIComponent(`${selected.nome} Portugal`)}/`}
+                      href={`https://www.pexels.com/search/${encodeURIComponent(`${selected.nome} Portugal`)}/`}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"

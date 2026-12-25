@@ -4,6 +4,8 @@ import {
   buildDistritoSeo,
   concelhoPageSlug,
   DISTRICT_PAGES,
+  districtQueryValues,
+  fallbackDistrictConcelhos,
   toSeoConcelhos,
   toSeoDistrito,
 } from "@/lib/areas";
@@ -16,6 +18,38 @@ describe("district, municipality and place pages", () => {
     for (const slug of ["acores", "madeira", "castelo-branco", "evora", "viana-do-castelo", "santarem", "braganca", "setubal"]) {
       expect(slugs).toContain(slug);
     }
+  });
+
+  it.each(["Madeira", "madeira", "Região Autónoma da Madeira"])(
+    "queries every Madeira variant when the district is %s",
+    (district) => {
+      expect(districtQueryValues(district)).toEqual(
+        expect.arrayContaining(["Madeira", "madeira", "Região Autónoma da Madeira"]),
+      );
+    },
+  );
+
+  it.each(["Açores", "acores", "Região Autónoma dos Açores"])(
+    "queries every Açores variant when the district is %s",
+    (district) => {
+      expect(districtQueryValues(district)).toEqual(
+        expect.arrayContaining(["Açores", "acores", "Região Autónoma dos Açores"]),
+      );
+    },
+  );
+
+  it("accepts both a district name and its slug", () => {
+    expect(districtQueryValues("faro")).toContain("Faro");
+    expect(districtQueryValues("Évora")).toContain("evora");
+  });
+
+  it("falls back to the official municipalities when the SEO view is empty", () => {
+    const madeira = fallbackDistrictConcelhos("madeira");
+    const acores = fallbackDistrictConcelhos("acores");
+    expect(madeira).toHaveLength(11);
+    expect(acores).toHaveLength(19);
+    expect(madeira.find((row) => row.name === "Funchal")?.slug).toBe("funchal");
+    expect(acores.find((row) => row.name === "Ponta Delgada")?.slug).toBe("ponta-delgada");
   });
 
   it("puts total_locais and total_gratuitos in the district title and description", () => {

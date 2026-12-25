@@ -1,4 +1,4 @@
-import { NATIONAL_DISTRICTS } from "@/data/distritos";
+import { DISTRICT_ALIASES, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { Place } from "@/data/place-types";
 import { FEED_PAGE_SIZE, hydratePoints, supabaseFeedSource } from "@/lib/home-feed";
 import { PONTOS_VIEW } from "@/lib/pontos-interesse";
@@ -26,8 +26,14 @@ export const DISTRICT_PAGES: ReadonlyArray<{ id: string; name: string; slug: str
   (district) => ({ id: district.id, name: district.label.pt, slug: slugifyArea(district.label.pt) }),
 );
 
+function findDistrictPage(value: string): (typeof DISTRICT_PAGES)[number] | null {
+  const cleanSlug = slugifyArea(value);
+  const alias = DISTRICT_ALIASES[cleanSlug.replace(/-/g, "_")];
+  return DISTRICT_PAGES.find((district) => district.slug === cleanSlug || district.id === cleanSlug || district.id === alias) ?? null;
+}
+
 export function getDistrictPage(districtId: string): { name: string; slug: string } | null {
-  const page = DISTRICT_PAGES.find((district) => district.id === districtId);
+  const page = findDistrictPage(districtId);
   return page ? { name: page.name, slug: page.slug } : null;
 }
 
@@ -141,15 +147,33 @@ export function clip(value: string, max = 158): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 60)).replace(/[,;:.\s]+$/, "")}…`;
 }
 
-function districtQueryValues(districtName: string): string[] {
-  const slug = slugifyArea(districtName);
+export function districtQueryValues(district: string): string[] {
+  const known = findDistrictPage(district);
+  const slug = known?.slug ?? slugifyArea(district);
+  const values = [district, known?.name, known?.id, known?.slug, slug];
   if (slug === "madeira") {
-    return ["Madeira", "madeira", "Região Autónoma da Madeira", "Ilha da Madeira", "Porto Santo"];
+    values.push("Madeira", "madeira", "Região Autónoma da Madeira", "Ilha da Madeira", "Porto Santo");
   }
   if (slug === "acores") {
-    return ["Açores", "acores", "Acores", "Região Autónoma dos Açores"];
+    values.push("Açores", "acores", "Acores", "Região Autónoma dos Açores");
   }
-  return Array.from(new Set([districtName, slug]));
+  return Array.from(new Set(values.filter((value): value is string => Boolean(value))));
+}
+
+/** Official municipality links when vw_seo_concelhos has no rows for a known district. */
+export function fallbackDistrictConcelhos(districtId: string): SeoConcelho[] {
+  const rows = NATIONAL_DISTRICTS.flatMap((district) =>
+    district.municipalities.map((name) => ({
+      distrito: district.label.pt,
+      distrito_slug: slugifyArea(district.label.pt),
+      concelho: name,
+      concelho_slug: slugifyArea(name),
+      total_locais: 0,
+      total_gratuitos: 0,
+    })),
+  );
+  const district = findDistrictPage(districtId);
+  return district ? toSeoConcelhos(rows).filter((row) => row.districtSlug === district.slug) : [];
 }
 
 async function seoRows(view: string, filters: ReadonlyArray<[string, string]>, order: string): Promise<RawRow[]> {
@@ -188,7 +212,7 @@ export interface DistritoPageData {
 
 export async function fetchDistritoPage(slug: string): Promise<DistritoPageData | null> {
   const cleanSlug = slugifyArea(slug);
-  const knownDistrict = DISTRICT_PAGES.find((d) => d.slug === cleanSlug || d.id === cleanSlug);
+  const knownDistrict = findDistrictPage(cleanSlug);
   const fromView = (await seoRows(SEO_DISTRITOS_VIEW, [["distrito_slug", cleanSlug]], "distrito")).map(toSeoDistrito)[0];
 
   if (!fromView && !knownDistrict) return null;
@@ -199,7 +223,11 @@ export async function fetchDistritoPage(slug: string): Promise<DistritoPageData 
     fetchAreaPlaces(districtName, null, 0),
   ]);
 
-  const concelhos = toSeoConcelhos(rows, await sharedSlugsOf(rows));
+  const concelhos = rows.length > 0
+    ? toSeoConcelhos(rows, await sharedSlugsOf(rows))
+    : knownDistrict
+      ? fallbackDistrictConcelhos(knownDistrict.id)
+      : [];
   const area: SeoDistrito = fromView ?? {
     name: districtName,
     slug: cleanSlug,
