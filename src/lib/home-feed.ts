@@ -12,6 +12,7 @@ import { getMunicipalityCoords } from "@/lib/concelhos";
 import { fetchActiveEmpresasAsPlaces } from "@/lib/empresas-feed";
 import {
   applyFairRotation,
+  distanceKm,
   duplicateKey,
   getPlacesWithinRadius,
   isFreeAccess,
@@ -102,6 +103,7 @@ export interface FeedSource {
   comercioBySlugs(slugs: readonly string[]): Promise<Place[]>;
   comercioAll(where: ComercioWhere): Promise<Place[]>;
 }
+
 function samplePlace(categoria: string, subtipo?: string): Place | null {
   const row = normalizeRecursoRow({
     slug: "x",
@@ -447,6 +449,8 @@ async function completeResources(places: readonly Place[], source: FeedSource): 
     return row ? { ...mapRecursoTuristicoToPlace(row), image: place.image } : place;
   });
 }
+const MAX_NEARBY_USER_KM = 65;
+
 async function readMatches(
   request: FeedRequest,
   plan: FeedPlan,
@@ -469,7 +473,20 @@ async function readMatches(
   ]);
   const all = mergeDuplicatePlaces([...empresas, ...mapPoints(rows, tipos, bySlug(full)), ...comercio]);
   const matching = filterPlaces(all, filters, plan.now);
-  return request.coords ? sortByProximity(matching, request.coords) : applyFairRotation(matching, request.seed);
+  if (!request.coords) {
+    return applyFairRotation(matching, request.seed);
+  }
+
+  const sorted = sortByProximity(matching, request.coords);
+  if (filters.district !== "all" || filters.municipality !== "all") {
+    return sorted;
+  }
+
+  const within65 = sorted.filter((place) => distanceKm(request.coords!, place) <= MAX_NEARBY_USER_KM);
+  if (within65.length >= 6) return within65;
+
+  const within120 = sorted.filter((place) => distanceKm(request.coords!, place) <= 120);
+  return within120.length > 0 ? within120 : sorted.slice(0, 24);
 }
 
 async function resolveDeduplicatedHeads(source: FeedSource, hasView: boolean): Promise<{ guide: Place[]; exclude: string[] }> {
@@ -557,6 +574,7 @@ export async function fetchHomeFeedPage(
   const items = request.filters.context === "now" ? page : await completeResources(page, source);
   return { items, total: matches.length };
 }
+
 const NEARBY_BOX_DEGREES = 0.27;
 
 export async function fetchNearbyFeed(
