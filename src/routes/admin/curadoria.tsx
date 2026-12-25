@@ -891,3 +891,134 @@ function CuradoriaAdminPage() {
                 </div>
               </div>
             ) : null}
+            {selected ? (
+              <form onSubmit={handleSave} className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+                  <div>
+                    <p className="text-xs font-semibold text-primary uppercase">
+                      {selected.concelho} ({selected.distrito}) · Tabela: {selected.tabela}
+                    </p>
+                    <h2 className="font-display text-2xl font-bold">{selected.nome}</h2>
+                  </div>
+                  <Link
+                    to="/local/$slug"
+                    params={{ slug: selected.slug }}
+                    target="_blank"
+                    className="text-xs font-semibold text-primary hover:underline"
+                  >
+                    Abrir ficha no site ↗
+                  </Link>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <Sparkles className="h-4 w-4 text-primary" />
+                      Sugestões Reais de {selected.nome} ({wikiPhotos.length} encontradas)
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Outro termo Wikimedia..."
+                        value={wikiQuery}
+                        onChange={(e) => setWikiQuery(e.target.value)}
+                        className="h-8 w-44 text-xs"
+                      />
+                      <Button type="button" size="sm" variant="outline" onClick={handleCustomWikiSearch} disabled={loadingWiki} className="h-8 rounded-full text-xs">
+                        Buscar
+                      </Button>
+                    </div>
+                  </div>
+
+                  {loadingWiki ? (
+                    <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      A procurar fotografias reais na Wikipédia e Wikimedia Commons...
+                    </div>
+                  ) : wikiPhotos.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {wikiPhotos.map((cand) => (
+                        <button
+                          key={cand.thumbUrl}
+                          type="button"
+                          disabled={importingWikiUrl !== null}
+                          onClick={() => handleUseWikiPhoto(cand)}
+                          className="group relative overflow-hidden rounded-xl border border-border bg-card text-left transition hover:border-primary"
+                        >
+                          <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
+                            <img src={cand.thumbUrl} alt={cand.title} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                          </div>
+                          <div className="p-2">
+                            <p className="line-clamp-1 text-[11px] font-medium text-foreground">{cand.title}</p>
+                            <p className="mt-0.5 text-[10px] font-semibold text-primary">
+                              {importingWikiUrl === cand.thumbUrl ? "A importar..." : "Usar esta foto"}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhuma fotografia encontrada automaticamente para este termo. Tenta pesquisar outro nome ou carrega uma foto do computador.
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="foto-url">URL da Fotografia (HTTPS)</Label>
+                    <Input
+                      id="foto-url"
+                      placeholder="https://..."
+                      value={newUrl}
+                      onChange={(e) => setNewUrl(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="fonte-oficial">Fonte Oficial / Crédito</Label>
+                    <Input
+                      id="fonte-oficial"
+                      placeholder="Ex: Turismo de Portugal / SNIT ou Wikimedia Commons"
+                      value={fonteOficial}
+                      onChange={(e) => setFonteOficial(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold hover:bg-accent">
+                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {uploading ? "A enviar foto..." : "Carregar Foto do Computador"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleFileChange}
+                      className="hidden"
+                      disabled={uploading}
+                    />
+                  </label>
+
+                  <Button
+                    type="submit"
+                    disabled={saving || !newUrl.trim().startsWith(protoCheck)}
+                    className="gap-2 rounded-full px-6"
+                  >
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    Guardar na Ficha
+                  </Button>
+                </div>
+
+                {newUrl.trim().startsWith(protoCheck) ? (
+                  <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+                    <img src={newUrl.trim()} alt="Pré-visualização" className="max-h-64 w-full object-cover" />
+                  </div>
+                ) : null}
+              </form>
+            ) : null}
+          </div>
+        )}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
