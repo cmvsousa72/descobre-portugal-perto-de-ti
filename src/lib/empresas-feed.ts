@@ -36,7 +36,7 @@ export interface EmpresaDetailRow extends EmpresaPublicRow {
   galeria: string[] | null;
 }
 
-const ALL_WEEK_DAYS: readonly DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
+const ALL_WEEK_DAYS: readonly DayOfWeek[] =;
 
 /** Active, non-expired business by slug, or null. */
 export async function fetchActiveEmpresaBySlug(slug: string): Promise<EmpresaDetailRow | null> {
@@ -101,6 +101,10 @@ function resolveDistrictId(raw: string | null | undefined, municipality: string)
   return island === "madeira" || island === "acores" ? island : savedDistrict;
 }
 
+function hasValidCoords(lat: number | null | undefined, lng: number | null | undefined): boolean {
+  return typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+}
+
 export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
   if (!supabase) return [];
 
@@ -129,6 +133,7 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       getMunicipalityCoords(municipality) ??
       DISTRICT_COORDS[district as DistrictId] ??
       DISTRICT_COORDS.lisboa;
+    const validGeo = hasValidCoords(row.latitude, row.longitude);
     const isProOrHigher = hasProfessionalFeatures(row.plano);
 
     const scheduleText = row.horario?.trim() || "Contacto direto • 0% comissões";
@@ -166,8 +171,8 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       familyFriendly: true,
       whatToBring: { pt: [], en: [] },
       tips: { pt: [], en: [] },
-      lat: row.latitude ?? fallbackCoords.lat,
-      lng: row.longitude ?? fallbackCoords.lng,
+      lat: validGeo ? (row.latitude as number) : fallbackCoords.lat,
+      lng: validGeo ? (row.longitude as number) : fallbackCoords.lng,
       image: ownPhoto(row.foto_capa),
       ...(isProOrHigher && row.whatsapp ? { whatsapp: row.whatsapp } : {}),
       ...(isProOrHigher && row.website ? { website: row.website } : {}),
