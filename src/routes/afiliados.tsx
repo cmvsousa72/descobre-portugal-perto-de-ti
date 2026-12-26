@@ -1,29 +1,34 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
   Check,
   CheckCircle2,
   Copy,
   HeartHandshake,
+  KeyRound,
+  LogOut,
   Mail,
   QrCode,
   Sparkles,
   TrendingUp,
   Unlock,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { lookupAfiliado, registerAfiliado } from "@/lib/afiliados.functions";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { supabase } from "@/lib/supabase";
+
+const STORAGE_KEY = "pt365_afiliado_v1";
 
 export const Route = createFileRoute("/afiliados")({
   head: () => ({
     meta: [
-      { title: "Programa de Afiliados & Parcerias — Portugal365 (PT365)" },
+      { title: "Programa de Afiliados — Portugal365 (PT365)" },
       {
         name: "description",
         content:
@@ -34,28 +39,49 @@ export const Route = createFileRoute("/afiliados")({
   component: AfiliadosPage,
 });
 
-function buildRefCode(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 28);
-}
-
 function AfiliadosPage() {
+  const registerFn = useServerFn(registerAfiliado);
+  const lookupFn = useServerFn(lookupAfiliado);
+
+  const [tab, setTab] = useState<"novo" | "existente">("novo");
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [localidade, setLocalidade] = useState("");
+  const [lookupQuery, setLookupQuery] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [unlockedCode, setUnlockedCode] = useState<string | null>(null);
   const [unlockedName, setUnlockedName] = useState("");
+  const [emailSentBanner, setEmailSentBanner] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const [simComercio, setSimComercio] = useState(4);
   const [simOperadores, setSimOperadores] = useState(2);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw) as { code?: string; name?: string; local?: string };
+        if (data.code) {
+          setUnlockedCode(data.code);
+          setUnlockedName(data.name || data.code);
+          if (data.local) setLocalidade(data.local);
+        }
+      }
+    } catch {
+      // Ignora erros de localStorage
+    }
+  }, []);
+  const saveToBrowser = (code: string, name: string, local: string) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ code, name, local }));
+    } catch {
+      // Ignora erro de storage
+    }
+  };
+
   const handleJoin = async (e: FormEvent) => {
     e.preventDefault();
     const cleanName = nome.trim();
@@ -63,26 +89,60 @@ function AfiliadosPage() {
     const cleanLocal = localidade.trim();
     if (!cleanName || !cleanEmail) return;
 
+    setErrorMsg(null);
     setSubmitting(true);
-    const code = buildRefCode(cleanName) || "parceiro-pt365";
-
     try {
-      if (supabase) {
-        await supabase.from("comercio_local_sugestoes").insert({
-          nome: cleanName,
-          concelho: cleanLocal || "Portugal",
-          tipo: "afiliado_parceiro",
-          email_contacto: cleanEmail,
-          descricao_pt: `Adesão Afiliado (ref: ${code})`,
-          estado: "pendente",
-        });
+      const res = await registerFn({
+        data: { nome: cleanName, email: cleanEmail, localidade: cleanLocal },
+      });
+      if (res.ok) {
+        setUnlockedCode(res.code);
+        setUnlockedName(res.nome);
+        setEmailSentBanner(res.emailSent);
+        saveToBrowser(res.code, res.nome, res.localidade);
+      } else {
+        setErrorMsg("Não foi possível concluir o registo. Tenta novamente.");
       }
     } catch {
-      // Desbloqueia imediatamente mesmo se a gravação opcional falhar
+      setErrorMsg("Ocorreu uma falha de ligação. Tenta novamente.");
     } finally {
       setSubmitting(false);
-      setUnlockedName(cleanName);
-      setUnlockedCode(code);
+    }
+  };
+
+  const handleLookup = async (e: FormEvent) => {
+    e.preventDefault();
+    const q = lookupQuery.trim();
+    if (!q) return;
+
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const res = await lookupFn({ data: { query: q } });
+      if (res.ok) {
+        setUnlockedCode(res.code);
+        setUnlockedName(res.nome);
+        if (res.localidade) setLocalidade(res.localidade);
+        setEmailSentBanner(false);
+        saveToBrowser(res.code, res.nome, res.localidade);
+      } else {
+        setErrorMsg(res.message);
+      }
+    } catch {
+      setErrorMsg("Não foi possível consultar o registo neste momento.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLogout = () => {
+    setUnlockedCode(null);
+    setUnlockedName("");
+    setEmailSentBanner(false);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignora
     }
   };
 
@@ -155,7 +215,7 @@ function AfiliadosPage() {
                   1
                 </span>
                 <span>
-                  <strong>Ativa o teu registo abaixo:</strong> Preenche 3 dados simples e desbloqueia imediatamente o teu painel de afiliado.
+                  <strong>Ativa o teu registo abaixo:</strong> Recebes o teu código por email e desbloqueias imediatamente o teu painel de afiliado.
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -180,53 +240,101 @@ function AfiliadosPage() {
 
         {!unlockedCode ? (
           <section className="mt-8 rounded-2xl border-2 border-primary/30 bg-card p-6 shadow-xs sm:p-8">
-            <div className="max-w-2xl space-y-1.5">
-              <h2 className="font-display text-2xl font-bold">
-                Ativar registo de afiliado
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Após o registo, desbloqueias logo o teu link exclusivo, o cartaz QR e os patamares detalhados.
-              </p>
+            <div className="flex flex-wrap gap-2 border-b border-border pb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("novo");
+                  setErrorMsg(null);
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                  tab === "novo"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-foreground/80 hover:bg-muted/80"
+                }`}
+              >
+                Novo Registo de Afiliado
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("existente");
+                  setErrorMsg(null);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                  tab === "existente"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-foreground/80 hover:bg-muted/80"
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                Já sou afiliado (reabrir painel)
+              </button>
             </div>
 
-            <form onSubmit={handleJoin} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-              <div className="space-y-1.5">
-                <Label htmlFor="af-nome">Nome ou Espaço *</Label>
-                <Input
-                  id="af-nome"
-                  required
-                  placeholder="Ex: Maria Santos"
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="af-email">Email *</Label>
-                <Input
-                  id="af-email"
-                  type="email"
-                  required
-                  placeholder="Ex: maria@exemplo.pt"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="af-local">Concelho / Zona</Label>
-                <Input
-                  id="af-local"
-                  placeholder="Ex: Coimbra"
-                  value={localidade}
-                  onChange={(e) => setLocalidade(e.target.value)}
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-8 font-bold">
-                  {submitting ? "A ativar..." : "Concluir Adesão e Desbloquear"}
-                  <ArrowRight className="h-4 w-4" />
+            {errorMsg ? (
+              <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                {errorMsg}
+              </p>
+            ) : null}
+
+            {tab === "novo" ? (
+              <form onSubmit={handleJoin} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
+                <div className="space-y-1.5">
+                  <Label htmlFor="af-nome">Nome ou Espaço *</Label>
+                  <Input
+                    id="af-nome"
+                    required
+                    placeholder="Ex: Maria Santos"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="af-email">Email *</Label>
+                  <Input
+                    id="af-email"
+                    type="email"
+                    required
+                    placeholder="Ex: maria@exemplo.pt"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="af-local">Concelho / Zona</Label>
+                  <Input
+                    id="af-local"
+                    placeholder="Ex: Coimbra"
+                    value={localidade}
+                    onChange={(e) => setLocalidade(e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-8 font-bold">
+                    {submitting ? "A gerar código e enviar email..." : "Concluir Adesão e Desbloquear"}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleLookup} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex-1 space-y-1.5">
+                  <Label htmlFor="af-lookup">O teu Email ou Código de Afiliado *</Label>
+                  <Input
+                    id="af-lookup"
+                    required
+                    placeholder="Ex: maria@exemplo.pt ou maria-santos-482"
+                    value={lookupQuery}
+                    onChange={(e) => setLookupQuery(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
+                  {submitting ? "A procurar..." : "Desbloquear Painel"}
+                  <Unlock className="h-4 w-4" />
                 </Button>
-              </div>
-            </form>
+              </form>
+            )}
           </section>
         ) : (
           <section className="mt-8 space-y-6 rounded-2xl border-2 border-free/40 bg-free-soft/40 p-6 sm:p-8">
@@ -239,20 +347,31 @@ function AfiliadosPage() {
                 <h2 className="font-display text-2xl font-bold">
                   Bem-vindo, {unlockedName}! O teu código é <span className="text-primary">{unlockedCode}</span>
                 </h2>
+                {emailSentBanner ? (
+                  <p className="text-xs font-semibold text-free">
+                    ✓ Enviámos um email de confirmação com o teu código e link de acesso.
+                  </p>
+                ) : null}
               </div>
-              <Button asChild variant="outline" className="gap-2 rounded-full">
-                <Link
-                  to="/kit-qr"
-                  search={{
-                    anfitriao: unlockedName,
-                    ...(localidade ? { local: localidade } : {}),
-                    ref: unlockedCode,
-                  }}
-                >
-                  <QrCode className="h-4 w-4" />
-                  Abrir Meu Cartaz QR
-                </Link>
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" className="gap-2 rounded-full">
+                  <Link
+                    to="/kit-qr"
+                    search={{
+                      anfitriao: unlockedName,
+                      ...(localidade ? { local: localidade } : {}),
+                      ref: unlockedCode,
+                    }}
+                  >
+                    <QrCode className="h-4 w-4" />
+                    Abrir Meu Cartaz QR
+                  </Link>
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={handleLogout} className="gap-1.5 rounded-full text-muted-foreground">
+                  <LogOut className="h-4 w-4" />
+                  Sair
+                </Button>
+              </div>
             </div>
 
             <div className="space-y-2 rounded-xl border border-border bg-card p-4">
