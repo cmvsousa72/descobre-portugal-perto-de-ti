@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
+  Building2,
   CheckCircle2,
   CreditCard,
   Loader2,
@@ -12,7 +13,6 @@ import {
   Shuffle,
   Sparkles,
   Store,
-  Wrench,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
@@ -75,10 +75,14 @@ export const Route = createFileRoute("/empresas/")({
       {
         name: "description",
         content:
-          "QR Code Grátis para alojamentos e espaços locais, planos para comércio e operadores turísticos sem comissões, Outros Serviços (65€/ano) e Destaques por Zona.",
+          "QR Code Grátis para particulares e espaços locais, planos sem comissões para Comércio Local, Alojamento, Mobilidade e Operadores Turísticos, e Destaques por Zona.",
       },
       { property: "og:title", content: "Aderir & Parceiros — Portugal365" },
-      { property: "og:description", content: "Entra grátis com QR Code ou regista o teu negócio local no Portugal365 com contacto direto e 0% comissões." },
+      {
+        property: "og:description",
+        content:
+          "Entra grátis com QR Code ou regista o teu negócio local no Portugal365 com contacto direto e 0% comissões.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -89,7 +93,17 @@ export const Route = createFileRoute("/empresas/")({
 const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; en: string } }> = [
   { id: "tours", label: { pt: "Tours, barcos e experiências guiadas", en: "Tours, boats and guided experiences" } },
   { id: "gastronomy", label: { pt: "Gastronomia, vinhos e restauração", en: "Food, wine and restaurants" } },
-  { id: "markets", label: { pt: "Loja, artesanato e produtos regionais", en: "Shop, crafts and regional products" } },
+  { id: "markets", label: { pt: "Loja, alojamento, mobilidade e comércio local", en: "Shop, accommodation, mobility and local trade" } },
+];
+
+const QR_BUSINESS_TYPES = [
+  "Snack-Bar / Café",
+  "Restaurante",
+  "Alojamento Local (AL)",
+  "Hotel / Turismo Rural",
+  "Táxi / Transfer",
+  "Loja / Comércio Local",
+  "Partilha Pessoal (Amigos & Família)",
 ];
 
 interface Saved {
@@ -116,8 +130,8 @@ export function ForBusinessesPage() {
   const paid = search.pagamento === "sucesso";
   const submit = useServerFn(submitEmpresaRegistration);
 
-  // Estado rápido do Plano Grátis QR Code
   const [freeHostName, setFreeHostName] = useState(search.negocio ?? "");
+  const [freeBusinessType, setFreeBusinessType] = useState("");
   const [freeMunicipality, setFreeMunicipality] = useState(search.concelho ?? "");
   const [freeContact, setFreeContact] = useState("");
   const [freeSubmitting, setFreeSubmitting] = useState(false);
@@ -158,20 +172,23 @@ export function ForBusinessesPage() {
   const handleFreeQrOnboarding = async (e: FormEvent) => {
     e.preventDefault();
     const cleanHost = freeHostName.trim();
+    const cleanType = freeBusinessType.trim();
     const cleanLocal = freeMunicipality.trim();
     if (!cleanHost) return;
 
     setFreeSubmitting(true);
-    const refCode = buildRefCode(cleanHost);
+    const isPersonal = cleanType.toLowerCase().includes("pessoal");
+    const refCode = isPersonal ? "" : buildRefCode(cleanHost);
+
     try {
       if (supabase && freeContact.trim()) {
         await supabase.from("comercio_local_sugestoes").insert({
           nome: cleanHost,
           concelho: cleanLocal || "Portugal",
-          tipo: "parceiro_qr_gratis",
+          tipo: isPersonal ? "partilha_qr_pessoal" : "parceiro_qr_gratis",
           email_contacto: freeContact.includes("@") ? freeContact.trim() : null,
           telefone: !freeContact.includes("@") ? freeContact.trim() : null,
-          descricao_pt: `Parceiro QR Code Grátis (ref: ${refCode})`,
+          descricao_pt: `Kit QR Grátis (${cleanType || "Geral"})${refCode ? ` — ref: ${refCode}` : ""}`,
           estado: "pendente",
         });
       }
@@ -183,6 +200,7 @@ export function ForBusinessesPage() {
         to: "/kit-qr",
         search: {
           anfitriao: cleanHost,
+          ...(cleanType ? { negocio: cleanType } : {}),
           ...(cleanLocal ? { local: cleanLocal } : {}),
           ...(refCode ? { ref: refCode } : {}),
         },
@@ -264,41 +282,59 @@ export function ForBusinessesPage() {
             <div className="max-w-3xl space-y-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
                 <QrCode className="h-3.5 w-3.5" />
-                {pt ? "Plano Grátis • Parceiro QR Code (0 €)" : "Free Plan • QR Code Partner (€0)"}
+                {pt ? "Plano GRÁTIS • Kit QR Personalizado (0 €)" : "FREE Plan • Custom QR Kit (€0)"}
               </div>
               <h2 className="font-display text-2xl font-bold text-foreground">
                 {pt
-                  ? "Gera já o teu QR Code personalizado e ganha comissões de afiliado"
-                  : "Generate your custom QR Code now and earn affiliate commissions"}
+                  ? "Gera já o teu Cartaz QR GRÁTIS para o teu espaço ou para partilhar com amigos"
+                  : "Generate your FREE QR Poster now for your venue or to share with friends"}
               </h2>
               <p className="text-sm text-foreground/85">
                 {pt
-                  ? "Ideal para Alojamentos Locais, Hotéis, Cafés, Restaurantes e Táxis. Preenche 3 campos abaixo para abrir imediatamente o teu Kit QR pronto a imprimir (A5, A6 ou A7) com o nome do teu espaço e código de referência."
-                  : "Ideal for Local Accommodations, Hotels, Cafés, Restaurants and Taxis. Fill in 3 fields below to open your ready-to-print QR Kit (A5, A6 or A7) with your venue name and referral code."}
+                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o teu cartaz pronto a imprimir (A5, A6 ou A7)."
+                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster (A5, A6 or A7) immediately."}
               </p>
             </div>
 
-            <form onSubmit={handleFreeQrOnboarding} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
+            <form onSubmit={handleFreeQrOnboarding} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               <div className="space-y-1">
                 <Label htmlFor="free-host" className="text-xs font-semibold">
-                  {pt ? "Nome do Espaço / Alojamento *" : "Venue / Accommodation Name *"}
+                  {pt ? "Nome do Espaço / Serviço *" : "Venue / Service Name *"}
                 </Label>
                 <Input
                   id="free-host"
                   required
-                  placeholder="Ex: Casa Azul Porches"
+                  placeholder="Ex: Cantinho da Dora"
                   value={freeHostName}
                   onChange={(e) => setFreeHostName(e.target.value)}
                   className="bg-background"
                 />
               </div>
               <div className="space-y-1">
+                <Label htmlFor="free-type" className="text-xs font-semibold">
+                  {pt ? "Tipo de Negócio (opcional)" : "Business Type (optional)"}
+                </Label>
+                <Input
+                  id="free-type"
+                  list="qr-business-types"
+                  placeholder="Ex: Snack-Bar"
+                  value={freeBusinessType}
+                  onChange={(e) => setFreeBusinessType(e.target.value)}
+                  className="bg-background"
+                />
+                <datalist id="qr-business-types">
+                  {QR_BUSINESS_TYPES.map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="space-y-1">
                 <Label htmlFor="free-local" className="text-xs font-semibold">
-                  {pt ? "Concelho / Localidade" : "Municipality / Town"}
+                  {pt ? "Localidade no Cartaz" : "Town on Poster"}
                 </Label>
                 <Input
                   id="free-local"
-                  placeholder="Ex: Lagoa / Porches"
+                  placeholder="Ex: Armação de Pêra"
                   value={freeMunicipality}
                   onChange={(e) => setFreeMunicipality(e.target.value)}
                   className="bg-background"
@@ -306,11 +342,11 @@ export function ForBusinessesPage() {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="free-contact" className="text-xs font-semibold">
-                  {pt ? "Email ou WhatsApp (para leads/comissões)" : "Email or WhatsApp (for leads)"}
+                  {pt ? "Email ou WhatsApp (opcional)" : "Email or WhatsApp (optional)"}
                 </Label>
                 <Input
                   id="free-contact"
-                  placeholder="Ex: geral@casaazul.pt"
+                  placeholder="Ex: geral@espaco.pt"
                   value={freeContact}
                   onChange={(e) => setFreeContact(e.target.value)}
                   className="bg-background"
@@ -318,7 +354,7 @@ export function ForBusinessesPage() {
               </div>
               <Button type="submit" size="lg" variant="free" disabled={freeSubmitting} className="gap-2 rounded-full font-bold shadow-sm">
                 {freeSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-                {pt ? "Gerar Kit QR Grátis" : "Generate Free QR"}
+                {pt ? "Gerar Kit QR" : "Generate QR"}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
@@ -378,35 +414,35 @@ export function ForBusinessesPage() {
               onSelectPlan={selectPlan}
               onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
             />
-
             <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase">
-                    <Wrench className="h-3.5 w-3.5" />
-                    Outros Parceiros & Serviços
+                    <Building2 className="h-3.5 w-3.5" />
+                    Abrangência Comércio Local (36 €/ano)
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="font-display text-3xl font-bold text-foreground">65 €</span>
-                    <span className="text-sm text-muted-foreground">/ ano</span>
+                    <span className="font-display text-3xl font-bold text-foreground">36 €</span>
+                    <span className="text-sm text-muted-foreground">/ ano • 0% comissões</span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Pasta dedicada sem colidir com o guia turístico. Ideal para quem apoia residentes, proprietários de férias e visitantes:
+                    Uma única anuidade acessível que integra todos os setores de apoio ao visitante com contacto direto:
                   </p>
                   <ul className="space-y-1.5 text-xs text-foreground/90 sm:text-sm">
-                    <li>• <strong>Mobilidade:</strong> Táxis, TVDE, transfers, rent-a-car</li>
-                    <li>• <strong>Estadia & Imobiliário:</strong> Alojamentos locais e imobiliárias</li>
-                    <li>• <strong>Serviços Locais:</strong> Piscinas, jardinagem, limpezas, ar condicionado, obras</li>
+                    <li>• <strong>Gastronomia & Comércio:</strong> Restaurantes, snack-bars, cafés e lojas</li>
+                    <li>• <strong>Alojamento:</strong> Hotéis, pensões, Alojamento Local e turismo rural</li>
+                    <li>• <strong>Mobilidade:</strong> Táxis, transfers, TVDE e rent-a-car</li>
                   </ul>
                 </div>
                 <div className="mt-6">
-                  <Button asChild variant="outline" className="w-full gap-2 rounded-full">
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Adesão Outros Parceiros & Serviços (65€/ano) — Portugal365")}`}
-                    >
-                      <Mail className="h-4 w-4" />
-                      Pedir Adesão (65 €/ano)
-                    </a>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full gap-2 rounded-full"
+                    onClick={() => selectPlan("comercio_local")}
+                  >
+                    <Store className="h-4 w-4" />
+                    Selecionar Comércio Local (36 €/ano)
                   </Button>
                 </div>
               </div>
@@ -415,13 +451,13 @@ export function ForBusinessesPage() {
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-paid px-3 py-1 text-xs font-bold text-paid-foreground uppercase">
                     <Sparkles className="h-3.5 w-3.5" />
-                    Destaques por Zona (Máx. 4 por Setor)
+                    16 Destaques Exclusivos por Zona
                   </div>
                   <h3 className="font-display text-xl font-bold text-foreground">
-                    Visibilidade de topo exclusiva na tua área
+                    Máx. 4 vagas por categoria em cada nível
                   </h3>
                   <p className="text-xs text-muted-foreground sm:text-sm">
-                    Disponível para Parceiros Aderentes. Limitado a apenas <strong>4 vagas por setor</strong> para garantir destaque real:
+                    4 vagas em <strong>Operadores</strong>, 4 em <strong>Alojamento</strong>, 4 em <strong>Mobilidade</strong> e 4 em <strong>Gastronomia/Comércio</strong> (independentes por patamar):
                   </p>
                   <div className="grid grid-cols-3 gap-2 pt-1 text-center">
                     <div className="rounded-xl border border-border bg-card p-2.5">
