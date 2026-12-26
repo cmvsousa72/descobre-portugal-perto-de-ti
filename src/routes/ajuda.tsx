@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  BookOpen,
   ChevronDown,
   Compass,
   HelpCircle,
-  Mail,
   QrCode,
   Search,
   ShieldCheck,
@@ -16,7 +16,6 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CONTACT_EMAIL } from "@/lib/contact";
 
 export interface AjudaSearch {
   tema?: string;
@@ -28,11 +27,11 @@ export const Route = createFileRoute("/ajuda")({
   }),
   head: () => ({
     meta: [
-      { title: "Ajuda & Perguntas Frequentes — Portugal365 (PT365)" },
+      { title: "Ajuda, Glossário & Perguntas Frequentes — Portugal365 (PT365)" },
       {
         name: "description",
         content:
-          "Tudo sobre o projeto Portugal365, a nossa cultura, QR Code Grátis para particulares e espaços locais, adesões, destaques por zona e programa de afiliados.",
+          "Tudo sobre o projeto Portugal365, a nossa cultura, QR Code GRÁTIS, adesões comerciais, destaques por zona, afiliados e glossário de funcionalidades para visitantes.",
       },
     ],
   }),
@@ -53,6 +52,49 @@ const TEMAS = [
   { id: "afiliados", label: "Afiliados", icon: TrendingUp },
   { id: "visitantes", label: "Visitantes", icon: Sparkles },
   { id: "privacidade", label: "Curadoria & Privacidade", icon: ShieldCheck },
+] as const;
+
+const GLOSSARIO_VISITANTE = [
+  {
+    termo: "1.ª Página 100% GRÁTIS",
+    descricao:
+      "Mais de 2.090 tesouros públicos de acesso livre (praias, miradouros, trilhos, aldeias históricas, monumentos e feiras) sem anúncios misturados.",
+  },
+  {
+    termo: "Perto de Mim (GPS)",
+    descricao:
+      "Ordena automaticamente os locais gratuitos e pontos de interesse à tua volta pela distância exata em tempo real.",
+  },
+  {
+    termo: "Estive Aqui & Nível de Explorador",
+    descricao:
+      "Regista os sítios que já visitaste diretamente no teu navegador, sem precisares de criar conta ou dar dados pessoais.",
+  },
+  {
+    termo: "Criar Plano do Dia / Meu Roteiro",
+    descricao:
+      "Guarda os teus locais favoritos numa lista pessoal para organizares o teu passeio e abrires as direções GPS ponto a ponto.",
+  },
+  {
+    termo: "Mapa Interativo (Continente & Ilhas)",
+    descricao:
+      "Explora Portugal de norte a sul, incluindo botões de enquadramento rápido para a Madeira e os Açores.",
+  },
+  {
+    termo: "Rotação Justa & 0% Comissões",
+    descricao:
+      "Os negócios locais e operadores turísticos surgem de forma equilibrada e falam diretamente contigo por telefone, WhatsApp ou site, sem intermediários.",
+  },
+  {
+    termo: "Sugerir um Local",
+    descricao:
+      "Permite a qualquer visitante ou morador recomendar um tesouro gratuito ou evento tradicional da sua terra para validação pela nossa curadoria.",
+  },
+  {
+    termo: "Saudação do Anfitrião (QR Code)",
+    descricao:
+      "Quando lês o cartaz QR num alojamento local, café ou táxi, o guia abre com uma mensagem personalizada desse espaço e os pontos perto de ti.",
+  },
 ] as const;
 const FAQ_ITEMS: FaqItem[] = [
   {
@@ -77,13 +119,13 @@ const FAQ_ITEMS: FaqItem[] = [
     tema: "qr",
     pergunta: "Como funciona o Kit QR GRÁTIS para estabelecimentos?",
     resposta:
-      "Alojamentos Locais, hotéis, snack-bars, cafés, restaurantes e táxis podem gerar gratuitamente (0 €) um cartaz pronto a imprimir (A5, A6 ou A7) com o nome do espaço e o tipo de negócio. Quando o visitante aponta a câmara do telemóvel, abre logo o guia dos tesouros GRÁTIS à volta sem precisar de instalar nenhuma aplicação.",
+      "Alojamentos Locais, hotéis, snack-bars, cafés, restaurantes e táxis podem gerar gratuitamente um cartaz pronto a imprimir (A5, A6 ou A7) com o nome do espaço e o tipo de negócio. Quando o visitante aponta a câmara do telemóvel, abre logo o guia dos tesouros GRÁTIS à volta sem precisar de instalar nenhuma aplicação.",
   },
   {
     tema: "adesoes",
     pergunta: "Quais são os planos de adesão para empresas e serviços locais?",
     resposta:
-      "Comércio Local (36 €/ano): inclui comércio tradicional, gastronomia/restauração, alojamento (hotéis, pensões, AL, turismo rural) e mobilidade (táxis, transfers, TVDE e rent-a-car) com contacto direto e 0% comissões. Temos também o plano Operador Turístico (120 €/ano) e o Plano Destaque Anual (240 €/ano).",
+      "Comércio Local (99 €/ano — condição de Fundador com 18 meses pelo preço de 12): inclui comércio tradicional, gastronomia/restauração, alojamento (hotéis, pensões, AL, turismo rural) e mobilidade (táxis, transfers, TVDE e rent-a-car) com contacto direto e 0% comissões. Temos também o plano Operador Turístico (199 €/ano) e o plano Multi-Experiência (349 €/ano, até 4 fichas).",
   },
   {
     tema: "adesoes",
@@ -93,15 +135,9 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     tema: "afiliados",
-    pergunta: "Como posso gerar um rendimento extra com o Portugal365?",
+    pergunta: "Porquê ser nosso afiliado e como funciona?",
     resposta:
-      "Podes tornar-te parceiro de divulgação de forma simples e flexível. Ao partilhares o teu link ou cartaz QR junto de comerciantes, alojamentos e operadores turísticos da tua zona, ganhas comissões desde 10% por cada negócio que adira através da tua recomendação.",
-  },
-  {
-    tema: "afiliados",
-    pergunta: "Como tenho acesso ao meu link, controlo e condições detalhadas?",
-    resposta:
-      "Acede à página de Parcerias (/afiliados) e ativa o teu registo. Assim que concluis a adesão, desbloqueias imediatamente a tua Área de Parceiro exclusiva com o teu código de referência, Kit QR personalizado, simulador e todas as regras detalhadas.",
+      "Ao tornares-te afiliado, ajudas a divulgar a cultura local e os tesouros GRÁTIS da tua região junto de negócios locais que beneficiam de 0% comissões, enquanto geras um rendimento extra com comissões desde 10%. Basta ativares o teu registo na página de Afiliados (/afiliados) para desbloqueares imediatamente o teu link de recomendação, o cartaz QR e todas as condições.",
   },
   {
     tema: "visitantes",
@@ -139,13 +175,13 @@ function AjudaPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <div className="space-y-3">
           <p className="text-xs font-bold tracking-[0.18em] text-primary uppercase">
-            Centro de Ajuda & Temas
+            Centro de Ajuda, Temas & Glossário
           </p>
           <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">
             Perguntas Frequentes
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Conhece o projeto Portugal365, a nossa cultura, como gerar o teu QR Code GRÁTIS, planos locais e parcerias.
+            Conhece o projeto Portugal365, a nossa cultura, como gerar o teu QR Code GRÁTIS, planos locais, afiliados e todas as funcionalidades para visitantes.
           </p>
         </div>
 
@@ -217,12 +253,32 @@ function AjudaPage() {
           )}
         </div>
 
-        <section className="mt-12 rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8">
+        <section className="mt-12 space-y-4 rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
+            <BookOpen className="h-4 w-4" />
+            Glossário • O que encontras no Portugal365
+          </div>
+          <h2 className="font-display text-2xl font-bold text-foreground">
+            Funcionalidades disponíveis para o visitante
+          </h2>
+          <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+            {GLOSSARIO_VISITANTE.map((item) => (
+              <div key={item.termo} className="rounded-xl border border-border/70 bg-background/60 p-4">
+                <h3 className="font-display text-sm font-bold text-primary sm:text-base">{item.termo}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  {item.descricao}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-8 rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8">
           <h2 className="font-display text-xl font-bold text-foreground">
-            Ainda tens dúvidas ou queres ativar o teu espaço?
+            Pronto para começar?
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Escolhe um atalho rápido abaixo ou envia-nos mensagem direta.
+            Gera gratuitamente o teu cartaz QR ou ativa o teu perfil de afiliado.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button asChild variant="free" className="gap-2 rounded-full font-bold">
@@ -234,14 +290,8 @@ function AjudaPage() {
             <Button asChild variant="outline" className="gap-2 rounded-full">
               <Link to="/afiliados">
                 <TrendingUp className="h-4 w-4" />
-                Parcerias & Rendimento Extra
+                Programa de Afiliados
               </Link>
-            </Button>
-            <Button asChild variant="outline" className="gap-2 rounded-full">
-              <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Dúvida — Portugal365")}`}>
-                <Mail className="h-4 w-4" />
-                {CONTACT_EMAIL}
-              </a>
             </Button>
           </div>
         </section>
@@ -251,4 +301,3 @@ function AjudaPage() {
     </div>
   );
 }
-
