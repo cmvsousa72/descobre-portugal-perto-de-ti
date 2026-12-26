@@ -386,3 +386,142 @@ export function ForBusinessesPage() {
               onSelectPlan={selectPlan}
               onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
             />
+        {saved ? (
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" aria-hidden="true" />
+              <div className="space-y-4">
+                <h2 className="font-display text-2xl font-bold">
+                  {pt ? "Ficha recebida — Pendente de Aprovação" : "Listing received — Pending Approval"}
+                </h2>
+                <p className="text-sm text-foreground/85">
+                  {pt ? (
+                    <>
+                      A ficha de <strong>{saved.nome}</strong> ({saved.concelho}) fica invisível no site até a equipa a aprovar.
+                    </>
+                  ) : (
+                    <>
+                      The listing for <strong>{saved.nome}</strong> ({saved.concelho}) stays hidden until our team approves it.
+                    </>
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button asChild variant="outline" className="gap-2 rounded-full">
+                    <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(summaryText)}`}>
+                      <Mail className="h-4 w-4" />
+                      {CONTACT_EMAIL}
+                    </a>
+                  </Button>
+                </div>
+                <Button asChild variant="link" className="px-0 text-primary">
+                  <Link to="/">{pt ? "Voltar à página inicial" : "Back to the home page"}</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-10 space-y-10">
+            {paid ? (
+              <div className="rounded-2xl border border-free/40 bg-free-soft p-5">
+                <h2 className="font-display text-xl font-bold">
+                  {pt ? "Pagamento recebido. Preenche agora a tua ficha." : "Payment received. Now fill in your listing."}
+                </h2>
+                <p className="mt-1 text-sm text-foreground/80">
+                  {pt
+                    ? "Confirma abaixo o plano que subscreveste. A ficha fica pendente até validarmos o pagamento."
+                    : "Confirm the plan you subscribed to below. The listing stays pending until we validate the payment."}
+                </p>
+              </div>
+            ) : null}
+
+            <BusinessPlanSelector
+              selectedPlan={form.plan}
+              period={form.period}
+              onSelectPlan={selectPlan}
+              onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
+            />
+            {paid ? (
+              <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
+                <h2 className="font-display text-2xl font-bold">
+                  {pt ? "A tua ficha" : "Your listing"} — {t(selectedPlan.name)}{" "}
+                  <span className="text-base font-normal text-muted-foreground">
+                    ({formatEuro(selectedPlan.prices[form.period].total, lang)} / {form.period === "anual" ? (pt ? "ano" : "year") : pt ? "semestre" : "6 months"})
+                  </span>
+                </h2>
+                {error ? (
+                  <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive">{error}</p>
+                ) : null}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <p className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="biz-name">{pt ? "Nome do negócio *" : "Business name *"}</Label>
+                    <Input id="biz-name" required value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Distrito ou região *" : "District or region *"}</Label>
+                    <Select
+                      value={form.district}
+                      onValueChange={(v) => {
+                        const district = v as NationalDistrictId;
+                        setForm((p) => ({ ...p, district, municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
+                      }}
+                    >
+                      <SelectTrigger aria-label={pt ? "Distrito" : "District"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {NATIONAL_DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Concelho *" : "Municipality *"}</Label>
+                    <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v }))}>
+                      <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {municipalities.map((m) => (<SelectItem key={m} value={m}>{m}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Tipo de negócio *" : "Business type *"}</Label>
+                    <Select value={form.category} onValueChange={(v) => setForm((p) => ({ ...p, category: v as CategoryId }))}>
+                      <SelectTrigger aria-label={pt ? "Tipo de negócio" : "Business type"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {BUSINESS_CATEGORIES.map((c) => (<SelectItem key={c.id} value={c.id}>{t(c.label)}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-whatsapp">WhatsApp / {pt ? "Telefone" : "Phone"} *</Label>
+                    <Input id="biz-whatsapp" required value={form.whatsapp} onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-email">Email *</Label>
+                    <Input id="biz-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-website">Website ({pt ? "opcional" : "optional"} — https://...)</Label>
+                    <Input id="biz-website" value={form.website} onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="biz-desc">{pt ? "Descrição, morada e horários *" : "Description, address and opening hours *"}</Label>
+                    <Textarea id="biz-desc" rows={4} required value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+                  </p>
+                </div>
+                <Button type="submit" size="lg" disabled={submitting} className="rounded-full px-8">
+                  {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  {pt ? "Submeter ficha para aprovação" : "Submit listing for approval"}
+                </Button>
+              </form>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border bg-sand/50 p-5 text-sm text-muted-foreground">
+                {pt
+                  ? "O formulário da ficha abre depois de subscreveres um plano através do pagamento Stripe."
+                  : "The listing form opens after you subscribe to a plan through Stripe payment."}
+              </p>
+            )}
+          </div>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
