@@ -53,30 +53,6 @@ const HERO_SLIDES = [
     captionPt: "Costa Atlântica & Falésias • Portugal",
     captionEn: "Atlantic Coast & Cliffs • Portugal",
   },
-  {
-    src: "https://supabase.co",
-    alt: "Serra da Estrela e Penhas da Saúde",
-    captionPt: "Serra da Estrela • Covilhã",
-    captionEn: "Serra da Estrela • Covilhã",
-  },
-  {
-    src: "https://supabase.co",
-    alt: "Aldeia do Xisto do Talasnal na Serra da Lousã",
-    captionPt: "Aldeia do Xisto do Talasnal • Lousã",
-    captionEn: "Talasnal Schist Village • Lousã",
-  },
-  {
-    src: "https://supabase.co",
-    alt: "Aldeia Histórica de Belmonte",
-    captionPt: "Aldeia Histórica de Belmonte • Rota GR22",
-    captionEn: "Historic Village of Belmonte • GR22 Route",
-  },
-  {
-    src: "https://supabase.co",
-    alt: "Idanha-a-Velha e Muralhas Romanas",
-    captionPt: "Idanha-a-Velha • Património Histórico",
-    captionEn: "Idanha-a-Velha • Historic Heritage",
-  },
 ] as const;
 
 export const Route = createFileRoute("/")({
@@ -101,7 +77,6 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
-
 const INTENTS: ReadonlyArray<{
   id: IntentFilter;
   title: { pt: string; en: string };
@@ -119,18 +94,34 @@ const INTENTS: ReadonlyArray<{
   {
     id: "free",
     title: { pt: "Grátis", en: "Free" },
-    subtitle: { pt: "Acesso livre e tesouros públicos", en: "Free access and public treasures" },
-    active: "border-free bg-free text-free-foreground",
-    idle: "border-free/40 bg-free-soft text-free hover:bg-free/15",
+    subtitle: {
+      pt: "Acesso livre e tesouros públicos: Cultura, Natureza, Praias, Trilhos, Miradouros e Feiras & Mercados.",
+      en: "Free access & public treasures: Culture, Nature, Beaches, Trails, Viewpoints and Fairs & Markets.",
+    },
+    active: "border-free bg-free text-free-foreground shadow-sm",
+    idle: "border-free/50 bg-free-soft text-free hover:bg-free/15",
   },
   {
     id: "partners",
     title: { pt: "Operadores & Parceiros", en: "Operators & Partners" },
-    subtitle: { pt: "Tours e experiências", en: "Tours and experiences" },
+    subtitle: { pt: "Tours e experiências sem comissões", en: "Tours and experiences with 0% commission" },
     active: "border-primary bg-primary text-primary-foreground",
     idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
   },
 ];
+
+// Temas gratuitos ocultos da barra visual (mantidos ativos na lógica e URL)
+const HIDDEN_HOME_THEMES = new Set<string>(["cultura", "natureza", "mercados"]);
+
+// Separadores de serviços em destaque na barra da página inicial
+const SERVICE_PILLS = [
+  { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, themeId: "atividades" as ThemeId },
+  { id: "comercio", label: { pt: "Gastronomia & Comércio Local", en: "Gastronomy & Local Trade" }, themeId: "comercio" as ThemeId },
+  { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Alojamento" },
+  { id: "mobilidade", label: { pt: "Táxis e Transfers", en: "Taxis & Transfers" }, query: "Táxi" },
+  { id: "outros", label: { pt: "Outros Serviços", en: "Other Services" }, href: "/empresas" as const },
+] as const;
+
 function HomePage() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
@@ -149,7 +140,6 @@ function HomePage() {
   const initial = rawInitial ?? EMPTY_HOME_START;
   const [seed, setSeed] = useState(initial.seed ?? 0);
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
-
   const hidePhotoless = useCallback((id: string) => {
     setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
   }, []);
@@ -224,7 +214,6 @@ function HomePage() {
   const { sparse } = feed;
   const nearby = feed.nearby.filter((item) => hasValidPhoto(item.place));
   const mapPlaces = [...feed.mapPlaces, ...nearby.map((item) => item.place)];
-
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   const mapFrame = getMapFrameForDistrict(filters.district);
   const hasActiveFilters =
@@ -323,7 +312,6 @@ function HomePage() {
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
   };
 
-
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
   return (
@@ -405,7 +393,6 @@ function HomePage() {
             </div>
           </div>
         </div>
-
         <div className="relative z-20 mx-auto -mt-12 w-full max-w-6xl px-4 pb-6 sm:-mt-14 sm:px-6">
           <form
             role="search"
@@ -517,7 +504,7 @@ function HomePage() {
           </form>
         </div>
       </section>
-      <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-[#EFE9DD] py-5">
+<section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-[#EFE9DD] py-5">
         <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {INTENTS.map((intent) => {
@@ -528,42 +515,67 @@ function HomePage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilters((prev) => ({ ...prev, intent: intent.id }))}
-                  className={`cursor-pointer rounded-2xl border-2 px-4 py-3 text-left transition-colors ${active ? intent.active : intent.idle}`}
+                  className={`cursor-pointer rounded-2xl border-2 px-4 py-3.5 text-left transition-colors ${active ? intent.active : intent.idle}`}
                 >
                   <span className="block font-display text-lg leading-tight font-bold">{t(intent.title)}</span>
-                  <span className="block text-xs opacity-85">{t(intent.subtitle)}</span>
+                  <span className="mt-1 block text-xs leading-snug opacity-90">{t(intent.subtitle)}</span>
                 </button>
               );
             })}
           </div>
 
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
-            {THEMES.map((theme) => {
-              const active = filters.theme === theme.id;
-              const terracotta = theme.id === "comercio";
+            {SERVICE_PILLS.map((pill) => {
+              const isTheme = "themeId" in pill;
+              const isQuery = "query" in pill;
+              const active = isTheme
+                ? filters.theme === pill.themeId
+                : isQuery
+                  ? filters.query.toLowerCase() === pill.query.toLowerCase()
+                  : false;
+
+              if ("href" in pill) {
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => void navigate({ to: pill.href })}
+                    className="min-h-11 shrink-0 cursor-pointer rounded-xl border border-paid/50 bg-paid-soft px-3.5 py-2 text-sm font-semibold text-paid-ink transition-colors hover:bg-paid/15"
+                  >
+                    {t(pill.label)}
+                  </button>
+                );
+              }
+
               return (
                 <button
-                  key={theme.id}
+                  key={pill.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => toggleTheme(theme.id)}
+                  onClick={() => {
+                    if (isTheme) {
+                      toggleTheme(pill.themeId);
+                    } else if (isQuery) {
+                      setFilters((prev) => ({
+                        ...prev,
+                        intent: prev.query.toLowerCase() === pill.query.toLowerCase() ? "all" : "partners",
+                        query: prev.query.toLowerCase() === pill.query.toLowerCase() ? "" : pill.query,
+                      }));
+                    }
+                  }}
                   className={`min-h-11 shrink-0 cursor-pointer rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
                     active
-                      ? terracotta
-                        ? "border-paid bg-paid text-paid-foreground"
-                        : "border-primary bg-primary text-primary-foreground"
-                      : terracotta
-                        ? "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
-                        : "border-border bg-white text-foreground hover:border-primary/50"
+                      ? "border-paid bg-paid text-paid-foreground"
+                      : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
                   }`}
                 >
-                  {t(theme.label)}
+                  {t(pill.label)}
                 </button>
               );
             })}
           </div>
 
-          {filters.theme === "cultura" ? (
+          {filters.theme === "cultura" && !HIDDEN_HOME_THEMES.has("none") ? (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs font-medium text-muted-foreground">
                 {pt ? "Coleções:" : "Collections:"}
@@ -660,146 +672,3 @@ function HomePage() {
             ))}
           </div>
         </div>
-        {feed.failed && visiblePlaces.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
-            <h3 className="font-display text-xl font-semibold text-foreground">
-              {pt ? "Não foi possível carregar a lista" : "The list could not be loaded"}
-            </h3>
-            <Button type="button" onClick={feed.retry} className="mt-5 h-10 rounded-full px-6">
-              {pt ? "Tentar novamente" : "Try again"}
-            </Button>
-          </div>
-        ) : feed.pending ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-white/60" />
-            ))}
-          </div>
-        ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
-            <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
-            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              {pt
-                ? "Experimenta outra palavra, outro concelho ou outra categoria."
-                : "Try another word, municipality or category."}
-            </p>
-            <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
-              {t(UI_COPY.clearFilters)}
-            </Button>
-            {sparse || filters.context === "kids" ? (
-              <div className="mt-5">
-                <SuggestPlaceDialog municipality={filters.municipality === "all" ? "" : filters.municipality} />
-              </div>
-            ) : null}
-          </div>
-        ) : viewMode === "list" ? (
-          <div className="space-y-8">
-            {visiblePlaces.length > 0 ? (
-              <div
-                aria-busy={feed.updating}
-                className={`grid auto-rows-fr grid-cols-1 gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${feed.updating ? "opacity-60" : ""}`}
-              >
-                {visiblePlaces.map((place) => (
-                  <PlaceCard
-                    key={place.id}
-                    place={place}
-                    now={now}
-                    distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null}
-                    count={initial.recommendations[place.id]}
-                    onPhotoUnavailable={hidePhotoless}
-                  />
-                ))}
-              </div>
-            ) : null}
-            {visiblePlaces.length > 0 ? (
-              <div className="flex flex-col items-center gap-3">
-                <p role="status" className="text-sm text-muted-foreground tabular-nums">
-                  {pt
-                    ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
-                    : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
-                </p>
-                {feed.hasMore ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={feed.loadMore}
-                    disabled={feed.loadingMore}
-                    className="h-11 rounded-full bg-white px-7 text-sm font-semibold"
-                  >
-                    {feed.loadingMore ? (pt ? "A carregar…" : "Loading…") : pt ? "Carregar mais" : "Load more"}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {sparse && filters.municipality !== "all" ? (
-              <section aria-label={pt ? "Sugerir" : "Suggest"} className="space-y-5 border-t border-border pt-7">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-display text-lg font-bold text-foreground">
-                      {pt
-                        ? `Ainda há poucas fichas registadas em ${filters.municipality}`
-                        : `Only a few listings in ${filters.municipality} yet`}
-                    </h3>
-                    {nearby.length > 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {pt
-                          ? `Locais mais próximos num raio de ${NEARBY_RADIUS_KM} km:`
-                          : `Closest places within ${NEARBY_RADIUS_KM} km:`}
-                      </p>
-                    ) : null}
-                  </div>
-                  <SuggestPlaceDialog municipality={filters.municipality} />
-                </div>
-                {nearby.length > 0 ? (
-                  <div className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-                    {nearby.map(({ place, km }) => (
-                      <PlaceCard
-                        key={place.id}
-                        place={place}
-                        now={now}
-                        distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
-                        count={initial.recommendations[place.id]}
-                        onPhotoUnavailable={hidePhotoless}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {mapPlaces.length === 0 && !feed.mapPending ? (
-              <p className="rounded-xl border border-dashed border-border bg-white/70 px-4 py-3 text-sm text-muted-foreground">
-                {pt
-                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
-                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
-              </p>
-            ) : null}
-            {feed.mapPending ? (
-              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
-            ) : (
-              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
-                </Suspense>
-              </ClientOnly>
-            )}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
-}
-
-function MapPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-white/70 text-sm text-muted-foreground">
-      {label}
-    </div>
-  );
-}
