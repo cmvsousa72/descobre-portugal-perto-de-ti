@@ -16,9 +16,9 @@ export const Route = createFileRoute("/aderir")({
       {
         name: "description",
         content:
-          "Regista-te grátis como Parceiro QR Code ou escolhe um plano sem comissões para Comércio Local e Operadores Turísticos no Portugal365.",
+          "Gera o teu Kit QR GRÁTIS ou escolhe um plano sem comissões para Comércio Local, Operadores Turísticos e Destaques por Zona no Portugal365.",
       },
     ],
   }),
-  component: ForBusinessesPage,
+  component: () => <ForBusinessesPage />,
 });
