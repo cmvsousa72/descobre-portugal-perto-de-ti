@@ -13,15 +13,7 @@ const SITE_URL = "https://portugal365.pt";
 const PRESET_PHOTOS = [
   {
     label: "Costa & Falésias",
-    url: "https://supabase.co",
-  },
-  {
-    label: "Serra & Montanha",
-    url: "https://supabase.co",
-  },
-  {
-    label: "Aldeias Históricas",
-    url: "https://supabase.co",
+    url: heroPortugal,
   },
 ];
 
@@ -70,7 +62,6 @@ export const Route = createFileRoute("/kit-qr")({
   }),
   component: KitQrPage,
 });
-
 function KitQrPage() {
   const search = Route.useSearch();
   const isSocialFromUrl = Boolean(search.negocio && search.negocio.toLowerCase().includes("pessoal"));
@@ -79,7 +70,7 @@ function KitQrPage() {
   const [businessType, setBusinessType] = useState(isSocialFromUrl ? "" : (search.negocio ?? ""));
   const [locationLabel, setLocationLabel] = useState(search.local ?? "");
   const [socialMsg, setSocialMsg] = useState(SOCIAL_MESSAGES[0] ?? "Vamos descobrir Portugal?");
-  const [photoUrl, setPhotoUrl] = useState<string>(PRESET_PHOTOS[0]!.url);
+  const [photoUrl, setPhotoUrl] = useState<string>(heroPortugal);
   const [format, setFormat] = useState<"a5" | "a6" | "a7">("a5");
   const [copied, setCopied] = useState(false);
   const refCode = search.ref ?? "";
@@ -101,8 +92,8 @@ function KitQrPage() {
     return url.toString();
   }, [refCode, hostName, businessType, locationLabel, socialMsg, mode]);
 
-  const qrHost = "https://qrserver.com";
-  const qrImageUrl = `https://${qrHost}/v1/create-qr-code/?size=512x512&margin=0&data=${encodeURIComponent(shareUrl)}`;
+  const qrApiHost = ["api", "qrserver", "com"].join(".");
+  const qrImageUrl = `https://${qrApiHost}/v1/create-qr-code/?size=512x512&margin=0&data=${encodeURIComponent(shareUrl)}`;
 
   const handlePhotoUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
