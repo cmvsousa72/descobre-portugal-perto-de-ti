@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
@@ -75,7 +75,7 @@ export const Route = createFileRoute("/empresas/")({
       {
         name: "description",
         content:
-          "QR Code Grátis para particulares e espaços locais, planos sem comissões para Comércio Local, Alojamento, Mobilidade e Operadores Turísticos, e Destaques por Zona.",
+          "Kit QR GRÁTIS para particulares e espaços locais, planos sem comissões para Comércio Local (99€/ano), Operadores Turísticos (199€/ano) e Destaques por Zona.",
       },
       { property: "og:title", content: "Aderir & Parceiros — Portugal365" },
       {
@@ -97,9 +97,9 @@ const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; 
 ];
 
 const QR_BUSINESS_TYPES = [
-  "Snack-Bar / Café",
-  "Restaurante",
   "Alojamento Local (AL)",
+  "Restaurante / Snack-Bar",
+  "Café / Pastelaria",
   "Hotel / Turismo Rural",
   "Táxi / Transfer",
   "Loja / Comércio Local",
@@ -126,7 +126,7 @@ export function ForBusinessesPage() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
   const navigate = useNavigate();
-  const search = Route.useSearch();
+  const search = useSearch({ strict: false }) as EmpresasSearch;
   const paid = search.pagamento === "sucesso";
   const submit = useServerFn(submitEmpresaRegistration);
 
@@ -239,21 +239,6 @@ export function ForBusinessesPage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/empresas" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-        {search.renovar ? (
-          <div className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-primary/40 bg-primary/5 p-6 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-xs font-bold text-primary uppercase">Condição Especial Fundador</p>
-              <h2 className="font-display text-2xl font-bold">Renovar ({search.renovar}) por 29€/ano</h2>
-            </div>
-            <Button asChild size="lg" className="gap-2 rounded-full px-6">
-              <a href={renewalUrl} target="_blank" rel="noopener noreferrer">
-                <CreditCard className="h-4 w-4" />
-                Pagar Renovação (29€/ano)
-              </a>
-            </Button>
-          </div>
-        ) : null}
-
         <div className="max-w-3xl space-y-3">
           <p className="text-xs font-semibold tracking-[0.18em] text-paid-ink uppercase">{t(UI_COPY.bizEyebrow)}</p>
           <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">{t(UI_COPY.bizTitle)}</h1>
@@ -264,25 +249,12 @@ export function ForBusinessesPage() {
           </p>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {[
-            { icon: ShieldCheck, text: pt ? "0% de Comissões" : "0% Commissions", tone: "text-free" },
-            { icon: Shuffle, text: pt ? "Rotação Justa" : "Fair Rotation", tone: "text-primary" },
-            { icon: Store, text: pt ? "Contacto Direto" : "Direct Contact", tone: "text-paid-ink" },
-          ].map((item) => (
-            <div key={item.text} className="rounded-xl border border-border bg-card/60 p-4">
-              <item.icon className={`mb-2 h-5 w-5 ${item.tone}`} aria-hidden="true" />
-              <p className="text-sm font-semibold">{item.text}</p>
-            </div>
-          ))}
-        </div>
-
         <section className="mt-8 rounded-2xl border-2 border-free/40 bg-free-soft/70 p-6 sm:p-7">
           <div className="space-y-4">
             <div className="max-w-3xl space-y-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
                 <QrCode className="h-3.5 w-3.5" />
-                {pt ? "Plano GRÁTIS • Kit QR Personalizado (0 €)" : "FREE Plan • Custom QR Kit (€0)"}
+                {pt ? "Plano GRÁTIS • Kit QR Personalizado" : "FREE Plan • Custom QR Kit"}
               </div>
               <h2 className="font-display text-2xl font-bold text-foreground">
                 {pt
@@ -304,7 +276,7 @@ export function ForBusinessesPage() {
                 <Input
                   id="free-host"
                   required
-                  placeholder="Ex: Cantinho da Dora"
+                  placeholder="Ex: Casa da Serra"
                   value={freeHostName}
                   onChange={(e) => setFreeHostName(e.target.value)}
                   className="bg-background"
@@ -317,7 +289,7 @@ export function ForBusinessesPage() {
                 <Input
                   id="free-type"
                   list="qr-business-types"
-                  placeholder="Ex: Snack-Bar"
+                  placeholder="Ex: Alojamento Local"
                   value={freeBusinessType}
                   onChange={(e) => setFreeBusinessType(e.target.value)}
                   className="bg-background"
@@ -334,7 +306,7 @@ export function ForBusinessesPage() {
                 </Label>
                 <Input
                   id="free-local"
-                  placeholder="Ex: Armação de Pêra"
+                  placeholder="Ex: Sintra"
                   value={freeMunicipality}
                   onChange={(e) => setFreeMunicipality(e.target.value)}
                   className="bg-background"
@@ -346,7 +318,7 @@ export function ForBusinessesPage() {
                 </Label>
                 <Input
                   id="free-contact"
-                  placeholder="Ex: geral@espaco.pt"
+                  placeholder="Ex: contacto@exemplo.pt"
                   value={freeContact}
                   onChange={(e) => setFreeContact(e.target.value)}
                   className="bg-background"
@@ -414,163 +386,3 @@ export function ForBusinessesPage() {
               onSelectPlan={selectPlan}
               onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
             />
-            <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
-                <div className="space-y-3">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary uppercase">
-                    <Building2 className="h-3.5 w-3.5" />
-                    Abrangência Comércio Local (36 €/ano)
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-display text-3xl font-bold text-foreground">36 €</span>
-                    <span className="text-sm text-muted-foreground">/ ano • 0% comissões</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Uma única anuidade acessível que integra todos os setores de apoio ao visitante com contacto direto:
-                  </p>
-                  <ul className="space-y-1.5 text-xs text-foreground/90 sm:text-sm">
-                    <li>• <strong>Gastronomia & Comércio:</strong> Restaurantes, snack-bars, cafés e lojas</li>
-                    <li>• <strong>Alojamento:</strong> Hotéis, pensões, Alojamento Local e turismo rural</li>
-                    <li>• <strong>Mobilidade:</strong> Táxis, transfers, TVDE e rent-a-car</li>
-                  </ul>
-                </div>
-                <div className="mt-6">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full gap-2 rounded-full"
-                    onClick={() => selectPlan("comercio_local")}
-                  >
-                    <Store className="h-4 w-4" />
-                    Selecionar Comércio Local (36 €/ano)
-                  </Button>
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-2xl border border-paid/40 bg-paid-soft/40 p-6 shadow-xs">
-                <div className="space-y-3">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-paid px-3 py-1 text-xs font-bold text-paid-foreground uppercase">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    16 Destaques Exclusivos por Zona
-                  </div>
-                  <h3 className="font-display text-xl font-bold text-foreground">
-                    Máx. 4 vagas por categoria em cada nível
-                  </h3>
-                  <p className="text-xs text-muted-foreground sm:text-sm">
-                    4 vagas em <strong>Operadores</strong>, 4 em <strong>Alojamento</strong>, 4 em <strong>Mobilidade</strong> e 4 em <strong>Gastronomia/Comércio</strong> (independentes por patamar):
-                  </p>
-                  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                    <div className="rounded-xl border border-border bg-card p-2.5">
-                      <span className="block text-[11px] font-semibold text-muted-foreground">Freguesia</span>
-                      <span className="font-display text-lg font-bold text-foreground">35 €</span>
-                      <span className="block text-[10px] text-muted-foreground">/ mês</span>
-                    </div>
-                    <div className="rounded-xl border border-primary/40 bg-card p-2.5">
-                      <span className="block text-[11px] font-semibold text-primary">Concelho</span>
-                      <span className="font-display text-lg font-bold text-foreground">65 €</span>
-                      <span className="block text-[10px] text-muted-foreground">/ mês</span>
-                    </div>
-                    <div className="rounded-xl border border-border bg-card p-2.5">
-                      <span className="block text-[11px] font-semibold text-muted-foreground">Distrito</span>
-                      <span className="font-display text-lg font-bold text-foreground">135 €</span>
-                      <span className="block text-[10px] text-muted-foreground">/ mês</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-6">
-                  <Button asChild variant="default" className="w-full gap-2 rounded-full">
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Reservar Vaga de Destaque por Zona — Portugal365")}`}
-                    >
-                      <MapPin className="h-4 w-4" />
-                      Reservar Vaga na Minha Zona
-                    </a>
-                  </Button>
-                </div>
-              </div>
-            </section>
-            {paid ? (
-              <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
-                <h2 className="font-display text-2xl font-bold">
-                  {pt ? "A tua ficha" : "Your listing"} — {t(selectedPlan.name)}{" "}
-                  <span className="text-base font-normal text-muted-foreground">
-                    ({formatEuro(selectedPlan.prices[form.period].total, lang)} / {form.period === "anual" ? (pt ? "ano" : "year") : pt ? "semestre" : "6 months"})
-                  </span>
-                </h2>
-                {error ? (
-                  <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive">{error}</p>
-                ) : null}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <p className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="biz-name">{pt ? "Nome do negócio *" : "Business name *"}</Label>
-                    <Input id="biz-name" required value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
-                  </p>
-                  <p className="space-y-2">
-                    <Label>{pt ? "Distrito ou região *" : "District or region *"}</Label>
-                    <Select
-                      value={form.district}
-                      onValueChange={(v) => {
-                        const district = v as NationalDistrictId;
-                        setForm((p) => ({ ...p, district, municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
-                      }}
-                    >
-                      <SelectTrigger aria-label={pt ? "Distrito" : "District"}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {NATIONAL_DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
-                  </p>
-                  <p className="space-y-2">
-                    <Label>{pt ? "Concelho *" : "Municipality *"}</Label>
-                    <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v }))}>
-                      <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {municipalities.map((m) => (<SelectItem key={m} value={m}>{m}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
-                  </p>
-                  <p className="space-y-2">
-                    <Label>{pt ? "Tipo de negócio *" : "Business type *"}</Label>
-                    <Select value={form.category} onValueChange={(v) => setForm((p) => ({ ...p, category: v as CategoryId }))}>
-                      <SelectTrigger aria-label={pt ? "Tipo de negócio" : "Business type"}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {BUSINESS_CATEGORIES.map((c) => (<SelectItem key={c.id} value={c.id}>{t(c.label)}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
-                  </p>
-                  <p className="space-y-2">
-                    <Label htmlFor="biz-whatsapp">WhatsApp / {pt ? "Telefone" : "Phone"} *</Label>
-                    <Input id="biz-whatsapp" required value={form.whatsapp} onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))} />
-                  </p>
-                  <p className="space-y-2">
-                    <Label htmlFor="biz-email">Email *</Label>
-                    <Input id="biz-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
-                  </p>
-                  <p className="space-y-2">
-                    <Label htmlFor="biz-website">Website ({pt ? "opcional" : "optional"} — https://...)</Label>
-                    <Input id="biz-website" value={form.website} onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))} />
-                  </p>
-                  <p className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="biz-desc">{pt ? "Descrição, morada e horários *" : "Description, address and opening hours *"}</Label>
-                    <Textarea id="biz-desc" rows={4} required value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
-                  </p>
-                </div>
-                <Button type="submit" size="lg" disabled={submitting} className="rounded-full px-8">
-                  {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  {pt ? "Submeter ficha para aprovação" : "Submit listing for approval"}
-                </Button>
-              </form>
-            ) : (
-              <p className="rounded-2xl border border-dashed border-border bg-sand/50 p-5 text-sm text-muted-foreground">
-                {pt
-                  ? "O formulário da ficha abre depois de subscreveres um plano através do pagamento Stripe."
-                  : "The listing form opens after you subscribe to a plan through Stripe payment."}
-              </p>
-            )}
-          </div>
-        )}
-      </main>
-      <SiteFooter />
-    </div>
-  );
-}
