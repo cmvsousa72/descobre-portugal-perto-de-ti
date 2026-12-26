@@ -18,6 +18,7 @@ const SOCIAL_MESSAGES = [
 
 interface KitQrSearch {
   anfitriao?: string;
+  negocio?: string;
   local?: string;
   ref?: string;
 }
@@ -28,20 +29,23 @@ export const Route = createFileRoute("/kit-qr")({
     return {
       ...(typeof ref === "string" && ref.trim() ? { ref: ref.trim().slice(0, 80) } : {}),
       ...(typeof search["anfitriao"] === "string" ? { anfitriao: search["anfitriao"].slice(0, 60) } : {}),
+      ...(typeof search["negocio"] === "string" ? { negocio: search["negocio"].slice(0, 60) } : {}),
       ...(typeof search["local"] === "string" ? { local: search["local"].slice(0, 60) } : {}),
     };
   },
   head: () => ({
     meta: [
-      { title: "Kit QR Grátis — Portugal365" },
+      { title: "Kit QR GRÁTIS — Portugal365" },
       {
         name: "description",
-        content: "Crie e imprima um cartaz com QR Code para partilhar o guia Portugal365 no seu alojamento, estabelecimento ou com amigos.",
+        content:
+          "Crie e imprima um cartaz com QR Code GRÁTIS para partilhar o guia Portugal365 no seu alojamento, estabelecimento ou com amigos e família.",
       },
-      { property: "og:title", content: "Kit QR Grátis — Portugal365" },
+      { property: "og:title", content: "Kit QR GRÁTIS — Portugal365" },
       {
         property: "og:description",
-        content: "Crie e imprima um cartaz com QR Code para partilhar o guia Portugal365 no seu alojamento, estabelecimento ou com amigos.",
+        content:
+          "Crie e imprima um cartaz com QR Code GRÁTIS para partilhar o guia Portugal365 no seu alojamento, estabelecimento ou com amigos e família.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: `${SITE_URL}/kit-qr` },
@@ -51,12 +55,13 @@ export const Route = createFileRoute("/kit-qr")({
   }),
   component: KitQrPage,
 });
-
 function KitQrPage() {
   const search = Route.useSearch();
-  const [mode, setMode] = useState<"business" | "social">("business");
-  const [hostName, setHostName] = useState("");
-  const [locationLabel, setLocationLabel] = useState("");
+  const isSocialFromUrl = Boolean(search.negocio && search.negocio.toLowerCase().includes("pessoal"));
+  const [mode, setMode] = useState<"business" | "social">(isSocialFromUrl ? "social" : "business");
+  const [hostName, setHostName] = useState(search.anfitriao ?? "");
+  const [businessType, setBusinessType] = useState(isSocialFromUrl ? "" : (search.negocio ?? ""));
+  const [locationLabel, setLocationLabel] = useState(search.local ?? "");
   const [socialMsg, setSocialMsg] = useState(SOCIAL_MESSAGES[0] ?? "Vamos descobrir Portugal?");
   const [photoUrl, setPhotoUrl] = useState<string>(heroPortugal);
   const [format, setFormat] = useState<"a5" | "a6" | "a7">("a5");
@@ -69,6 +74,8 @@ function KitQrPage() {
     const cleanHost = hostName.trim();
     if (cleanHost) url.searchParams.set("anfitriao", cleanHost.slice(0, 60));
     if (mode === "business") {
+      const cleanType = businessType.trim();
+      if (cleanType) url.searchParams.set("negocio", cleanType.slice(0, 60));
       const cleanLoc = locationLabel.trim();
       if (cleanLoc) url.searchParams.set("local", cleanLoc.slice(0, 60));
     } else {
@@ -76,9 +83,9 @@ function KitQrPage() {
       if (cleanMsg) url.searchParams.set("msg", cleanMsg.slice(0, 90));
     }
     return url.toString();
-  }, [refCode, hostName, locationLabel, socialMsg, mode]);
+  }, [refCode, hostName, businessType, locationLabel, socialMsg, mode]);
 
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=0&data=${encodeURIComponent(shareUrl)}`;
+  const qrImageUrl = `https://qrserver.com{encodeURIComponent(shareUrl)}`;
 
   const handlePhotoUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -106,10 +113,10 @@ function KitQrPage() {
       <SiteHeader currentPath="/kit-qr" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <div className="mx-auto mb-8 max-w-3xl text-center print:hidden">
-          <p className="mb-2 text-xs font-bold tracking-widest text-primary uppercase">Ferramenta gratuita</p>
+          <p className="mb-2 text-xs font-bold tracking-widest text-primary uppercase">Ferramenta GRÁTIS</p>
           <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">O seu Kit QR Portugal365</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Personalize o cartaz, aponte a câmara ao QR Code e partilhe descobertas em qualquer canto de Portugal.
+            Personalize o cartaz, aponte a câmara ao QR Code e partilhe descobertas GRÁTIS em qualquer canto de Portugal.
           </p>
         </div>
 
@@ -140,8 +147,8 @@ function KitQrPage() {
                 }`}
               >
                 <Heart className="h-5 w-5 text-primary" />
-                <span className="font-display text-sm font-bold">Convite Social</span>
-                <span className="text-[11px] leading-tight">Partilhar com amigos</span>
+                <span className="font-display text-sm font-bold">Partilha Pessoal</span>
+                <span className="text-[11px] leading-tight">Amigos e família (não afiliado)</span>
               </button>
             </div>
 
@@ -151,16 +158,25 @@ function KitQrPage() {
                   <Label htmlFor="host-name">Nome do Espaço / Alojamento / Serviço</Label>
                   <Input
                     id="host-name"
-                    placeholder="Ex: Casa da Falésia • Porches"
+                    placeholder="Ex: Casa da Serra"
                     value={hostName}
                     onChange={(e) => setHostName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="biz-type">Tipo de Negócio / Categoria</Label>
+                  <Input
+                    id="biz-type"
+                    placeholder="Ex: Alojamento Local"
+                    value={businessType}
+                    onChange={(e) => setBusinessType(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="loc-label">Localidade no Cartaz</Label>
                   <Input
                     id="loc-label"
-                    placeholder="Ex: Porches • Lagoa • Algarve"
+                    placeholder="Ex: Sintra"
                     value={locationLabel}
                     onChange={(e) => setLocationLabel(e.target.value)}
                   />
@@ -172,7 +188,7 @@ function KitQrPage() {
                   <Label htmlFor="sender-name">O teu nome (opcional)</Label>
                   <Input
                     id="sender-name"
-                    placeholder="Ex: Carlos"
+                    placeholder="Ex: Maria Santos"
                     value={hostName}
                     onChange={(e) => setHostName(e.target.value)}
                   />
@@ -227,7 +243,6 @@ function KitQrPage() {
                 <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
               </label>
             </div>
-
             <div className="space-y-2">
               <Label>Formato de Impressão</Label>
               <div className="grid grid-cols-3 gap-2">
@@ -266,6 +281,7 @@ function KitQrPage() {
               </Button>
             </div>
           </div>
+
           <div className="flex flex-col items-center justify-center lg:col-span-6">
             <div
               className={`relative overflow-hidden rounded-3xl border-4 border-card bg-[#FAF6EE] text-foreground shadow-2xl transition-all print:border-2 print:border-black print:shadow-none ${
@@ -278,23 +294,23 @@ function KitQrPage() {
             >
               <div className={`relative w-full overflow-hidden ${format === "a7" ? "h-36" : "h-48"}`}>
                 <img src={photoUrl} alt="Portugal365" width={1200} height={630} fetchPriority="high" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                 <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold tracking-wide text-primary uppercase shadow-xs">
                   <Sparkles className="h-3 w-3" />
-                  PORTUGAL 365
+                  PORTUGAL 365 • GRÁTIS
                 </div>
                 <div className="absolute inset-x-4 bottom-3 text-white">
-                  <p className="font-display text-lg leading-tight font-bold drop-shadow-xs">
+                  <p className="font-display text-xl leading-tight font-extrabold tracking-tight drop-shadow-sm sm:text-2xl">
                     {mode === "business"
                       ? hostName.trim() || "O Seu Guia Local de Portugal"
                       : socialMsg.trim() || "Lembrei-me de ti, vamos?"}
                   </p>
-                  <p className="mt-0.5 text-xs text-white/90">
+                  <p className="mt-1 text-xs font-medium text-white/95">
                     {mode === "business"
-                      ? locationLabel.trim() || "Portugal"
+                      ? [businessType.trim(), locationLabel.trim()].filter(Boolean).join(" • ") || "Portugal"
                       : hostName.trim()
-                        ? `Convite de ${hostName.trim()}`
-                        : "Todos podem ter um e fazer parte do mesmo"}
+                        ? `Partilha de ${hostName.trim()}`
+                        : "Guia GRÁTIS para partilhar com amigos e família"}
                   </p>
                 </div>
               </div>
@@ -302,8 +318,8 @@ function KitQrPage() {
               <div className="flex flex-col items-center px-6 py-5 text-center">
                 <p className="text-xs font-semibold text-foreground/90 sm:text-sm">
                   {mode === "business"
-                    ? "Aponta a câmara e descobre praias, trilhos, cultura grátis e experiências locais ao teu redor:"
-                    : "Lê o QR Code no telemóvel para explorarmos juntos o melhor de Portugal:"}
+                    ? "Aponta a câmara e descobre praias, trilhos, cultura GRÁTIS e experiências locais ao teu redor:"
+                    : "Lê o QR Code no telemóvel para explorarmos juntos os tesouros GRÁTIS de Portugal:"}
                 </p>
 
                 <div className="my-4 rounded-2xl border-2 border-border bg-white p-3 shadow-sm">
@@ -320,7 +336,7 @@ function KitQrPage() {
                   portugal365.pt
                 </div>
                 <p className="mt-2 text-[11px] font-medium text-muted-foreground">
-                  Guia de Portugal: Joias Grátis & Operadores Locais • 0% Comissões
+                  Guia de Portugal: Joias GRÁTIS & Operadores Locais • 0% Comissões
                 </p>
                 {refCode ? (
                   <p className="mt-1 text-[10px] text-muted-foreground/70">Ref: {refCode}</p>
