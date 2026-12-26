@@ -146,7 +146,12 @@ function AfiliadosPage() {
     }
   };
 
-  const partnerLink = unlockedCode ? `https://portugal365.pt{unlockedCode}` : "";
+    const partnerLink = (() => {
+    if (!unlockedCode) return "";
+    const url = new URL("/empresas", "https://portugal365.pt");
+    url.searchParams.set("ref", unlockedCode);
+    return url.toString();
+  })();
 
   const handleCopyLink = () => {
     if (!partnerLink) return;
