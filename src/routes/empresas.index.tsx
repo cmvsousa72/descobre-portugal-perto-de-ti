@@ -2,17 +2,10 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
-  CreditCard,
   Loader2,
   Mail,
-  MapPin,
   QrCode,
-  ShieldCheck,
-  Shuffle,
-  Sparkles,
-  Store,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
@@ -47,9 +40,6 @@ import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { supabase } from "@/lib/supabase";
-
-const STRIPE_HOST = "buy." + "stripe.com";
-const RENEWAL_LINK = "https://" + STRIPE_HOST + "/fZu7sDgO6aRW04xcOH43S03";
 
 export interface EmpresasSearch {
   renovar?: string;
@@ -89,7 +79,6 @@ export const Route = createFileRoute("/empresas/")({
   }),
   component: ForBusinessesPage,
 });
-
 const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; en: string } }> = [
   { id: "tours", label: { pt: "Tours, barcos e experiências guiadas", en: "Tours, boats and guided experiences" } },
   { id: "gastronomy", label: { pt: "Gastronomia, vinhos e restauração", en: "Food, wine and restaurants" } },
@@ -122,6 +111,7 @@ function buildRefCode(name: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 28);
 }
+
 export function ForBusinessesPage() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
@@ -168,7 +158,6 @@ export function ForBusinessesPage() {
       area: getAreaForPlan(plan),
       category: plan === "comercio_local" ? "markets" : prev.category === "markets" ? "tours" : prev.category,
     }));
-
   const handleFreeQrOnboarding = async (e: FormEvent) => {
     e.preventDefault();
     const cleanHost = freeHostName.trim();
@@ -228,12 +217,6 @@ export function ForBusinessesPage() {
     }
   };
 
-  const renewalUrl = (() => {
-    const url = new URL(RENEWAL_LINK);
-    if (search.renovar) url.searchParams.set("client_reference_id", search.renovar);
-    return url.toString();
-  })();
-
   const summaryText = saved ? `Ficha Portugal365 pendente: ${saved.nome} — ${saved.concelho} (${saved.slug})` : "";
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -250,7 +233,8 @@ export function ForBusinessesPage() {
         </div>
 
         <section className="mt-8 rounded-2xl border-2 border-free/40 bg-free-soft/70 p-6 sm:p-7">
-                      <div className="max-w-3xl space-y-2">
+          <div className="space-y-5">
+            <div className="max-w-3xl space-y-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
                 <QrCode className="h-3.5 w-3.5" />
                 {pt ? "Plano GRÁTIS • Kit QR Personalizado" : "FREE Plan • Custom QR Kit"}
@@ -378,7 +362,6 @@ export function ForBusinessesPage() {
                 </p>
               </div>
             ) : null}
-
             <BusinessPlanSelector
               selectedPlan={form.plan}
               period={form.period}
