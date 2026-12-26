@@ -11,7 +11,7 @@ import {
   Store,
   TrendingUp,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,9 @@ export interface AjudaSearch {
 }
 
 export const Route = createFileRoute("/ajuda")({
-  validateSearch: (search: Record<string, unknown>): AjudaSearch => {
-    const tema = search["tema"];
-    return typeof tema === "string" ? { tema: tema.slice(0, 40) } : {};
-  },
+  validateSearch: (search: Record<string, unknown>): AjudaSearch => ({
+    tema: typeof search.tema === "string" ? search.tema.slice(0, 40) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Ajuda, Glossário & Perguntas Frequentes — Portugal365 (PT365)" },
@@ -138,7 +137,7 @@ const FAQ_ITEMS: FaqItem[] = [
     tema: "afiliados",
     pergunta: "Porquê ser nosso afiliado e como funciona?",
     resposta:
-      "Ao tornares-te afiliado, ajudas a divulgar a cultura local e os tesouros GRÁTIS da tua região junto de negócios locais que beneficiam de 0% comissões, enquanto geras um rendimento extra com comissões desde 10%. Basta ativares o teu registo na página de Afiliados (/afiliados) para desbloqueares imediatamente o teu link de recomendação, o cartaz QR e todas as condições.",
+      "Ao tornares-te afiliado, ajudas a divulgar a cultura local e os tesouros GRÁTIS da tua região junto de negócios locais que beneficiam de 0% comissões, enquanto geras um rendimento extra com comissões desde 10%. Basta ativares o teu registo na secção de Afiliados para desbloqueares imediatamente o teu link de recomendação, o cartaz QR e todas as condições.",
   },
   {
     tema: "visitantes",
@@ -158,6 +157,11 @@ function AjudaPage() {
   const [temaAtivo, setTemaAtivo] = useState<string>(search.tema || "todos");
   const [query, setQuery] = useState("");
   const [aberta, setAberta] = useState<number | null>(0);
+
+  useEffect(() => {
+    setTemaAtivo(search.tema || "todos");
+    setAberta(0);
+  }, [search.tema]);
 
   const filtradas = FAQ_ITEMS.filter((item) => {
     const bateTema = temaAtivo === "todos" || item.tema === temaAtivo;
@@ -254,25 +258,27 @@ function AjudaPage() {
           )}
         </div>
 
-        <section className="mt-12 space-y-4 rounded-2xl border border-border bg-card p-6 sm:p-8">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
-            <BookOpen className="h-4 w-4" />
-            Glossário • O que encontras no Portugal365
-          </div>
-          <h2 className="font-display text-2xl font-bold text-foreground">
-            Funcionalidades disponíveis para o visitante
-          </h2>
-          <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
-            {GLOSSARIO_VISITANTE.map((item) => (
-              <div key={item.termo} className="rounded-xl border border-border/70 bg-background/60 p-4">
-                <h3 className="font-display text-sm font-bold text-primary sm:text-base">{item.termo}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                  {item.descricao}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+        {temaAtivo === "visitantes" ? (
+          <section className="mt-10 space-y-4 rounded-2xl border border-border bg-card p-6 sm:p-8">
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
+              <BookOpen className="h-4 w-4" />
+              Glossário • O que encontras no Portugal365
+            </div>
+            <h2 className="font-display text-2xl font-bold text-foreground">
+              Funcionalidades disponíveis para o visitante
+            </h2>
+            <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+              {GLOSSARIO_VISITANTE.map((item) => (
+                <div key={item.termo} className="rounded-xl border border-border/70 bg-background/60 p-4">
+                  <h3 className="font-display text-sm font-bold text-primary sm:text-base">{item.termo}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    {item.descricao}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <section className="mt-8 rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8">
           <h2 className="font-display text-xl font-bold text-foreground">
