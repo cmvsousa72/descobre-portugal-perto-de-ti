@@ -219,7 +219,6 @@ function KitQrPage() {
                 </div>
               </div>
             )}
-
             <div className="space-y-2.5">
               <Label>Fotografia de Fundo do Cartaz</Label>
               <div className="grid grid-cols-3 gap-2">
@@ -243,6 +242,7 @@ function KitQrPage() {
                 <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
               </label>
             </div>
+
             <div className="space-y-2">
               <Label>Formato de Impressão</Label>
               <div className="grid grid-cols-3 gap-2">
@@ -281,7 +281,6 @@ function KitQrPage() {
               </Button>
             </div>
           </div>
-
           <div className="flex flex-col items-center justify-center lg:col-span-6">
             <div
               className={`relative overflow-hidden rounded-3xl border-4 border-card bg-[#FAF6EE] text-foreground shadow-2xl transition-all print:border-2 print:border-black print:shadow-none ${
@@ -292,8 +291,17 @@ function KitQrPage() {
                     : "w-full max-w-[280px]"
               }`}
             >
-              <div className={`relative w-full overflow-hidden ${format === "a7" ? "h-36" : "h-48"}`}>
-                <img src={photoUrl} alt="Portugal365" width={1200} height={630} fetchPriority="high" className="h-full w-full object-cover" />
+              <div className={`relative w-full overflow-hidden bg-[#1B365D] ${format === "a7" ? "h-36" : "h-48"}`}>
+                <img
+                  src={photoUrl || heroPortugal}
+                  alt="Portugal365"
+                  width={1200}
+                  height={630}
+                  onError={(e) => {
+                    e.currentTarget.src = heroPortugal;
+                  }}
+                  className="h-full w-full object-cover"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                 <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold tracking-wide text-primary uppercase shadow-xs">
                   <Sparkles className="h-3 w-3" />
