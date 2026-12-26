@@ -17,13 +17,19 @@ const SOCIAL_MESSAGES = [
 ];
 
 interface KitQrSearch {
+  anfitriao?: string;
+  local?: string;
   ref?: string;
 }
 
 export const Route = createFileRoute("/kit-qr")({
   validateSearch: (search: Record<string, unknown>): KitQrSearch => {
     const ref = search["ref"];
-    return typeof ref === "string" && ref.trim() ? { ref: ref.trim().slice(0, 80) } : {};
+    return {
+      ...(typeof ref === "string" && ref.trim() ? { ref: ref.trim().slice(0, 80) } : {}),
+      ...(typeof search["anfitriao"] === "string" ? { anfitriao: search["anfitriao"].slice(0, 60) } : {}),
+      ...(typeof search["local"] === "string" ? { local: search["local"].slice(0, 60) } : {}),
+    };
   },
   head: () => ({
     meta: [

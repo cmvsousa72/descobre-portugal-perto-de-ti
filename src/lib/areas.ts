@@ -272,6 +272,9 @@ export async function fetchConcelhoPage(slug: string): Promise<ConcelhoPageData 
       if (matches.length > 0) break;
     }
   }
+  if (matches.length === 0) {
+    matches = DISTRICT_PAGES.flatMap((district) => fallbackDistrictConcelhos(district.id)).filter((area) => area.slug === slug);
+  }
   if (matches.length === 0) return null;
   const area = matches.length === 1 ? (matches[0] ?? null) : null;
   if (!area) return { area: null, options: matches, page: NO_PLACES };

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AderirRouteImport } from './routes/aderir'
 import { Route as KitQrRouteImport } from './routes/kit-qr'
 import { Route as RoteiroRouteImport } from './routes/roteiro'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -29,6 +30,11 @@ import { Route as ApiPublicAprovarEmpresaRouteImport } from './routes/api/public
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AderirRoute = AderirRouteImport.update({
+  id: '/aderir',
+  path: '/aderir',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KitQrRoute = KitQrRouteImport.update({
@@ -109,6 +115,7 @@ const ApiPublicAprovarEmpresaRoute = ApiPublicAprovarEmpresaRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/aderir': typeof AderirRoute
   '/kit-qr': typeof KitQrRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/aderir': typeof AderirRoute
   '/kit-qr': typeof KitQrRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -146,6 +154,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/aderir': typeof AderirRoute
   '/kit-qr': typeof KitQrRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/aderir'
     | '/kit-qr'
     | '/roteiro'
     | '/sitemap.xml'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/aderir'
     | '/kit-qr'
     | '/roteiro'
     | '/sitemap.xml'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/aderir'
     | '/kit-qr'
     | '/roteiro'
     | '/sitemap.xml'
@@ -221,6 +233,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AderirRoute: typeof AderirRoute
   KitQrRoute: typeof KitQrRoute
   RoteiroRoute: typeof RoteiroRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/aderir': {
+      id: '/aderir'
+      path: '/aderir'
+      fullPath: '/aderir'
+      preLoaderRoute: typeof AderirRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kit-qr': {
@@ -357,6 +377,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AderirRoute: AderirRoute,
   KitQrRoute: KitQrRoute,
   RoteiroRoute: RoteiroRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

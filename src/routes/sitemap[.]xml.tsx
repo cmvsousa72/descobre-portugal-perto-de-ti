@@ -16,7 +16,7 @@ function escapeXml(value: string): string {
 }
 
 function normalizePath(path: string): string {
-  const clean = path.split("?")[0].split("#")[0] || "/";
+  const clean = path.split("?")[0]?.split("#")[0] || "/";
   return clean === "/" ? "/" : clean.replace(/\/+$/, "") || "/";
 }
 

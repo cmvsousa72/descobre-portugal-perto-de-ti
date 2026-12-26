@@ -65,3 +65,6 @@
 - [x] Botão "Sugerir um Local" no menu e no rodapé, com formulário público que insere em `public.sugestoes_comunidade` (estado 'pendente').
 
 - [ ] Apagar os registos TESTE de sugestões e confirmar o alerta por email — leitura e eliminação não disponíveis com a chave pública.
+
+## Links dos distritos (26 dez)
+- [x] Confirmar os 20 links do rodapé, páginas dedicadas, concelhos e paginação, com fallback das regiões autónomas.

@@ -44,7 +44,7 @@ const TRACKING_OR_QR_PARAMS = [
 ];
 
 function getCanonicalUrl(rawPath: string): string {
-  const pathOnly = rawPath.split("?")[0].split("#")[0] || "/";
+  const pathOnly = rawPath.split("?")[0]?.split("#")[0] || "/";
   const normalizedPath =
     pathOnly === "/" ? "/" : pathOnly.replace(/\/+$/, "") || "/";
   return `${SITE_ORIGIN}${normalizedPath}`;

@@ -157,7 +157,7 @@ function HomePage() {
   const hasValidPhoto = useCallback(
     (place: Place) => {
       const p = place as unknown as Record<string, unknown>;
-      const url = (p.photoUrl || p.imageUrl || p.image || p.photo || p.imagem_url) as string | undefined;
+      const url = (p["photoUrl"] || p["imageUrl"] || p["image"] || p["photo"] || p["imagem_url"]) as string | undefined;
       return Boolean(url && typeof url === "string" && url.trim().length > 5) && !brokenPhotos.has(place.id);
     },
     [brokenPhotos],
@@ -168,13 +168,13 @@ function HomePage() {
   const dynamicSlides = feed.places
     .filter((p) => {
       const raw = p as unknown as Record<string, unknown>;
-      const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string | undefined;
+      const url = (raw["photoUrl"] || raw["imageUrl"] || raw["image"] || raw["photo"] || raw["imagem_url"]) as string | undefined;
       return Boolean(url && typeof url === "string" && url.trim().startsWith("http"));
     })
     .slice(0, 5)
     .map((p) => {
       const raw = p as unknown as Record<string, unknown>;
-      const url = (raw.photoUrl || raw.imageUrl || raw.image || raw.photo || raw.imagem_url) as string;
+      const url = (raw["photoUrl"] || raw["imageUrl"] || raw["image"] || raw["photo"] || raw["imagem_url"]) as string;
       return {
         src: url,
         alt: t(p.name),
@@ -323,8 +323,6 @@ function HomePage() {
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
   };
 
-  const toggleTheme = (theme: ThemeId) =>
-    setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
 
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));

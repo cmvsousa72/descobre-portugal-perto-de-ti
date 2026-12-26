@@ -183,8 +183,8 @@ export function ForBusinessesPage() {
         to: "/kit-qr",
         search: {
           anfitriao: cleanHost,
-          local: cleanLocal || undefined,
-          ref: refCode || undefined,
+          ...(cleanLocal ? { local: cleanLocal } : {}),
+          ...(refCode ? { ref: refCode } : {}),
         },
       });
     }
@@ -219,7 +219,7 @@ export function ForBusinessesPage() {
   const summaryText = saved ? `Ficha Portugal365 pendente: ${saved.nome} — ${saved.concelho} (${saved.slug})` : "";
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader currentPath="/aderir" />
+      <SiteHeader currentPath="/empresas" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         {search.renovar ? (
           <div className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-primary/40 bg-primary/5 p-6 sm:flex-row sm:items-center">
