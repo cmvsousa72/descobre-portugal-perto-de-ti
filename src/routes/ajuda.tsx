@@ -22,9 +22,10 @@ export interface AjudaSearch {
 }
 
 export const Route = createFileRoute("/ajuda")({
-  validateSearch: (search: Record<string, unknown>): AjudaSearch => ({
-    tema: typeof search.tema === "string" ? search.tema.slice(0, 40) : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): AjudaSearch => {
+    const tema = search["tema"];
+    return typeof tema === "string" ? { tema: tema.slice(0, 40) } : {};
+  },
   head: () => ({
     meta: [
       { title: "Ajuda, Glossário & Perguntas Frequentes — Portugal365 (PT365)" },

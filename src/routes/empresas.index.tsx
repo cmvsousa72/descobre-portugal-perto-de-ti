@@ -386,60 +386,6 @@ export function ForBusinessesPage() {
               onSelectPlan={selectPlan}
               onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
             />
-        {saved ? (
-          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" aria-hidden="true" />
-              <div className="space-y-4">
-                <h2 className="font-display text-2xl font-bold">
-                  {pt ? "Ficha recebida — Pendente de Aprovação" : "Listing received — Pending Approval"}
-                </h2>
-                <p className="text-sm text-foreground/85">
-                  {pt ? (
-                    <>
-                      A ficha de <strong>{saved.nome}</strong> ({saved.concelho}) fica invisível no site até a equipa a aprovar.
-                    </>
-                  ) : (
-                    <>
-                      The listing for <strong>{saved.nome}</strong> ({saved.concelho}) stays hidden until our team approves it.
-                    </>
-                  )}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Button asChild variant="outline" className="gap-2 rounded-full">
-                    <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(summaryText)}`}>
-                      <Mail className="h-4 w-4" />
-                      {CONTACT_EMAIL}
-                    </a>
-                  </Button>
-                </div>
-                <Button asChild variant="link" className="px-0 text-primary">
-                  <Link to="/">{pt ? "Voltar à página inicial" : "Back to the home page"}</Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-10 space-y-10">
-            {paid ? (
-              <div className="rounded-2xl border border-free/40 bg-free-soft p-5">
-                <h2 className="font-display text-xl font-bold">
-                  {pt ? "Pagamento recebido. Preenche agora a tua ficha." : "Payment received. Now fill in your listing."}
-                </h2>
-                <p className="mt-1 text-sm text-foreground/80">
-                  {pt
-                    ? "Confirma abaixo o plano que subscreveste. A ficha fica pendente até validarmos o pagamento."
-                    : "Confirm the plan you subscribed to below. The listing stays pending until we validate the payment."}
-                </p>
-              </div>
-            ) : null}
-
-            <BusinessPlanSelector
-              selectedPlan={form.plan}
-              period={form.period}
-              onSelectPlan={selectPlan}
-              onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
-            />
             {paid ? (
               <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
                 <h2 className="font-display text-2xl font-bold">

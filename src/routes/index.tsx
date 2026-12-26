@@ -691,7 +691,7 @@ function HomePage() {
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
             <SearchX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
             <h3 className="mt-4 font-display text-xl font-semibold text-foreground">{t(UI_COPY.emptyTitle)}</h3>
-            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">{t(UI_COPY.emptyBody)}</p>
+            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">{t(UI_COPY.emptySubtitle)}</p>
             <Button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-5 h-10 rounded-full px-6">
               {t(UI_COPY.clearFilters)}
             </Button>
