@@ -89,7 +89,7 @@ export function SiteFooter() {
             className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 font-semibold text-foreground/85 transition-colors hover:bg-accent"
           >
             <TrendingUp className="h-4 w-4" aria-hidden="true" />
-            {pt ? "Parcerias" : "Partnerships"}
+            {pt ? "Afiliados" : "Affiliates"}
           </Link>
         </div>
 
