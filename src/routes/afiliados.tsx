@@ -1,486 +1,471 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
-  Check,
+  Building2,
   CheckCircle2,
-  Copy,
-  HeartHandshake,
-  KeyRound,
-  LogOut,
+  CreditCard,
+  Loader2,
   Mail,
+  MapPin,
   QrCode,
+  ShieldCheck,
+  Shuffle,
   Sparkles,
-  TrendingUp,
-  Unlock,
+  Store,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lookupAfiliado, registerAfiliado } from "@/lib/afiliados.functions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
+import type { CategoryId, NationalDistrictId } from "@/data/places";
+import {
+  formatEuro,
+  getAreaForPlan,
+  getPlanById,
+  isBillingPeriod,
+  isEmpresaPlan,
+  validateEmpresaForm,
+  type BillingPeriod,
+  type EmpresaFormValues,
+  type EmpresaPlanId,
+} from "@/lib/empresas";
+import { submitEmpresaRegistration } from "@/lib/empresas.functions";
+import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { supabase } from "@/lib/supabase";
 
-const STORAGE_KEY = "pt365_afiliado_v1";
+const STRIPE_HOST = "buy." + "stripe.com";
+const RENEWAL_LINK = "https://" + STRIPE_HOST + "/fZu7sDgO6aRW04xcOH43S03";
 
-export const Route = createFileRoute("/afiliados")({
+export interface EmpresasSearch {
+  renovar?: string;
+  pagamento?: string;
+  plano?: string;
+  periodo?: string;
+  negocio?: string;
+  concelho?: string;
+}
+
+export const Route = createFileRoute("/empresas/")({
+  validateSearch: (search: Record<string, unknown>): EmpresasSearch => {
+    const result: EmpresasSearch = {};
+    for (const key of ["renovar", "pagamento", "plano", "periodo", "negocio", "concelho"] as const) {
+      const value = search[key];
+      if (typeof value === "string" && value) result[key] = value.slice(0, 160);
+    }
+    return result;
+  },
   head: () => ({
     meta: [
-      { title: "Programa de Afiliados — Portugal365 (PT365)" },
+      { title: "Aderir & Parceiros — Portugal365" },
       {
         name: "description",
         content:
-          "Ajuda a valorizar o comércio local e gera um rendimento extra a divulgar o Portugal365. Comissões desde 10%.",
+          "Kit QR GRÁTIS para particulares e espaços locais, planos sem comissões para Comércio Local (99€/ano), Operadores Turísticos (199€/ano) e Destaques por Zona.",
       },
+      { property: "og:title", content: "Aderir & Parceiros — Portugal365" },
+      {
+        property: "og:description",
+        content:
+          "Entra grátis com QR Code ou regista o teu negócio local no Portugal365 com contacto direto e 0% comissões.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: AfiliadosPage,
+  component: ForBusinessesPage,
 });
 
-function AfiliadosPage() {
-  const registerFn = useServerFn(registerAfiliado);
-  const lookupFn = useServerFn(lookupAfiliado);
+const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; en: string } }> = [
+  { id: "tours", label: { pt: "Tours, barcos e experiências guiadas", en: "Tours, boats and guided experiences" } },
+  { id: "gastronomy", label: { pt: "Gastronomia, vinhos e restauração", en: "Food, wine and restaurants" } },
+  { id: "markets", label: { pt: "Loja, alojamento, mobilidade e comércio local", en: "Shop, accommodation, mobility and local trade" } },
+];
 
-  const [tab, setTab] = useState<"novo" | "existente">("novo");
-  const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
-  const [localidade, setLocalidade] = useState("");
-  const [lookupQuery, setLookupQuery] = useState("");
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+const QR_BUSINESS_TYPES = [
+  "Alojamento Local (AL)",
+  "Restaurante / Snack-Bar",
+  "Café / Pastelaria",
+  "Hotel / Turismo Rural",
+  "Táxi / Transfer",
+  "Loja / Comércio Local",
+  "Partilha Pessoal (Amigos & Família)",
+];
+
+interface Saved {
+  slug: string;
+  nome: string;
+  concelho: string;
+  emailSent: boolean;
+}
+
+function buildRefCode(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 28);
+}
+export function ForBusinessesPage() {
+  const { lang, t } = useLanguage();
+  const pt = lang === "pt";
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as EmpresasSearch;
+  const paid = search.pagamento === "sucesso";
+  const submit = useServerFn(submitEmpresaRegistration);
+
+  const [freeHostName, setFreeHostName] = useState(search.negocio ?? "");
+  const [freeBusinessType, setFreeBusinessType] = useState("");
+  const [freeMunicipality, setFreeMunicipality] = useState(search.concelho ?? "");
+  const [freeContact, setFreeContact] = useState("");
+  const [freeSubmitting, setFreeSubmitting] = useState(false);
+
+  const [form, setForm] = useState<EmpresaFormValues>(() => {
+    const plan: EmpresaPlanId = isEmpresaPlan(search.plano) ? search.plano : "operador_turistico";
+    const period: BillingPeriod = isBillingPeriod(search.periodo) ? search.periodo : "anual";
+    const claimedDistrict = search.concelho ? getNationalDistrictForMunicipality(search.concelho) : undefined;
+    return {
+      plan,
+      period,
+      area: getAreaForPlan(plan),
+      name: search.negocio ?? "",
+      district: claimedDistrict ?? "faro",
+      municipality: claimedDistrict && search.concelho ? search.concelho : "Lagoa",
+      category: plan === "comercio_local" ? "markets" : "tours",
+      priceFrom: "0",
+      whatsapp: "",
+      email: "",
+      website: "",
+      description: "",
+    };
+  });
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const municipalities = getMunicipalitiesForDistrict(form.district);
+  const selectedPlan = getPlanById(form.plan);
 
-  const [unlockedCode, setUnlockedCode] = useState<string | null>(null);
-  const [unlockedName, setUnlockedName] = useState("");
-  const [emailSentBanner, setEmailSentBanner] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const selectPlan = (plan: EmpresaPlanId) =>
+    setForm((prev) => ({
+      ...prev,
+      plan,
+      area: getAreaForPlan(plan),
+      category: plan === "comercio_local" ? "markets" : prev.category === "markets" ? "tours" : prev.category,
+    }));
 
-  const [simComercio, setSimComercio] = useState(4);
-  const [simOperadores, setSimOperadores] = useState(2);
+  const handleFreeQrOnboarding = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleanHost = freeHostName.trim();
+    const cleanType = freeBusinessType.trim();
+    const cleanLocal = freeMunicipality.trim();
+    if (!cleanHost) return;
 
-  useEffect(() => {
+    setFreeSubmitting(true);
+    const isPersonal = cleanType.toLowerCase().includes("pessoal");
+    const refCode = isPersonal ? "" : buildRefCode(cleanHost);
+
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw) as { code?: string; name?: string; local?: string };
-        if (data.code) {
-          setUnlockedCode(data.code);
-          setUnlockedName(data.name || data.code);
-          if (data.local) setLocalidade(data.local);
-        }
+      if (supabase && freeContact.trim()) {
+        await supabase.from("comercio_local_sugestoes").insert({
+          nome: cleanHost,
+          concelho: cleanLocal || "Portugal",
+          tipo: isPersonal ? "partilha_qr_pessoal" : "parceiro_qr_gratis",
+          email_contacto: freeContact.includes("@") ? freeContact.trim() : null,
+          telefone: !freeContact.includes("@") ? freeContact.trim() : null,
+          descricao_pt: `Kit QR Grátis (${cleanType || "Geral"})${refCode ? ` — ref: ${refCode}` : ""}`,
+          estado: "pendente",
+        });
       }
     } catch {
-      // Ignora erros de localStorage
-    }
-  }, []);
-  const saveToBrowser = (code: string, name: string, local: string) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ code, name, local }));
-    } catch {
-      // Ignora erro de storage
-    }
-  };
-
-  const handleJoin = async (e: FormEvent) => {
-    e.preventDefault();
-    const cleanName = nome.trim();
-    const cleanEmail = email.trim();
-    const cleanLocal = localidade.trim();
-    if (!cleanName || !cleanEmail) return;
-
-    setErrorMsg(null);
-    setSubmitting(true);
-    try {
-      const res = await registerFn({
-        data: { nome: cleanName, email: cleanEmail, localidade: cleanLocal },
+      // Continua para o gerador mesmo se a gravação opcional falhar
+    } finally {
+      setFreeSubmitting(false);
+      void navigate({
+        to: "/kit-qr",
+        search: {
+          anfitriao: cleanHost,
+          ...(cleanType ? { negocio: cleanType } : {}),
+          ...(cleanLocal ? { local: cleanLocal } : {}),
+          ...(refCode ? { ref: refCode } : {}),
+        },
       });
-      if (res.ok) {
-        setUnlockedCode(res.code);
-        setUnlockedName(res.nome);
-        setEmailSentBanner(res.emailSent);
-        saveToBrowser(res.code, res.nome, res.localidade);
-      } else {
-        setErrorMsg("Não foi possível concluir o registo. Tenta novamente.");
-      }
-    } catch {
-      setErrorMsg("Ocorreu uma falha de ligação. Tenta novamente.");
-    } finally {
-      setSubmitting(false);
     }
   };
 
-  const handleLookup = async (e: FormEvent) => {
-    e.preventDefault();
-    const q = lookupQuery.trim();
-    if (!q) return;
-
-    setErrorMsg(null);
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const validationError = validateEmpresaForm(form, lang);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    setError(null);
     setSubmitting(true);
     try {
-      const res = await lookupFn({ data: { query: q } });
-      if (res.ok) {
-        setUnlockedCode(res.code);
-        setUnlockedName(res.nome);
-        if (res.localidade) setLocalidade(res.localidade);
-        setEmailSentBanner(false);
-        saveToBrowser(res.code, res.nome, res.localidade);
-      } else {
-        setErrorMsg(res.message);
-      }
+      const result = await submit({ data: form });
+      if (result.ok) setSaved(result);
+      else setError(result.message);
     } catch {
-      setErrorMsg("Não foi possível consultar o registo neste momento.");
+      setError(pt ? "Não foi possível enviar a ficha. Tenta de novo." : "Could not send the listing. Try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleLogout = () => {
-    setUnlockedCode(null);
-    setUnlockedName("");
-    setEmailSentBanner(false);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignora
-    }
-  };
-
-    const partnerLink = (() => {
-    if (!unlockedCode) return "";
-    const url = new URL("/empresas", "https://portugal365.pt");
-    url.searchParams.set("ref", unlockedCode);
+  const renewalUrl = (() => {
+    const url = new URL(RENEWAL_LINK);
+    if (search.renovar) url.searchParams.set("client_reference_id", search.renovar);
     return url.toString();
   })();
 
-  const handleCopyLink = () => {
-    if (!partnerLink) return;
-    void navigator.clipboard?.writeText(partnerLink);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  };
-
-  const totalAdesoes = simComercio + simOperadores;
-  const taxaComissao = totalAdesoes >= 15 ? 0.2 : totalAdesoes >= 6 ? 0.15 : 0.1;
-  const ganhoEstimado = (simComercio * 99 + simOperadores * 199) * taxaComissao;
-
+  const summaryText = saved ? `Ficha Portugal365 pendente: ${saved.nome} — ${saved.concelho} (${saved.slug})` : "";
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader currentPath="/afiliados" />
-
+      <SiteHeader currentPath="/empresas" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <div className="max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-free/15 px-3 py-1 text-xs font-bold text-free uppercase">
-            <TrendingUp className="h-3.5 w-3.5" />
-            Programa de Afiliados Portugal365
-          </div>
-          <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">
-            Cresce connosco e gera um rendimento extra
-          </h1>
+          <p className="text-xs font-semibold tracking-[0.18em] text-paid-ink uppercase">{t(UI_COPY.bizEyebrow)}</p>
+          <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">{t(UI_COPY.bizTitle)}</h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            O <strong>Portugal365</strong> nasceu para dar visibilidade gratuita ao património e ligar visitantes aos negócios locais sem comissões. Ao tornares-te afiliado, ajudas a fortalecer a economia da tua região e ganhas <strong>comissões desde 10%</strong>.
+            {pt
+              ? "No Portugal365 cobramos 0% de comissões: os clientes falam diretamente contigo. Começa gratuitamente com o Kit QR ou escolhe o plano ideal para teres ficha direta no guia."
+              : "Portugal365 charges 0% commission: customers contact you directly. Start for free with the QR Kit or pick the ideal plan for a direct listing in the guide."}
           </p>
         </div>
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
-              <HeartHandshake className="h-4 w-4" />
-              Porquê ser nosso afiliado?
-            </div>
-            <ul className="space-y-2.5 text-sm text-foreground/90">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                <span>
-                  <strong>Propósito & Cultura:</strong> Ajudas a promover os tesouros GRÁTIS de Portugal e a cultura local durante todo o ano.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                <span>
-                  <strong>Fácil de recomendar:</strong> Os negócios aderem sem pagar comissões por cliente (0%) e recebem contacto direto.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                <span>
-                  <strong>Rendimento extra:</strong> Ganhas comissões desde 10% sem horários, metas obrigatórias ou custos de adesão.
-                </span>
-              </li>
-            </ul>
-          </div>
 
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
-              <Sparkles className="h-4 w-4" />
-              Como funciona (em 3 passos)
-            </div>
-            <ul className="space-y-2.5 text-sm text-foreground/90">
-              <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  1
-                </span>
-                <span>
-                  <strong>Ativa o teu registo abaixo:</strong> Recebes o teu código por email e desbloqueias imediatamente o teu painel de afiliado.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  2
-                </span>
-                <span>
-                  <strong>Partilha o teu link ou Kit QR:</strong> Recomenda o Portugal365 a alojamentos, cafés, táxis e operadores da tua zona.
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  3
-                </span>
-                <span>
-                  <strong>Acompanha as tuas indicações:</strong> Cada adesão feita pelo teu código fica registada automaticamente no teu perfil.
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        {!unlockedCode ? (
-          <section className="mt-8 rounded-2xl border-2 border-primary/30 bg-card p-6 shadow-xs sm:p-8">
-            <div className="flex flex-wrap gap-2 border-b border-border pb-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setTab("novo");
-                  setErrorMsg(null);
-                }}
-                className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-                  tab === "novo"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground/80 hover:bg-muted/80"
-                }`}
-              >
-                Novo Registo de Afiliado
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTab("existente");
-                  setErrorMsg(null);
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-                  tab === "existente"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground/80 hover:bg-muted/80"
-                }`}
-              >
-                <KeyRound className="h-3.5 w-3.5" />
-                Já sou afiliado (reabrir painel)
-              </button>
-            </div>
-
-            {errorMsg ? (
-              <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                {errorMsg}
+        <section className="mt-8 rounded-2xl border-2 border-free/40 bg-free-soft/70 p-6 sm:p-7">
+                      <div className="max-w-3xl space-y-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
+                <QrCode className="h-3.5 w-3.5" />
+                {pt ? "Plano GRÁTIS • Kit QR Personalizado" : "FREE Plan • Custom QR Kit"}
+              </div>
+              <h2 className="font-display text-2xl font-bold text-foreground">
+                {pt
+                  ? "Gera já o teu Cartaz QR GRÁTIS para o teu espaço comercial ou para partilhar com amigos"
+                  : "Generate your FREE QR Poster now for your commercial venue or to share with friends"}
+              </h2>
+              <p className="text-sm text-foreground/85">
+                {pt
+                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o teu cartaz pronto a imprimir (A5, A6 ou A7)."
+                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster (A5, A6 or A7) immediately."}
               </p>
-            ) : null}
+            </div>
 
-            {tab === "novo" ? (
-              <form onSubmit={handleJoin} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-                <div className="space-y-1.5">
-                  <Label htmlFor="af-nome">Nome ou Espaço *</Label>
-                  <Input
-                    id="af-nome"
-                    required
-                    placeholder="Ex: Maria Santos"
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="af-email">Email *</Label>
-                  <Input
-                    id="af-email"
-                    type="email"
-                    required
-                    placeholder="Ex: maria@exemplo.pt"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="af-local">Concelho / Zona</Label>
-                  <Input
-                    id="af-local"
-                    placeholder="Ex: Coimbra"
-                    value={localidade}
-                    onChange={(e) => setLocalidade(e.target.value)}
-                  />
-                </div>
-                <div className="sm:col-span-3">
-                  <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-8 font-bold">
-                    {submitting ? "A gerar código e enviar email..." : "Concluir Adesão e Desbloquear"}
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={handleLookup} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="flex-1 space-y-1.5">
-                  <Label htmlFor="af-lookup">O teu Email ou Código de Afiliado *</Label>
-                  <Input
-                    id="af-lookup"
-                    required
-                    placeholder="Ex: maria@exemplo.pt ou maria-santos-482"
-                    value={lookupQuery}
-                    onChange={(e) => setLookupQuery(e.target.value)}
-                  />
-                </div>
-                <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
-                  {submitting ? "A procurar..." : "Desbloquear Painel"}
-                  <Unlock className="h-4 w-4" />
-                </Button>
-              </form>
-            )}
-          </section>
-        ) : (
-          <section className="mt-8 space-y-6 rounded-2xl border-2 border-free/40 bg-free-soft/40 p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <form onSubmit={handleFreeQrOnboarding} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
-                  <Unlock className="h-3.5 w-3.5" />
-                  Painel de Afiliado Desbloqueado
-                </div>
+                <Label htmlFor="free-host" className="text-xs font-semibold">
+                  {pt ? "Nome do Espaço / Serviço *" : "Venue / Service Name *"}
+                </Label>
+                <Input
+                  id="free-host"
+                  required
+                  placeholder="Ex: Casa da Serra"
+                  value={freeHostName}
+                  onChange={(e) => setFreeHostName(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="free-type" className="text-xs font-semibold">
+                  {pt ? "Tipo de Negócio (opcional)" : "Business Type (optional)"}
+                </Label>
+                <Input
+                  id="free-type"
+                  list="qr-business-types"
+                  placeholder="Ex: Alojamento Local"
+                  value={freeBusinessType}
+                  onChange={(e) => setFreeBusinessType(e.target.value)}
+                  className="bg-background"
+                />
+                <datalist id="qr-business-types">
+                  {QR_BUSINESS_TYPES.map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="free-local" className="text-xs font-semibold">
+                  {pt ? "Localidade no Cartaz" : "Town on Poster"}
+                </Label>
+                <Input
+                  id="free-local"
+                  placeholder="Ex: Sintra"
+                  value={freeMunicipality}
+                  onChange={(e) => setFreeMunicipality(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="free-contact" className="text-xs font-semibold">
+                  {pt ? "Email ou WhatsApp (opcional)" : "Email or WhatsApp (optional)"}
+                </Label>
+                <Input
+                  id="free-contact"
+                  placeholder="Ex: contacto@exemplo.pt"
+                  value={freeContact}
+                  onChange={(e) => setFreeContact(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <Button type="submit" size="lg" variant="free" disabled={freeSubmitting} className="gap-2 rounded-full font-bold shadow-sm">
+                {freeSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+                {pt ? "Gerar Kit QR" : "Generate QR"}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </form>
+          </div>
+        </section>
+        {saved ? (
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-free" aria-hidden="true" />
+              <div className="space-y-4">
                 <h2 className="font-display text-2xl font-bold">
-                  Bem-vindo, {unlockedName}! O teu código é <span className="text-primary">{unlockedCode}</span>
+                  {pt ? "Ficha recebida — Pendente de Aprovação" : "Listing received — Pending Approval"}
                 </h2>
-                {emailSentBanner ? (
-                  <p className="text-xs font-semibold text-free">
-                    ✓ Enviámos um email de confirmação com o teu código e link de acesso.
-                  </p>
-                ) : null}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" className="gap-2 rounded-full">
-                  <Link
-                    to="/kit-qr"
-                    search={{
-                      anfitriao: unlockedName,
-                      ...(localidade ? { local: localidade } : {}),
-                      ref: unlockedCode,
-                    }}
-                  >
-                    <QrCode className="h-4 w-4" />
-                    Abrir Meu Cartaz QR
-                  </Link>
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={handleLogout} className="gap-1.5 rounded-full text-muted-foreground">
-                  <LogOut className="h-4 w-4" />
-                  Sair
-                </Button>
-              </div>
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-border bg-card p-4">
-              <Label className="text-xs font-bold uppercase text-muted-foreground">
-                O teu Link Exclusivo de Recomendação
-              </Label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input readOnly value={partnerLink} className="font-mono text-xs sm:text-sm" />
-                <Button type="button" onClick={handleCopyLink} className="gap-2 shrink-0">
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copied ? "Copiado!" : "Copiar Link"}
-                </Button>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary uppercase">
-                  <Sparkles className="h-4 w-4" />
-                  Patamares de Comissão & Regras
-                </div>
-                <ul className="space-y-2 text-sm text-foreground/90">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Patamar Inicial (1 a 5 adesões):</strong> 10% sobre o valor líquido de cada subscrição paga.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Patamar Intermédio (6 a 14 adesões):</strong> 15% sobre cada subscrição paga.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Patamar Embaixador (15+ adesões):</strong> 20% sobre cada subscrição paga.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Controlo e Levantamento:</strong> Sempre que um cliente adere pelo teu link ou QR Code, o sistema regista o código <code>{unlockedCode}</code> e recebes confirmação por email. Podes pedir o levantamento assim que atingires <strong>50 €</strong> acumulados.
-                    </span>
-                  </li>
-                </ul>
-                <div className="pt-2">
-                  <Button asChild variant="outline" size="sm" className="gap-2 rounded-full">
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Extrato / Levantamento Afiliado (${unlockedCode}) — Portugal365`)}`}
-                    >
+                <p className="text-sm text-foreground/85">
+                  {pt ? (
+                    <>
+                      A ficha de <strong>{saved.nome}</strong> ({saved.concelho}) fica invisível no site até a equipa a aprovar.
+                    </>
+                  ) : (
+                    <>
+                      The listing for <strong>{saved.nome}</strong> ({saved.concelho}) stays hidden until our team approves it.
+                    </>
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button asChild variant="outline" className="gap-2 rounded-full">
+                    <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(summaryText)}`}>
                       <Mail className="h-4 w-4" />
-                      Pedir Extrato ou Levantamento ({CONTACT_EMAIL})
+                      {CONTACT_EMAIL}
                     </a>
                   </Button>
                 </div>
-              </div>
-
-              <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-                <h3 className="font-display text-lg font-bold">Simulador de Rendimento</h3>
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <div className="flex justify-between font-medium">
-                      <span>Comércio Local / AL / Táxis (99 €/ano):</span>
-                      <span className="font-bold text-primary">{simComercio} adesões</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={25}
-                      value={simComercio}
-                      onChange={(e) => setSimComercio(Number(e.target.value))}
-                      className="mt-1 w-full accent-primary"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex justify-between font-medium">
-                      <span>Operadores Turísticos (199 €/ano):</span>
-                      <span className="font-bold text-primary">{simOperadores} adesões</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={15}
-                      value={simOperadores}
-                      onChange={(e) => setSimOperadores(Number(e.target.value))}
-                      className="mt-1 w-full accent-primary"
-                    />
-                  </div>
-                </div>
-                <div className="rounded-xl bg-primary/10 p-4 text-center">
-                  <p className="text-xs font-semibold uppercase text-muted-foreground">
-                    Patamar atingido: {(taxaComissao * 100).toFixed(0)}% de comissão
-                  </p>
-                  <p className="mt-1 font-display text-3xl font-bold text-primary">
-                    {ganhoEstimado.toFixed(2).replace(".", ",")} €
-                  </p>
-                </div>
+                <Button asChild variant="link" className="px-0 text-primary">
+                  <Link to="/">{pt ? "Voltar à página inicial" : "Back to the home page"}</Link>
+                </Button>
               </div>
             </div>
-          </section>
+          </div>
+        ) : (
+          <div className="mt-10 space-y-10">
+            {paid ? (
+              <div className="rounded-2xl border border-free/40 bg-free-soft p-5">
+                <h2 className="font-display text-xl font-bold">
+                  {pt ? "Pagamento recebido. Preenche agora a tua ficha." : "Payment received. Now fill in your listing."}
+                </h2>
+                <p className="mt-1 text-sm text-foreground/80">
+                  {pt
+                    ? "Confirma abaixo o plano que subscreveste. A ficha fica pendente até validarmos o pagamento."
+                    : "Confirm the plan you subscribed to below. The listing stays pending until we validate the payment."}
+                </p>
+              </div>
+            ) : null}
+
+            <BusinessPlanSelector
+              selectedPlan={form.plan}
+              period={form.period}
+              onSelectPlan={selectPlan}
+              onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
+            />
+            {paid ? (
+              <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8">
+                <h2 className="font-display text-2xl font-bold">
+                  {pt ? "A tua ficha" : "Your listing"} — {t(selectedPlan.name)}{" "}
+                  <span className="text-base font-normal text-muted-foreground">
+                    ({formatEuro(selectedPlan.prices[form.period].total, lang)} / {form.period === "anual" ? (pt ? "ano" : "year") : pt ? "semestre" : "6 months"})
+                  </span>
+                </h2>
+                {error ? (
+                  <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive">{error}</p>
+                ) : null}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <p className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="biz-name">{pt ? "Nome do negócio *" : "Business name *"}</Label>
+                    <Input id="biz-name" required value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Distrito ou região *" : "District or region *"}</Label>
+                    <Select
+                      value={form.district}
+                      onValueChange={(v) => {
+                        const district = v as NationalDistrictId;
+                        setForm((p) => ({ ...p, district, municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
+                      }}
+                    >
+                      <SelectTrigger aria-label={pt ? "Distrito" : "District"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {NATIONAL_DISTRICTS.map((d) => (<SelectItem key={d.id} value={d.id}>{t(d.label)}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Concelho *" : "Municipality *"}</Label>
+                    <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v }))}>
+                      <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {municipalities.map((m) => (<SelectItem key={m} value={m}>{m}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label>{pt ? "Tipo de negócio *" : "Business type *"}</Label>
+                    <Select value={form.category} onValueChange={(v) => setForm((p) => ({ ...p, category: v as CategoryId }))}>
+                      <SelectTrigger aria-label={pt ? "Tipo de negócio" : "Business type"}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {BUSINESS_CATEGORIES.map((c) => (<SelectItem key={c.id} value={c.id}>{t(c.label)}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-whatsapp">WhatsApp / {pt ? "Telefone" : "Phone"} *</Label>
+                    <Input id="biz-whatsapp" required value={form.whatsapp} onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-email">Email *</Label>
+                    <Input id="biz-email" type="email" required value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2">
+                    <Label htmlFor="biz-website">Website ({pt ? "opcional" : "optional"} — https://...)</Label>
+                    <Input id="biz-website" value={form.website} onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))} />
+                  </p>
+                  <p className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="biz-desc">{pt ? "Descrição, morada e horários *" : "Description, address and opening hours *"}</Label>
+                    <Textarea id="biz-desc" rows={4} required value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+                  </p>
+                </div>
+                <Button type="submit" size="lg" disabled={submitting} className="rounded-full px-8">
+                  {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  {pt ? "Submeter ficha para aprovação" : "Submit listing for approval"}
+                </Button>
+              </form>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border bg-sand/50 p-5 text-sm text-muted-foreground">
+                {pt
+                  ? "O formulário da ficha abre depois de subscreveres um plano através do pagamento Stripe."
+                  : "The listing form opens after you subscribe to a plan through Stripe payment."}
+              </p>
+            )}
+          </div>
         )}
       </main>
-
       <SiteFooter />
     </div>
   );
