@@ -250,16 +250,15 @@ export function ForBusinessesPage() {
         </div>
 
         <section className="mt-8 rounded-2xl border-2 border-free/40 bg-free-soft/70 p-6 sm:p-7">
-          <div className="space-y-4">
-            <div className="max-w-3xl space-y-2">
+                      <div className="max-w-3xl space-y-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
                 <QrCode className="h-3.5 w-3.5" />
                 {pt ? "Plano GRÁTIS • Kit QR Personalizado" : "FREE Plan • Custom QR Kit"}
               </div>
               <h2 className="font-display text-2xl font-bold text-foreground">
                 {pt
-                  ? "Gera já o teu Cartaz QR GRÁTIS para o teu espaço ou para partilhar com amigos"
-                  : "Generate your FREE QR Poster now for your venue or to share with friends"}
+                  ? "Gera já o teu Cartaz QR GRÁTIS para o teu espaço comercial ou para partilhar com amigos"
+                  : "Generate your FREE QR Poster now for your commercial venue or to share with friends"}
               </h2>
               <p className="text-sm text-foreground/85">
                 {pt
