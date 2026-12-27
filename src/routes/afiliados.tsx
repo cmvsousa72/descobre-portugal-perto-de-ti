@@ -2,25 +2,36 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
+  Award,
+  Camera,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   HeartHandshake,
   KeyRound,
+  Lock,
   LogOut,
   Mail,
+  MapPinPlus,
   QrCode,
   Sparkles,
   TrendingUp,
   Unlock,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lookupAfiliado, registerAfiliado } from "@/lib/afiliados.functions";
+import {
+  getAffiliateProgress,
+  lookupAfiliado,
+  registerAfiliado,
+  submitAffiliateContribution,
+  updateAmbassadorProfile,
+} from "@/lib/afiliados.functions";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
 const STORAGE_KEY = "pt365_afiliado_v1";
@@ -46,9 +57,19 @@ export const Route = createFileRoute("/afiliados")({
   component: AfiliadosPage,
 });
 
+type ContributionItem = {
+  slug: string;
+  titulo: string;
+  localidade: string;
+  estado: string;
+  tipo: string;
+};
 function AfiliadosPage() {
   const registerFn = useServerFn(registerAfiliado);
   const lookupFn = useServerFn(lookupAfiliado);
+  const progressFn = useServerFn(getAffiliateProgress);
+  const contribFn = useServerFn(submitAffiliateContribution);
+  const profileFn = useServerFn(updateAmbassadorProfile);
 
   const [tab, setTab] = useState<"novo" | "existente">("novo");
   const [nome, setNome] = useState("");
@@ -66,6 +87,48 @@ function AfiliadosPage() {
   const [simComercio, setSimComercio] = useState(4);
   const [simOperadores, setSimOperadores] = useState(2);
 
+  // Estados de gamificação & embaixador
+  const [goal, setGoal] = useState(5);
+  const [approvedCount, setApprovedCount] = useState(0);
+  const [ambassadorUnlocked, setAmbassadorUnlocked] = useState(false);
+  const [contributions, setContributions] = useState<ContributionItem[]>([]);
+
+  const [contribTipo, setContribTipo] = useState<"ficha_gratis" | "foto_real">("ficha_gratis");
+  const [contribTitulo, setContribTitulo] = useState("");
+  const [contribLocal, setContribLocal] = useState("");
+  const [contribDesc, setContribDesc] = useState("");
+  const [contribFoto, setContribFoto] = useState("");
+  const [contribSending, setContribSending] = useState(false);
+  const [contribFeedback, setContribFeedback] = useState<string | null>(null);
+
+  const [embNome, setEmbNome] = useState("");
+  const [embPais, setEmbPais] = useState("Portugal");
+  const [embBio, setEmbBio] = useState("");
+  const [embFoto, setEmbFoto] = useState("");
+  const [embSaving, setEmbSaving] = useState(false);
+  const [embFeedback, setEmbFeedback] = useState<string | null>(null);
+
+  const loadProgress = useCallback(
+    async (code: string) => {
+      try {
+        const res = await progressFn({ data: { code } });
+        if (res.ok) {
+          setGoal(res.goal);
+          setApprovedCount(res.approvedCount);
+          setAmbassadorUnlocked(res.unlocked);
+          setContributions(res.contributions);
+          if (res.profile.nome) setEmbNome(res.profile.nome);
+          if (res.profile.pais) setEmbPais(res.profile.pais);
+          setEmbBio(res.profile.bio || "");
+          setEmbFoto(res.profile.imagemUrl || "");
+        }
+      } catch {
+        // Ignora erro silencioso de leitura
+      }
+    },
+    [progressFn],
+  );
+
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -74,13 +137,18 @@ function AfiliadosPage() {
         if (data.code) {
           setUnlockedCode(data.code);
           setUnlockedName(data.name || data.code);
-          if (data.local) setLocalidade(data.local);
+          setEmbNome(data.name || data.code);
+          if (data.local) {
+            setLocalidade(data.local);
+            setContribLocal(data.local);
+          }
+          void loadProgress(data.code);
         }
       }
     } catch {
       // Ignora erros de localStorage
     }
-  }, []);
+  }, [loadProgress]);
   const saveToBrowser = (code: string, name: string, local: string) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ code, name, local }));
@@ -105,8 +173,11 @@ function AfiliadosPage() {
       if (res.ok) {
         setUnlockedCode(res.code);
         setUnlockedName(res.nome);
+        setEmbNome(res.nome);
+        if (res.localidade) setContribLocal(res.localidade);
         setEmailSentBanner(res.emailSent);
         saveToBrowser(res.code, res.nome, res.localidade);
+        void loadProgress(res.code);
       } else {
         setErrorMsg(res.message || "Não foi possível concluir o registo. Tenta novamente.");
       }
@@ -129,9 +200,14 @@ function AfiliadosPage() {
       if (res.ok) {
         setUnlockedCode(res.code);
         setUnlockedName(res.nome);
-        if (res.localidade) setLocalidade(res.localidade);
+        setEmbNome(res.nome);
+        if (res.localidade) {
+          setLocalidade(res.localidade);
+          setContribLocal(res.localidade);
+        }
         setEmailSentBanner(false);
         saveToBrowser(res.code, res.nome, res.localidade);
+        void loadProgress(res.code);
       } else {
         setErrorMsg(res.message);
       }
@@ -139,6 +215,67 @@ function AfiliadosPage() {
       setErrorMsg("Não foi possível consultar o registo neste momento.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleContributionSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!unlockedCode || !contribTitulo.trim() || !contribLocal.trim()) return;
+    setContribFeedback(null);
+    setContribSending(true);
+    try {
+      const res = await contribFn({
+        data: {
+          code: unlockedCode,
+          categoria: contribTipo,
+          titulo: contribTitulo.trim(),
+          localidade: contribLocal.trim(),
+          descricao: contribDesc.trim(),
+          fotoUrl: contribFoto.trim(),
+        },
+      });
+      if (res.ok) {
+        setContribTitulo("");
+        setContribDesc("");
+        setContribFoto("");
+        setContribFeedback("✓ Submetido para curadoria! Assim que for aprovado conta para o teu selo de Embaixador.");
+        void loadProgress(unlockedCode);
+      } else {
+        setContribFeedback(res.message || "Não foi possível enviar a contribuição.");
+      }
+    } catch {
+      setContribFeedback("Erro de ligação ao enviar contribuição.");
+    } finally {
+      setContribSending(false);
+    }
+  };
+
+  const handleProfileSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!unlockedCode || !embNome.trim()) return;
+    setEmbFeedback(null);
+    setEmbSaving(true);
+    try {
+      const res = await profileFn({
+        data: {
+          code: unlockedCode,
+          nome: embNome.trim(),
+          pais: embPais.trim() || "Portugal",
+          bio: embBio.trim(),
+          imagemUrl: embFoto.trim(),
+        },
+      });
+      if (res.ok) {
+        setUnlockedName(embNome.trim());
+        saveToBrowser(unlockedCode, embNome.trim(), localidade);
+        setEmbFeedback("✓ Perfil público de Embaixador atualizado com sucesso!");
+      } else {
+        setEmbFeedback(res.message || "Não foi possível guardar o perfil.");
+      }
+    } catch {
+      setEmbFeedback("Erro ao guardar perfil.");
+    } finally {
+      setEmbSaving(false);
     }
   };
 
@@ -160,9 +297,14 @@ function AfiliadosPage() {
     return url.toString();
   })();
 
-  const handleCopyLink = () => {
-    if (!partnerLink) return;
-    void navigator.clipboard?.writeText(partnerLink);
+  const ambassadorPublicLink = (() => {
+    if (!unlockedCode) return "";
+    return new URL(`/embaixador/${encodeURIComponent(unlockedCode)}`, window.location.origin).toString();
+  })();
+
+  const handleCopyLink = (text: string) => {
+    if (!text) return;
+    void navigator.clipboard?.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -170,6 +312,7 @@ function AfiliadosPage() {
   const totalAdesoes = simComercio + simOperadores;
   const taxaComissao = totalAdesoes >= 15 ? 0.2 : totalAdesoes >= 6 ? 0.15 : 0.1;
   const ganhoEstimado = (simComercio * 99 + simOperadores * 199) * taxaComissao;
+  const progressPercent = Math.min(100, Math.round((approvedCount / goal) * 100));
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/afiliados" />
@@ -184,7 +327,7 @@ function AfiliadosPage() {
             Cresce connosco e gera um rendimento extra
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            O <strong>Portugal365</strong> nasceu para dar visibilidade gratuita ao património e ligar visitantes aos negócios locais sem comissões. Ao tornares-te afiliado, ajudas a fortalecer a economia da tua região e ganhas <strong>comissões desde 10%</strong>.
+            O <strong>Portugal365</strong> liga visitantes ao património gratuito e aos negócios locais sem comissões. Ao tornares-te afiliado, fortaleces a tua região e ganhas <strong>comissões desde 10%</strong>.
           </p>
         </div>
 
@@ -192,25 +335,25 @@ function AfiliadosPage() {
           <div className="rounded-2xl border border-border bg-card p-6">
             <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
               <HeartHandshake className="h-4 w-4" />
-              Porquê ser nosso afiliado?
+              Vantagens de ser afiliado
             </div>
             <ul className="space-y-2.5 text-sm text-foreground/90">
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Propósito & Cultura:</strong> Ajudas a promover os tesouros GRÁTIS de Portugal e a cultura local durante todo o ano.
+                  <strong>Propósito & Cultura:</strong> Divulga locais gratuitos e cultura local durante todo o ano.
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Fácil de recomendar:</strong> Os negócios aderem sem pagar comissões por cliente (0%) e recebem contacto direto.
+                  <strong>Fácil de recomendar:</strong> Adesão sem comissões por cliente (0%) e contacto direto.
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Rendimento extra:</strong> Ganhas comissões desde 10% sem horários, metas obrigatórias ou custos de adesão.
+                  <strong>Rendimento extra:</strong> Comissões desde 10% sem metas obrigatórias nem custos de entrada.
                 </span>
               </li>
             </ul>
@@ -219,64 +362,39 @@ function AfiliadosPage() {
           <div className="rounded-2xl border border-border bg-card p-6">
             <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
               <Sparkles className="h-4 w-4" />
-              Como funciona (em 3 passos)
+              Como funciona em 3 passos
             </div>
             <ul className="space-y-2.5 text-sm text-foreground/90">
               <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  1
-                </span>
-                <span>
-                  <strong>Ativa o teu registo abaixo:</strong> Recebes o teu código por email e desbloqueias imediatamente o teu painel de afiliado.
-                </span>
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">1</span>
+                <span><strong>Ativa o registo abaixo:</strong> Recebes o teu código e abres logo o painel.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  2
-                </span>
-                <span>
-                  <strong>Partilha o teu link ou Kit QR:</strong> Recomenda o Portugal365 a alojamentos, cafés, mobilidade (táxis e transfers) e operadores da tua zona.
-                </span>
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">2</span>
+                <span><strong>Partilha o link ou Kit QR:</strong> Indica alojamentos, cafés, mobilidade (táxis e transfers) e operadores.</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  3
-                </span>
-                <span>
-                  <strong>Acompanha as tuas indicações:</strong> Cada adesão feita pelo teu código fica registada automaticamente no teu perfil.
-                </span>
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">3</span>
+                <span><strong>Acompanha os ganhos:</strong> Cada subscrição com o teu código fica associada ao teu perfil.</span>
               </li>
             </ul>
           </div>
         </div>
+
         {!unlockedCode ? (
           <section className="mt-8 rounded-2xl border-2 border-primary/30 bg-card p-6 shadow-xs sm:p-8">
             <div className="flex flex-wrap gap-2 border-b border-border pb-4">
               <button
                 type="button"
-                onClick={() => {
-                  setTab("novo");
-                  setErrorMsg(null);
-                }}
-                className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-                  tab === "novo"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground/80 hover:bg-muted/80"
-                }`}
+                onClick={() => { setTab("novo"); setErrorMsg(null); }}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "novo" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
                 Novo Registo de Afiliado
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setTab("existente");
-                  setErrorMsg(null);
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
-                  tab === "existente"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground/80 hover:bg-muted/80"
-                }`}
+                onClick={() => { setTab("existente"); setErrorMsg(null); }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "existente" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Já sou afiliado (reabrir painel)
@@ -284,46 +402,26 @@ function AfiliadosPage() {
             </div>
 
             {errorMsg ? (
-              <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                {errorMsg}
-              </p>
+              <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{errorMsg}</p>
             ) : null}
 
             {tab === "novo" ? (
               <form onSubmit={handleJoin} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
                 <div className="space-y-1.5">
                   <Label htmlFor="af-nome">Nome ou Espaço *</Label>
-                  <Input
-                    id="af-nome"
-                    required
-                    placeholder="Ex: Maria Santos"
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                  />
+                  <Input id="af-nome" required placeholder="Ex: Maria Santos" value={nome} onChange={(e) => setNome(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="af-email">Email *</Label>
-                  <Input
-                    id="af-email"
-                    type="email"
-                    required
-                    placeholder="Ex: maria@exemplo.pt"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
+                  <Input id="af-email" type="email" required placeholder="Ex: maria@exemplo.pt" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="af-local">Concelho / Zona</Label>
-                  <Input
-                    id="af-local"
-                    placeholder="Ex: Coimbra"
-                    value={localidade}
-                    onChange={(e) => setLocalidade(e.target.value)}
-                  />
+                  <Input id="af-local" placeholder="Ex: Coimbra" value={localidade} onChange={(e) => setLocalidade(e.target.value)} />
                 </div>
                 <div className="sm:col-span-3">
                   <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-8 font-bold">
-                    {submitting ? "A gerar código e enviar email..." : "Concluir Adesão e Desbloquear"}
+                    {submitting ? "A gerar código..." : "Concluir Adesão e Desbloquear"}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
@@ -332,13 +430,7 @@ function AfiliadosPage() {
               <form onSubmit={handleLookup} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="flex-1 space-y-1.5">
                   <Label htmlFor="af-lookup">O teu Email ou Código de Afiliado *</Label>
-                  <Input
-                    id="af-lookup"
-                    required
-                    placeholder="Ex: maria@exemplo.pt ou maria-santos-482"
-                    value={lookupQuery}
-                    onChange={(e) => setLookupQuery(e.target.value)}
-                  />
+                  <Input id="af-lookup" required placeholder="Ex: maria@exemplo.pt ou maria-santos-482" value={lookupQuery} onChange={(e) => setLookupQuery(e.target.value)} />
                 </div>
                 <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
                   {submitting ? "A procurar..." : "Desbloquear Painel"}
@@ -359,9 +451,7 @@ function AfiliadosPage() {
                   Bem-vindo, {unlockedName}! O teu código é <span className="text-primary">{unlockedCode}</span>
                 </h2>
                 {emailSentBanner ? (
-                  <p className="text-xs font-semibold text-free">
-                    ✓ Enviámos um email de confirmação com o teu código e link de acesso.
-                  </p>
+                  <p className="text-xs font-semibold text-free">✓ Enviámos um email de confirmação com o teu código.</p>
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -386,16 +476,210 @@ function AfiliadosPage() {
             </div>
 
             <div className="space-y-2 rounded-xl border border-border bg-card p-4">
-              <Label className="text-xs font-bold uppercase text-muted-foreground">
-                O teu Link Exclusivo de Recomendação
-              </Label>
+              <Label className="text-xs font-bold uppercase text-muted-foreground">O teu Link Exclusivo de Recomendação</Label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input readOnly value={partnerLink} className="font-mono text-xs sm:text-sm" />
-                <Button type="button" onClick={handleCopyLink} className="gap-2 shrink-0">
+                <Button type="button" onClick={() => handleCopyLink(partnerLink)} className="gap-2 shrink-0">
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied ? "Copiado!" : "Copiar Link"}
                 </Button>
               </div>
+            </div>
+
+            {/* GAMIFICAÇÃO: EMBAIXADOR PORTUGAL365 (5 CONTRIBUIÇÕES APROVADAS) */}
+            <div className="space-y-5 rounded-2xl border-2 border-primary/25 bg-card p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
+                  <Award className="h-4 w-4" />
+                  Prémio de Contribuição • Selo Embaixador Portugal365
+                </div>
+                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                  {approvedCount} / {goal} Aprovadas ({progressPercent}%)
+                </span>
+              </div>
+
+              <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-free to-primary transition-all duration-500"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                {ambassadorUnlocked
+                  ? "Parabéns! Atingiste 5 contribuições aprovadas e desbloqueaste a tua página pública personalizada de Embaixador."
+                  : `Submete ${Math.max(0, goal - approvedCount)} ficha(s) grátis ou foto(s) real(is) aprovada(s) para desbloqueares o teu Perfil Público de Embaixador (foto, nome, país e link próprio).`}
+              </p>
+
+              <form onSubmit={handleContributionSubmit} className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-sand/40 p-4 sm:grid-cols-12">
+                <div className="sm:col-span-4">
+                  <Label htmlFor="contrib-tipo" className="text-xs font-semibold">Tipo de Contribuição</Label>
+                  <select
+                    id="contrib-tipo"
+                    value={contribTipo}
+                    onChange={(e) => setContribTipo(e.target.value as "ficha_gratis" | "foto_real")}
+                    className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="ficha_gratis">Nova Ficha Grátis (Património/Natureza)</option>
+                    <option value="foto_real">Foto Real de Local Existente</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-4">
+                  <Label htmlFor="contrib-titulo" className="text-xs font-semibold">Nome do Local *</Label>
+                  <Input
+                    id="contrib-titulo"
+                    required
+                    placeholder="Ex: Capela de N. Sra. da Rocha"
+                    value={contribTitulo}
+                    onChange={(e) => setContribTitulo(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <Label htmlFor="contrib-local" className="text-xs font-semibold">Concelho / Freguesia *</Label>
+                  <Input
+                    id="contrib-local"
+                    required
+                    placeholder="Ex: Porches, Lagoa"
+                    value={contribLocal}
+                    onChange={(e) => setContribLocal(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+                <div className="sm:col-span-6">
+                  <Label htmlFor="contrib-foto" className="text-xs font-semibold">Link Direto da Foto Real (opcional)</Label>
+                  <Input
+                    id="contrib-foto"
+                    placeholder="Ex: https://... (.jpg ou .png)"
+                    value={contribFoto}
+                    onChange={(e) => setContribFoto(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+                <div className="sm:col-span-6">
+                  <Label htmlFor="contrib-desc" className="text-xs font-semibold">Notas / Coordenadas / Dica</Label>
+                  <Input
+                    id="contrib-desc"
+                    placeholder="Ex: Acesso gratuito, vista sobre a falésia..."
+                    value={contribDesc}
+                    onChange={(e) => setContribDesc(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-12">
+                  <Button type="submit" size="sm" disabled={contribSending} className="gap-1.5 rounded-full px-5 font-bold">
+                    {contribTipo === "foto_real" ? <Camera className="h-3.5 w-3.5" /> : <MapPinPlus className="h-3.5 w-3.5" />}
+                    {contribSending ? "A enviar..." : "Submeter para Curadoria"}
+                  </Button>
+                  {contribFeedback ? <span className="text-xs font-semibold text-free">{contribFeedback}</span> : null}
+                </div>
+              </form>
+
+              {contributions.length > 0 ? (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold uppercase text-muted-foreground">As tuas contribuições submetidas</p>
+                  <ul className="divide-y divide-border rounded-xl border border-border bg-background/60 text-xs">
+                    {contributions.map((item) => {
+                      const approved = item.estado === "aprovado" || item.estado === "ativo";
+                      return (
+                        <li key={item.slug} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                          <span className="font-medium text-foreground">
+                            {item.titulo} <span className="text-muted-foreground">• {item.localidade}</span>
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-bold ${
+                              approved ? "bg-free/15 text-free" : "bg-amber-100 text-amber-900"
+                            }`}
+                          >
+                            {approved ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                            {approved ? "Aprovada" : "Em Revisão"}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
+              {/* EDITOR DE PERFIL DE EMBAIXADOR (BLOQUEADO ATÉ 5/5 APROVADAS) */}
+              {!ambassadorUnlocked ? (
+                <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+                  <Lock className="h-5 w-5 shrink-0 text-primary" />
+                  <div>
+                    <p className="font-bold text-foreground">
+                      Perfil Público de Embaixador • Bloqueado ({approvedCount}/{goal})
+                    </p>
+                    <p className="mt-0.5">
+                      Quando tiveres 5 contribuições aprovadas, desbloqueias aqui o editor com a tua <strong>foto de perfil, nome, país e link público exclusivo</strong>.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleProfileSave} className="space-y-3 rounded-xl border-2 border-free/40 bg-free-soft/30 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-free uppercase">
+                      <Award className="h-4 w-4" />
+                      Perfil Público de Embaixador Desbloqueado!
+                    </span>
+                    <a
+                      href={ambassadorPublicLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-bold text-primary underline"
+                    >
+                      Ver Minha Página Pública →
+                    </a>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <Label htmlFor="emb-nome" className="text-xs font-semibold">Nome Público *</Label>
+                      <Input
+                        id="emb-nome"
+                        required
+                        value={embNome}
+                        onChange={(e) => setEmbNome(e.target.value)}
+                        className="mt-1 bg-background"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="emb-pais" className="text-xs font-semibold">País / Região *</Label>
+                      <Input
+                        id="emb-pais"
+                        required
+                        placeholder="Ex: Portugal • Algarve"
+                        value={embPais}
+                        onChange={(e) => setEmbPais(e.target.value)}
+                        className="mt-1 bg-background"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="emb-foto" className="text-xs font-semibold">URL da Foto de Perfil</Label>
+                      <Input
+                        id="emb-foto"
+                        placeholder="https://... (.jpg ou .png)"
+                        value={embFoto}
+                        onChange={(e) => setEmbFoto(e.target.value)}
+                        className="mt-1 bg-background"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <Label htmlFor="emb-bio" className="text-xs font-semibold">Apresentação Curta (Bio)</Label>
+                      <Input
+                        id="emb-bio"
+                        placeholder="Ex: Guia local e apaixonado pelo Algarve autêntico..."
+                        value={embBio}
+                        onChange={(e) => setEmbBio(e.target.value)}
+                        className="mt-1 bg-background"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button type="submit" size="sm" disabled={embSaving} className="rounded-full px-6 font-bold">
+                      {embSaving ? "A guardar..." : "Guardar Perfil de Embaixador"}
+                    </Button>
+                    {embFeedback ? <span className="text-xs font-semibold text-free">{embFeedback}</span> : null}
+                  </div>
+                </form>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -426,7 +710,7 @@ function AfiliadosPage() {
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                     <span>
-                      <strong>Controlo e Levantamento:</strong> Sempre que um cliente adere pelo teu link ou QR Code, o sistema regista o código <code>{unlockedCode}</code> e recebes confirmação por email. Podes pedir o levantamento assim que atingires <strong>50 €</strong> acumulados.
+                      <strong>Controlo e Levantamento:</strong> Cada adesão com o código <code>{unlockedCode}</code> fica registada. Podes pedir levantamento a partir de <strong>50 €</strong> acumulados.
                     </span>
                   </li>
                 </ul>
