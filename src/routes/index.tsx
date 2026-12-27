@@ -76,6 +76,111 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
+const INTENTS: ReadonlyArray<{
+  id: IntentFilter;
+  title: { pt: string; en: string };
+  subtitle: { pt: string; en: string };
+  active: string;
+  idle: string;
+}> = [
+  {
+    id: "all",
+    title: { pt: "Todos", en: "All" },
+    subtitle: { pt: "Todas as descobertas", en: "Every discovery" },
+    active: "border-foreground bg-foreground text-background",
+    idle: "border-border bg-card text-foreground hover:border-foreground/40",
+  },
+  {
+    id: "free",
+    title: { pt: "Grátis", en: "Free" },
+    subtitle: {
+      pt: "Acesso livre e tesouros públicos: Cultura, Natureza, Praias, Trilhos, Miradouros e Feiras & Mercados.",
+      en: "Free access & public treasures: Culture, Nature, Beaches, Trails, Viewpoints and Fairs & Markets.",
+    },
+    active: "border-free bg-free text-free-foreground shadow-sm",
+    idle: "border-free/50 bg-free-soft text-free hover:bg-free/15",
+  },
+  {
+    id: "partners",
+    title: { pt: "Operadores & Parceiros", en: "Operators & Partners" },
+    subtitle: { pt: "Tours e experiências sem comissões", en: "Tours and experiences with 0% commission" },
+    active: "border-primary bg-primary text-primary-foreground",
+    idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
+  },
+];
+
+const HIDDEN_HOME_THEMES = new Set<string>(["cultura", "natureza", "mercados"]);
+
+const SERVICE_PILLS = [
+  { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, themeId: "atividades" as ThemeId },
+  { id: "comercio", label: { pt: "Gastronomia & Comércio Local", en: "Gastronomy & Local Trade" }, themeId: "comercio" as ThemeId },
+  { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Alojamento" },
+  { id: "mobilidade", label: { pt: "Mobilidade (Táxis e Transfers)", en: "Mobility (Taxis & Transfers)" }, query: "Táxi" },
+] as const;
+
+function HomePage() {
+  const { lang, t } = useLanguage();
+  const pt = lang === "pt";
+  const navigate = useNavigate();
+  const now = useNow();
+  const [filters, setFilters] = useState<PlaceFilterState>({ ...DEFAULT_FILTERS, intent: "free" });
+  const [parishes, setParishes] = useState<string[]>([]);
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [hostName, setHostName] = useState<string | null>(null);
+  const [hostLocal, setHostLocal] = useState<string | null>(null);
+  const [socialMsg, setSocialMsg] = useState<string | null>(null);
+  const rawInitial = Route.useLoaderData();
+  const initial = rawInitial ?? EMPTY_HOME_START;
+  const [seed, setSeed] = useState(initial.seed ?? 0);
+  const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
+  const hidePhotoless = useCallback((id: string) => {
+    setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
+  }, []);
+
+  const hasValidPhoto = useCallback(
+    (place: Place) => {
+      const p = place as unknown as Record<string, unknown>;
+      const url = (p["photoUrl"] || p["imageUrl"] || p["image"] || p["photo"] || p["imagem_url"]) as string | undefined;
+      return Boolean(url && typeof url === "string" && url.trim().length > 5) && !brokenPhotos.has(place.id);
+    },
+    [brokenPhotos],
+  );
+
+  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode === "map" });
+
+  const dynamicSlides = feed.places
+    .filter((p) => {
+      const raw = p as unknown as Record<string, unknown>;
+      const url = (raw["photoUrl"] || raw["imageUrl"] || raw["image"] || raw["photo"] || raw["imagem_url"]) as string | undefined;
+      return Boolean(url && typeof url === "string" && url.trim().startsWith("http"));
+    })
+    .slice(0, 5)
+    .map((p) => {
+      const raw = p as unknown as Record<string, unknown>;
+      const url = (raw["photoUrl"] || raw["imageUrl"] || raw["image"] || raw["photo"] || raw["imagem_url"]) as string;
+      return {
+        src: url,
+        alt: t(p.name),
+        captionPt: `${p.name.pt} • ${p.municipality}`,
+        captionEn: `${p.name.en} • ${p.municipality}`,
+      };
+    });
+
+  const slides = dynamicSlides.length >= 2 ? [HERO_SLIDES[0]!, ...dynamicSlides] : [HERO_SLIDES[0]!];
+  const activeSlide = slides[slideIndex % slides.length] ?? HERO_SLIDES[0]!;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const rawHost = params.get("anfitriao")?.trim();
+    const rawLocal = params.get("local")?.trim();
+    const rawMsg = params.get("msg")?.trim();
+    if (rawHost) setHostName(rawHost.slice(0, 60));
+    if (rawLocal) setHostLocal(rawLocal.slice(0, 60));
+    if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
+
     const timer = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % slides.length);
     }, 5500);
