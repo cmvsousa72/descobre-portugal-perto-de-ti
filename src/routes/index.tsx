@@ -76,6 +76,7 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
+
 const INTENTS: ReadonlyArray<{
   id: IntentFilter;
   title: { pt: string; en: string };
@@ -114,8 +115,8 @@ const HIDDEN_HOME_THEMES = new Set<string>(["cultura", "natureza", "mercados"]);
 const SERVICE_PILLS = [
   { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, themeId: "atividades" as ThemeId },
   { id: "comercio", label: { pt: "Gastronomia & Comércio Local", en: "Gastronomy & Local Trade" }, themeId: "comercio" as ThemeId },
-  { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Alojamento" },
-  { id: "mobilidade", label: { pt: "Mobilidade (Táxis e Transfers)", en: "Mobility (Taxis & Transfers)" }, query: "Táxi" },
+  { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Hotel Alojamento Local" },
+  { id: "mobilidade", label: { pt: "Mobilidade (Táxis e Transfers)", en: "Mobility (Taxis & Transfers)" }, query: "Táxi Transfer" },
 ] as const;
 
 function HomePage() {
@@ -171,7 +172,6 @@ function HomePage() {
 
   const slides = dynamicSlides.length >= 2 ? [HERO_SLIDES[0]!, ...dynamicSlides] : [HERO_SLIDES[0]!];
   const activeSlide = slides[slideIndex % slides.length] ?? HERO_SLIDES[0]!;
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const rawHost = params.get("anfitriao")?.trim();
@@ -266,6 +266,7 @@ function HomePage() {
         : shownTotal === 1
           ? `1 ${t(UI_COPY.resultsSingular)}`
           : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
+
   const handleNearMe = () => {
     if (userCoords) {
       setUserCoords(null);
@@ -307,7 +308,7 @@ function HomePage() {
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
   };
 
-    const toggleTheme = (theme: ThemeId) =>
+  const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => {
       const nextTheme = prev.theme === theme ? "all" : theme;
       return {
@@ -317,7 +318,6 @@ function HomePage() {
         intent: nextTheme === "all" ? "free" : "all",
       };
     });
-
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F2EA] text-foreground">
       <SiteHeader currentPath="/" />
@@ -470,6 +470,7 @@ function HomePage() {
                 </SelectContent>
               </Select>
             </div>
+
             <div className="sm:col-span-3">
               <Select value={filters.parish} onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}>
                 <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-11 rounded-xl bg-[#FAF8F5] text-sm font-medium">
@@ -528,7 +529,7 @@ function HomePage() {
           </div>
 
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
-                     {SERVICE_PILLS.map((pill) => {
+            {SERVICE_PILLS.map((pill) => {
               const isTheme = "themeId" in pill;
               const isQuery = "query" in pill;
               const active = isTheme
@@ -550,7 +551,7 @@ function HomePage() {
                       setFilters((prev) => ({
                         ...prev,
                         theme: "all",
-                        intent: isSame ? "free" : "all",
+                        intent: isSame ? "free" : "partners",
                         query: isSame ? "" : pill.query,
                       }));
                     }
@@ -566,6 +567,7 @@ function HomePage() {
               );
             })}
           </div>
+
           {filters.theme === "cultura" && !HIDDEN_HOME_THEMES.has("none") ? (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs font-medium text-muted-foreground">
@@ -593,7 +595,6 @@ function HomePage() {
           ) : null}
         </div>
       </section>
-
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         {showGygTop ? (
           <section
@@ -680,19 +681,14 @@ function HomePage() {
             ))}
           </div>
         ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode === "map" && mapFrame) ? (
-          <div className="rounded-3xl border border-primary/25 bg-gradient-to-br from-white via-[#FAF7F0] to-primary/5 px-6 py-12 text-center shadow-sm sm:px-10">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <Sparkles className="h-7 w-7" aria-hidden="true" />
+          <div className="rounded-3xl border border-primary/25 bg-gradient-to-br from-white via-[#FAF7F0] to-primary/5 px-6 py-10 text-center shadow-sm sm:px-10">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Sparkles className="h-6 w-6" aria-hidden="true" />
             </div>
-            <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-bold tracking-wide text-amber-900 uppercase">
-              {pt ? "Em Expansão nesta Zona" : "Expanding in this Area"}
+            <span className="inline-block rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold tracking-wide text-amber-900 uppercase">
+              {pt ? `Em Expansão • ${activeZoneLabel}` : `Expanding • ${activeZoneLabel}`}
             </span>
-            <h3 className="mt-3 font-display text-xl font-bold text-foreground sm:text-2xl">
-              {pt
-                ? `Ainda não temos serviços registados nesta categoria em ${activeZoneLabel}`
-                : `No registered services in this category in ${activeZoneLabel} yet`}
-            </h3>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <Button
                 type="button"
                 onClick={() => void navigate({ to: "/sugerir" })}
