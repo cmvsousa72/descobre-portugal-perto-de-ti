@@ -307,8 +307,16 @@ function HomePage() {
     void navigate({ to: "/locais/$placeId", params: { placeId: place.id } });
   };
 
-  const toggleTheme = (theme: ThemeId) =>
-    setFilters((prev) => ({ ...prev, theme: prev.theme === theme ? "all" : theme }));
+    const toggleTheme = (theme: ThemeId) =>
+    setFilters((prev) => {
+      const nextTheme = prev.theme === theme ? "all" : theme;
+      return {
+        ...prev,
+        theme: nextTheme,
+        query: "",
+        intent: nextTheme === "all" ? "free" : "all",
+      };
+    });
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F2EA] text-foreground">
@@ -520,7 +528,7 @@ function HomePage() {
           </div>
 
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
-            {SERVICE_PILLS.map((pill) => {
+                     {SERVICE_PILLS.map((pill) => {
               const isTheme = "themeId" in pill;
               const isQuery = "query" in pill;
               const active = isTheme
@@ -538,10 +546,12 @@ function HomePage() {
                     if (isTheme) {
                       toggleTheme(pill.themeId);
                     } else if (isQuery) {
+                      const isSame = filters.query.toLowerCase() === pill.query.toLowerCase();
                       setFilters((prev) => ({
                         ...prev,
-                        intent: prev.query.toLowerCase() === pill.query.toLowerCase() ? "free" : "partners",
-                        query: prev.query.toLowerCase() === pill.query.toLowerCase() ? "" : pill.query,
+                        theme: "all",
+                        intent: isSame ? "free" : "all",
+                        query: isSame ? "" : pill.query,
                       }));
                     }
                   }}
@@ -550,6 +560,11 @@ function HomePage() {
                       ? "border-paid bg-paid text-paid-foreground"
                       : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
                   }`}
+                >
+                  {t(pill.label)}
+                </button>
+              );
+            })}
                 >
                   {t(pill.label)}
                 </button>
