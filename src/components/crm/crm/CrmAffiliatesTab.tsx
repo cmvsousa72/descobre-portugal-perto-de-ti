@@ -1,1 +1,448 @@
+import {
+  Award,
+  Camera,
+  Check,
+  ExternalLink,
+  Loader2,
+  Megaphone,
+  Plus,
+  QrCode,
+  Save,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  AFFILIATE_CONTRIBUTION_PREFIX,
+  AFFILIATE_TIPO,
+  AMBASSADOR_GOAL,
+  extractAffiliateCode,
+} from "@/lib/afiliados";
+import type { CrmMarketingPost, CrmSugestaoRecord } from "@/lib/crm-curadoria";
+import { supabase } from "@/lib/supabase";
 
+interface CrmAffiliatesTabProps {
+  mode: "afiliados" | "sugestoes" | "marketing";
+  sugestoes: CrmSugestaoRecord[];
+  marketingPosts: CrmMarketingPost[];
+  onRefresh: () => Promise<void>;
+}
+
+export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }: CrmAffiliatesTabProps) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [editingSug, setEditingSug] = useState<CrmSugestaoRecord | null>(null);
+  const [editingPost, setEditingPost] = useState<Partial<CrmMarketingPost> | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const affiliates = sugestoes.filter((s) => s.tipo === AFFILIATE_TIPO);
+  const contributions = sugestoes.filter((s) => s.tipo === "afiliado_ficha" || s.tipo === "afiliado_foto");
+  const pendingContributions = contributions.filter((c) => c.estado === "pendente");
+
+  const publicSuggestions = sugestoes.filter(
+    (s) => s.tipo !== AFFILIATE_TIPO && s.tipo !== "afiliado_ficha" && s.tipo !== "afiliado_foto",
+  );
+
+  const getApprovedCountForCode = (code: string) =>
+    contributions.filter(
+      (c) => c.fonte === `${AFFILIATE_CONTRIBUTION_PREFIX}${code}` && (c.estado === "aprovado" || c.estado === "ativo"),
+    ).length;
+
+  const handleApproveContribution = async (item: CrmSugestaoRecord, alsoPublishPlace: boolean) => {
+    if (!supabase) return;
+    setBusyId(item.id);
+    setMsg(null);
+    try {
+      const { error } = await supabase
+        .from("comercio_local_sugestoes")
+        .update({ estado: "aprovado" })
+        .eq("id", item.id);
+      if (error) throw new Error(error.message);
+
+      if (alsoPublishPlace) {
+        const cleanSlug = item.slug.replace(/^contrib-/, "") || `local-${Date.now().toString(36)}`;
+        await supabase.from("recursos_turisticos").insert({
+          slug: cleanSlug,
+          nome: item.nome,
+          categoria: "culture",
+          distrito: item.distrito || "faro",
+          concelho: item.concelho || "Portugal",
+          descricao_pt: item.descricao_pt || null,
+          imagem_url: item.imagem_url || null,
+          fonte_oficial: `Comunidade Portugal365 (${item.fonte.replace(AFFILIATE_CONTRIBUTION_PREFIX, "")})`,
+          ativo: true,
+        });
+      }
+
+      setMsg(
+        alsoPublishPlace
+          ? `"${item.nome}" aprovada (conta no 0/5 -> 5/5) e publicada no guia!`
+          : `"${item.nome}" aprovada! Já conta no progresso do Embaixador.`,
+      );
+      await onRefresh();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Erro ao aprovar contribuição.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+  const handleStatusUpdate = async (id: string, estado: string) => {
+    if (!supabase) return;
+    setBusyId(id);
+    try {
+      await supabase.from("comercio_local_sugestoes").update({ estado }).eq("id", id);
+      await onRefresh();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveSugestao = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingSug || !supabase) return;
+    setBusyId(editingSug.id);
+    try {
+      await supabase
+        .from("comercio_local_sugestoes")
+        .update({
+          nome: editingSug.nome.trim(),
+          concelho: editingSug.concelho.trim(),
+          distrito: editingSug.distrito.trim().toLowerCase(),
+          pais: editingSug.pais.trim() || "Portugal",
+          bio_embaixador: editingSug.bio_embaixador.trim() || null,
+          imagem_url: editingSug.imagem_url.trim() || null,
+          descricao_pt: editingSug.descricao_pt.trim() || null,
+          estado: editingSug.estado.trim() || "ativo",
+        })
+        .eq("id", editingSug.id);
+      setMsg("Registo atualizado com sucesso!");
+      await onRefresh();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSavePost = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingPost || !supabase) return;
+    setBusyId("post");
+    try {
+      const payload = {
+        titulo: (editingPost.titulo ?? "").trim(),
+        canal: (editingPost.canal ?? "redes_sociais").trim(),
+        conteudo: (editingPost.conteudo ?? "").trim(),
+        estado: (editingPost.estado ?? "rascunho").trim(),
+      };
+      if (editingPost.id) {
+        await supabase.from("marketing_posts").update(payload).eq("id", editingPost.id);
+      } else {
+        await supabase.from("marketing_posts").insert(payload);
+      }
+      setEditingPost(null);
+      setMsg("Campanha / post guardado com sucesso!");
+      await onRefresh();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeletePost = async (id: string) => {
+    if (!supabase || !window.confirm("Eliminar este post de marketing?")) return;
+    await supabase.from("marketing_posts").delete().eq("id", id);
+    await onRefresh();
+  };
+  if (mode === "marketing") {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+          <div>
+            <h2 className="font-display text-xl font-bold">Campanhas & Marketing Posts ({marketingPosts.length})</h2>
+            <p className="text-xs text-muted-foreground">Gestão direta da tabela marketing_posts para divulgação regional e redes sociais.</p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setEditingPost({ titulo: "", canal: "instagram_facebook", conteudo: "", estado: "publicado" })}
+            className="gap-1.5 rounded-full"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Post / Campanha
+          </Button>
+        </div>
+
+        {msg ? <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800">{msg}</div> : null}
+
+        {editingPost ? (
+          <form onSubmit={handleSavePost} className="space-y-4 rounded-2xl border border-primary/30 bg-card p-5">
+            <h3 className="font-display text-base font-bold">{editingPost.id ? "Editar Campanha" : "Criar Nova Campanha"}</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Título *</Label>
+                <Input required value={editingPost.titulo ?? ""} onChange={(e) => setEditingPost({ ...editingPost, titulo: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Canal</Label>
+                <Input value={editingPost.canal ?? ""} onChange={(e) => setEditingPost({ ...editingPost, canal: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Estado (rascunho / publicado)</Label>
+                <Input value={editingPost.estado ?? ""} onChange={(e) => setEditingPost({ ...editingPost, estado: e.target.value })} />
+              </div>
+              <div className="space-y-1 sm:col-span-3">
+                <Label className="text-xs">Conteúdo / Copy *</Label>
+                <Textarea rows={4} required value={editingPost.conteudo ?? ""} onChange={(e) => setEditingPost({ ...editingPost, conteudo: e.target.value })} />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingPost(null)}>Cancelar</Button>
+              <Button type="submit" size="sm" disabled={busyId === "post"} className="gap-1.5 rounded-full">
+                <Save className="h-3.5 w-3.5" />
+                Guardar Campanha
+              </Button>
+            </div>
+          </form>
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {marketingPosts.map((post) => (
+            <div key={post.id} className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">{post.canal || "geral"}</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground">{post.estado}</span>
+                </div>
+                <h3 className="font-display text-base font-bold">{post.titulo}</h3>
+                <p className="whitespace-pre-line text-xs text-muted-foreground">{post.conteudo}</p>
+              </div>
+              <div className="mt-4 flex justify-end gap-2 border-t border-border/60 pt-3">
+                <Button type="button" variant="outline" size="sm" onClick={() => setEditingPost(post)}>Editar</Button>
+                <Button type="button" variant="destructive" size="sm" onClick={() => handleDeletePost(post.id)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (mode === "sugestoes") {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="font-display text-xl font-bold">Sugestões Públicas & Kit QR Grátis ({publicSuggestions.length})</h2>
+          <p className="text-xs text-muted-foreground">Pedidos de cartazes QR gratuitos (espaços e particulares) e sugestões de locais enviadas pelos visitantes.</p>
+        </div>
+
+        <div className="space-y-3">
+          {publicSuggestions.map((sug) => (
+            <div key={sug.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-foreground">{sug.nome}</span>
+                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">{sug.tipo}</span>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold uppercase">{sug.estado}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">{sug.concelho} ({sug.distrito}) • {sug.email_contacto || sug.telefone || "Sem contacto"}</p>
+                {sug.descricao_pt ? <p className="text-xs text-foreground/80">{sug.descricao_pt}</p> : null}
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {sug.estado === "pendente" ? (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={busyId === sug.id}
+                      onClick={() => handleStatusUpdate(sug.id, "aprovado")}
+                      className="gap-1 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Aprovar
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={busyId === sug.id}
+                      onClick={() => handleStatusUpdate(sug.id, "rejeitado")}
+                      className="gap-1 rounded-full text-destructive"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Rejeitar
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-6">
+      {msg ? <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800">{msg}</div> : null}
+
+      <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-amber-600" />
+          <h2 className="font-display text-lg font-bold">
+            Fila de Contribuições dos Afiliados ({pendingContributions.length} pendentes — Conta 0/5 → 5/5)
+          </h2>
+        </div>
+
+        {pendingContributions.length === 0 ? (
+          <p className="mt-2 text-xs text-muted-foreground">Sem contribuições de afiliados pendentes neste momento.</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {pendingContributions.map((item) => {
+              const refCode = item.fonte.replace(AFFILIATE_CONTRIBUTION_PREFIX, "");
+              return (
+                <div key={item.id} className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    {item.imagem_url ? (
+                      <img src={item.imagem_url} alt={item.nome} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                    ) : null}
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-foreground">{item.nome}</span>
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                          {item.tipo === "afiliado_foto" ? "Foto Real" : "Ficha Grátis"}
+                        </span>
+                        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-800">
+                          Afiliado: {refCode}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{item.concelho}</p>
+                      {item.descricao_pt ? <p className="text-xs text-foreground/80">{item.descricao_pt}</p> : null}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={busyId === item.id}
+                      onClick={() => handleApproveContribution(item, false)}
+                      className="gap-1 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Aprovar (0/5 → 5/5)
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={busyId === item.id}
+                      onClick={() => handleApproveContribution(item, true)}
+                      className="gap-1 rounded-full"
+                    >
+                      Aprovar + Publicar Local
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={busyId === item.id}
+                      onClick={() => handleStatusUpdate(item.id, "rejeitado")}
+                      className="text-destructive"
+                    >
+                      Rejeitar
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-3 lg:col-span-6">
+          <h3 className="font-display text-lg font-bold">Afiliados & Embaixadores ({affiliates.length})</h3>
+          {affiliates.map((af) => {
+            const code = extractAffiliateCode(af.descricao_pt) || af.slug.replace(/^afiliado-/, "");
+            const approved = getApprovedCountForCode(code);
+            const unlocked = approved >= AMBASSADOR_GOAL;
+            return (
+              <div
+                key={af.id}
+                onClick={() => setEditingSug({ ...af })}
+                className={`cursor-pointer rounded-xl border p-4 transition ${
+                  editingSug?.id === af.id ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/40"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-foreground">{af.nome}</p>
+                    <p className="text-xs text-muted-foreground">Código: <strong>{code}</strong> • {af.concelho} ({af.pais || "Portugal"})</p>
+                  </div>
+                  <div className="text-right">
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${unlocked ? "bg-emerald-500/15 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+                      {approved}/{AMBASSADOR_GOAL} {unlocked ? "EMBAIXADOR" : ""}
+                    </span>
+                    {unlocked ? (
+                      <a
+                        href={`/embaixador/${code}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-1 flex items-center justify-end gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        Ver Perfil Público <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="lg:col-span-6">
+          {!editingSug ? (
+            <div className="flex h-56 items-center justify-center rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+              Clica num Afiliado / Embaixador à esquerda para editar o seu perfil público (nome, país, foto e biografia).
+            </div>
+          ) : (
+            <form onSubmit={handleSaveSugestao} className="space-y-4 rounded-2xl border border-border bg-card p-5">
+              <h3 className="font-display text-lg font-bold">Editar Perfil de Afiliado / Embaixador</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">Nome *</Label>
+                  <Input required value={editingSug.nome} onChange={(e) => setEditingSug({ ...editingSug, nome: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Localidade / Concelho</Label>
+                  <Input value={editingSug.concelho} onChange={(e) => setEditingSug({ ...editingSug, concelho: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">País</Label>
+                  <Input value={editingSug.pais} onChange={(e) => setEditingSug({ ...editingSug, pais: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Estado</Label>
+                  <Input value={editingSug.estado} onChange={(e) => setEditingSug({ ...editingSug, estado: e.target.value })} />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label className="text-xs">Foto de Perfil (URL)</Label>
+                  <Input value={editingSug.imagem_url} onChange={(e) => setEditingSug({ ...editingSug, imagem_url: e.target.value })} />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label className="text-xs">Biografia de Embaixador</Label>
+                  <Textarea rows={3} value={editingSug.bio_embaixador} onChange={(e) => setEditingSug({ ...editingSug, bio_embaixador: e.target.value })} />
+                </div>
+              </div>
+              <Button type="submit" disabled={busyId === editingSug.id} className="gap-1.5 rounded-full">
+                <Save className="h-4 w-4" />
+                Guardar Perfil
+              </Button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
