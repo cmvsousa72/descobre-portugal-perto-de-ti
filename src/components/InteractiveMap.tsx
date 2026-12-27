@@ -27,7 +27,7 @@ function escapeHtml(value: string): string {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+    .replaceAll("'", "'");
 }
 
 export default function InteractiveMap({ places, onSelectPlace, frame = null }: InteractiveMapProps) {
@@ -46,19 +46,24 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       center: [39.3, -8.55],
       zoom: 6,
       scrollWheelZoom: true,
-    });
+      tap: false,
+      tapTolerance: 15,
+    } as L.MapOptions);
 
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    L.tileLayer("https://openstreetmap.org{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 18,
     }).addTo(map);
 
-    // Nearby pins group into one numbered marker that opens as the visitor zooms in.
     const clusters = new MarkerClusterGroup({
       showCoverageOnHover: false,
       chunkedLoading: true,
-      maxClusterRadius: 48,
+      chunkInterval: 80,
+      chunkDelay: 25,
+      maxClusterRadius: 52,
       disableClusteringAtZoom: 15,
+      spiderfyOnMaxZoom: true,
+      zoomToBoundsOnClick: true,
       iconCreateFunction: (cluster) => {
         const count = cluster.getChildCount();
         const size = count < 10 ? 38 : count < 100 ? 44 : 52;
@@ -79,7 +84,6 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       markersLayerRef.current = null;
     };
   }, []);
-
   useEffect(() => {
     const map = mapRef.current;
     const layer = markersLayerRef.current;
@@ -104,67 +108,75 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
         pinKind === "free" ? (lang === "pt" ? "0€" : "€0") : place.type === "paid" && place.priceFrom ? `${place.priceFrom}€` : pinKind === "partner" ? "★" : "€";
       const icon = L.divIcon({
         className: "descobre-pin",
-        html: `<div class="descobre-pin-dot ${pinClass}">${escapeHtml(pinText)}</div>`,
-        iconSize: [34, 34],
-        iconAnchor: [17, 17],
+        html: `<div class="descobre-pin-dot ${pinClass}" role="button" tabindex="0" aria-label="${escapeHtml(t(place.name))}">${escapeHtml(pinText)}</div>`,
+        iconSize:,
+        iconAnchor:,
         popupAnchor: [0, -18],
       });
 
-      // The popup is built when it is opened, not for every pin.
       const buildPopup = () => {
-      const districtLabel = t(getDistrictLabel(place.district));
-      const placeName = t(place.name);
-      const schedule = publishedOnly(t(place.schedule)) ?? "";
-      const pt = lang === "pt";
-      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
-      const linkStyle = "color:var(--primary);font-weight:600;";
-      const website = place.website && /^https?:\/\//i.test(place.website) ? place.website : "";
-      const claim = new URLSearchParams(getOwnerClaimSearch(place)).toString();
-      const correction = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Sugestão de correção: ${place.name.pt}`)}`;
-      const extraLinks = [
-        website ? `<a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">Website</a>` : "",
-        `<a href="${escapeHtml(correction)}" style="color:var(--muted-foreground);text-decoration:underline;">${pt ? "Sugerir correção" : "Suggest a correction"}</a>`,
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      const openDetailLabel = t(UI_COPY.mapOpenDetail);
-      const badgeText = getPriceBadge(place, lang).text;
-      const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "partner" ? "var(--paid)" : "var(--culture)";
-      const badgeFg = pinKind === "free" ? "var(--free-foreground)" : pinKind === "partner" ? "var(--paid-foreground)" : "var(--culture-foreground)";
-      const photo = coverSources(place.image, 960)[0] ?? "";
-      const popupEl = document.createElement("div");
-      popupEl.innerHTML = `
-        <div style="font-family: var(--font-sans);">
-          ${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(placeName)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="width:100%;height:112px;object-fit:cover;display:block;" />` : ""}
-          <div style="padding:12px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
-              <span style="background:${badgeBg};color:${badgeFg};font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;">${escapeHtml(badgeText)}</span>
-              <span style="font-size:11px;color:var(--muted-foreground);">${escapeHtml(districtLabel)} • ${escapeHtml(place.municipality)}</span>
+        const districtLabel = t(getDistrictLabel(place.district));
+        const placeName = t(place.name);
+        const schedule = publishedOnly(t(place.schedule)) ?? "";
+        const pt = lang === "pt";
+        const mapsUrl = `https://google.com{place.lat},${place.lng}`;
+        const linkStyle = "color:var(--primary);font-weight:600;";
+        const website = place.website && /^https?:\/\//i.test(place.website) ? place.website : "";
+        const claim = new URLSearchParams(getOwnerClaimSearch(place)).toString();
+        const correction = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Sugestão de correção: ${place.name.pt}`)}`;
+        const extraLinks = [
+          website ? `<a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">Website</a>` : "",
+          `<a href="${escapeHtml(correction)}" style="color:var(--muted-foreground);text-decoration:underline;">${pt ? "Sugerir correção" : "Suggest a correction"}</a>`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        const openDetailLabel = t(UI_COPY.mapOpenDetail);
+        const badgeText = getPriceBadge(place, lang).text;
+        const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "partner" ? "var(--paid)" : "var(--culture)";
+        const badgeFg = pinKind === "free" ? "var(--free-foreground)" : pinKind === "partner" ? "var(--paid-foreground)" : "var(--culture-foreground)";
+        const photo = coverSources(place.image, 960)[0] ?? "";
+        const detailHref = `/locais/${encodeURIComponent(place.id)}`;
+        const popupEl = document.createElement("div");
+        L.DomEvent.disableClickPropagation(popupEl);
+        L.DomEvent.disableScrollPropagation(popupEl);
+        popupEl.innerHTML = `
+          <div style="font-family: var(--font-sans);">
+            ${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(placeName)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="width:100%;height:112px;object-fit:cover;display:block;" />` : ""}
+            <div style="padding:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+                <span style="background:${badgeBg};color:${badgeFg};font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;">${escapeHtml(badgeText)}</span>
+                <span style="font-size:11px;color:var(--muted-foreground);">${escapeHtml(districtLabel)} • ${escapeHtml(place.municipality)}</span>
+              </div>
+              <p style="font-family:var(--font-display);font-size:15px;font-weight:700;margin:0 0 4px;color:var(--foreground);line-height:1.25;">${escapeHtml(placeName)}</p>
+              ${schedule ? `<p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(schedule)}</p>` : ""}
+              <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(t(place.address))}<br /><a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${escapeHtml(t(UI_COPY.viewOnGoogleMaps))} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>
+              <p style="font-size:11px;margin:0 0 10px;">${extraLinks}</p>
+              ${place.editorial ? `<p style="font-size:11px;margin:0 0 10px;"><a href="/empresas?${escapeHtml(claim)}" style="color:var(--paid-ink);font-weight:700;">${pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}</a></p>` : ""}
+              <a href="${escapeHtml(detailHref)}" data-open-place style="display:block;text-align:center;text-decoration:none;width:100%;background:var(--primary);color:var(--primary-foreground);border:0;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(openDetailLabel)}</a>
             </div>
-            <p style="font-family:var(--font-display);font-size:15px;font-weight:700;margin:0 0 4px;color:var(--foreground);line-height:1.25;">${escapeHtml(placeName)}</p>
-            ${schedule ? `<p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(schedule)}</p>` : ""}
-            <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(t(place.address))}<br /><a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${escapeHtml(t(UI_COPY.viewOnGoogleMaps))} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>
-            <p style="font-size:11px;margin:0 0 10px;">${extraLinks}</p>
-            ${place.editorial ? `<p style="font-size:11px;margin:0 0 10px;"><a href="/empresas?${escapeHtml(claim)}" style="color:var(--paid-ink);font-weight:700;">${pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}</a></p>` : ""}
-            <button type="button" data-open-place style="width:100%;background:var(--primary);color:var(--primary-foreground);border:0;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(openDetailLabel)}</button>
           </div>
-        </div>
-      `;
+        `;
 
-      const btn = popupEl.querySelector("[data-open-place]");
-      btn?.addEventListener("click", () => {
-        onSelectRef.current(place);
-      });
+        const btn = popupEl.querySelector("[data-open-place]");
+        btn?.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          onSelectRef.current(place);
+        });
 
-      return popupEl;
+        return popupEl;
       };
 
       const zIndexOffset = pinKind === "partner" ? 300 : 0;
-      markers.push(L.marker([place.lat, place.lng], { icon, zIndexOffset }).bindPopup(buildPopup, { maxWidth: 270 }));
+      const marker = L.marker([place.lat, place.lng], { icon, zIndexOffset, interactive: true, keyboard: true });
+      marker.bindPopup(buildPopup, { maxWidth: 270, closeOnClick: false });
+      marker.on("click", () => {
+        marker.openPopup();
+      });
+      markers.push(marker);
       bounds.extend([place.lat, place.lng]);
     }
     layer.addLayers(markers);
-
     if (frame) {
       map.fitBounds(frameBounds(frame), { animate: true });
     } else if (places.length === 1) {
@@ -173,9 +185,9 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
         map.setView([only.lat, only.lng], 13, { animate: true });
       }
     } else {
-      map.fitBounds(bounds, { padding: [44, 44], maxZoom: 13 });
+      map.fitBounds(bounds, { padding:, maxZoom: 13 });
     }
-  }, [places, lang, frame]);
+  }, [places, lang, frame, t]);
 
   return (
     <div className="space-y-3">
