@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Award, ArrowRight } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SuggestPlaceForm } from "@/components/SuggestPlaceForm";
+import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/plan-generator";
 
@@ -41,9 +43,35 @@ function SugerirPage() {
             ? "Conheces um sítio que falta no guia? Diz-nos qual é e onde fica. Demora menos de um minuto."
             : "Know a place missing from the guide? Tell us what it is and where. It takes less than a minute."}
         </p>
+
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8">
           <SuggestPlaceForm />
         </div>
+
+        <aside className="mt-8 rounded-2xl border border-primary/25 bg-gradient-to-br from-white via-[#FAF7F0] to-free/5 p-6 shadow-xs">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-free/15 px-3 py-1 text-xs font-bold text-free uppercase">
+            <Award className="h-3.5 w-3.5" />
+            {pt ? "Comunidade Portugal365" : "Portugal365 Community"}
+          </div>
+          <h2 className="mt-3 font-display text-xl font-bold text-foreground">
+            {pt
+              ? "Gostas de partilhar os tesouros da tua terra?"
+              : "Love sharing the hidden treasures of your region?"}
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+            {pt
+              ? "Ativa gratuitamente o teu perfil comunitário: ao submeteres 5 locais gratuitos ou fotos reais aprovados pela curadoria, conquistas a tua Página Pública de Embaixador Portugal365 com foto, nome, país e selo oficial."
+              : "Activate your free community profile: submit 5 approved free spots or real photos and unlock your official Portugal365 Ambassador page with your photo, name and country."}
+          </p>
+          <div className="mt-4">
+            <Button asChild variant="outline" size="sm" className="gap-1.5 rounded-full border-primary/40 font-bold text-primary">
+              <Link to="/afiliados">
+                <span>{pt ? "Ativar o Meu Perfil de Embaixador" : "Activate My Ambassador Profile"}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </aside>
       </main>
       <SiteFooter />
     </div>
