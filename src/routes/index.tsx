@@ -76,7 +76,6 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
-
 const INTENTS: ReadonlyArray<{
   id: IntentFilter;
   title: { pt: string; en: string };
@@ -140,7 +139,6 @@ function HomePage() {
   const hidePhotoless = useCallback((id: string) => {
     setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
   }, []);
-
   const hasValidPhoto = useCallback(
     (place: Place) => {
       const p = place as unknown as Record<string, unknown>;
@@ -158,7 +156,7 @@ function HomePage() {
       const url = (raw["photoUrl"] || raw["imageUrl"] || raw["image"] || raw["photo"] || raw["imagem_url"]) as string | undefined;
       return Boolean(url && typeof url === "string" && url.trim().startsWith("http"));
     })
-    .slice(0, 5)
+    .slice(0, 4)
     .map((p) => {
       const raw = p as unknown as Record<string, unknown>;
       const url = (raw["photoUrl"] || raw["imageUrl"] || raw["image"] || raw["photo"] || raw["imagem_url"]) as string;
@@ -172,6 +170,7 @@ function HomePage() {
 
   const slides = dynamicSlides.length >= 2 ? [HERO_SLIDES[0]!, ...dynamicSlides] : [HERO_SLIDES[0]!];
   const activeSlide = slides[slideIndex % slides.length] ?? HERO_SLIDES[0]!;
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const rawHost = params.get("anfitriao")?.trim();
@@ -180,10 +179,13 @@ function HomePage() {
     if (rawHost) setHostName(rawHost.slice(0, 60));
     if (rawLocal) setHostLocal(rawLocal.slice(0, 60));
     if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
+  }, []);
 
+  useEffect(() => {
+    if (slides.length <= 1) return;
     const timer = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % slides.length);
-    }, 5500);
+    }, 6500);
     return () => window.clearInterval(timer);
   }, [slides.length]);
 
@@ -204,7 +206,6 @@ function HomePage() {
       active = false;
     };
   }, [filters.district, filters.municipality]);
-
   const visiblePlaces = feed.places.filter(hasValidPhoto);
   const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
   const { sparse } = feed;
@@ -266,7 +267,6 @@ function HomePage() {
         : shownTotal === 1
           ? `1 ${t(UI_COPY.resultsSingular)}`
           : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
-
   const handleNearMe = () => {
     if (userCoords) {
       setUserCoords(null);
@@ -318,38 +318,23 @@ function HomePage() {
         intent: nextTheme === "all" ? "free" : "all",
       };
     });
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F2EA] text-foreground">
       <SiteHeader currentPath="/" />
       <section className="relative w-full border-b border-border bg-[#EAE2D3]">
-        <div className="relative h-[340px] w-full overflow-hidden sm:h-[430px]">
-          {slides.map((slide, idx) => {
-            const active = idx === slideIndex % slides.length;
-            return (
-              <div
-                key={`${slide.src}-${idx}`}
-                aria-hidden={!active}
-                className={`absolute inset-0 transition-opacity duration-1000 ${
-                  active ? "opacity-100" : "pointer-events-none opacity-0"
-                }`}
-              >
-                <img
-                  src={slide.src}
-                  alt={slide.alt}
-                  fetchPriority={idx === 0 ? "high" : "auto"}
-                  className={`h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
-                    active ? "scale-105" : "scale-100"
-                  }`}
-                />
-              </div>
-            );
-          })}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/15" />
-
+        <div className="relative h-[320px] w-full overflow-hidden sm:h-[400px]">
+          <img
+            src={activeSlide.src}
+            alt={activeSlide.alt}
+            fetchPriority="high"
+            className="h-full w-full object-cover object-center transition-opacity duration-700"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/15" />
           <div className="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               {hostName || socialMsg ? (
-                <div className="inline-flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 px-4 py-2 text-foreground shadow-lg backdrop-blur-xs">
+                <div className="inline-flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 px-4 py-2 text-foreground shadow-lg">
                   <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <div className="text-xs sm:text-sm">
                     {socialMsg ? (
@@ -367,21 +352,23 @@ function HomePage() {
                   </div>
                 </div>
               ) : (
-                <span className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                <span className="inline-flex items-center gap-2 rounded-full bg-black/55 px-3.5 py-1 text-xs font-semibold text-white">
                   {pt ? activeSlide.captionPt : activeSlide.captionEn}
                 </span>
               )}
 
-              <div className="flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 backdrop-blur-xs" aria-hidden="true">
-                {slides.map((slide, idx) => (
-                  <span
-                    key={`${slide.src}-dot-${idx}`}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === slideIndex % slides.length ? "w-6 bg-white" : "w-1.5 bg-white/55"
-                    }`}
-                  />
-                ))}
-              </div>
+              {slides.length > 1 ? (
+                <div className="flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5" aria-hidden="true">
+                  {slides.map((slide, idx) => (
+                    <span
+                      key={`${slide.src}-dot-${idx}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === slideIndex % slides.length ? "w-6 bg-white" : "w-1.5 bg-white/55"
+                      }`}
+                    />
+                  ))}
+                </div>
+              ) : null}
             </div>
 
             <div className="pb-10 text-white sm:pb-12">
@@ -396,6 +383,7 @@ function HomePage() {
             </div>
           </div>
         </div>
+
         <div className="relative z-20 mx-auto -mt-12 w-full max-w-6xl px-4 pb-6 sm:-mt-14 sm:px-6">
           <form
             role="search"
@@ -426,7 +414,6 @@ function HomePage() {
                 {pt ? "Pesquisar" : "Search"}
               </Button>
             </div>
-
             <div className="sm:col-span-3">
               <Select
                 value={filters.district}
@@ -486,7 +473,6 @@ function HomePage() {
                 </SelectContent>
               </Select>
             </div>
-
             <div className="sm:col-span-3">
               <Button
                 type="button"
@@ -664,7 +650,6 @@ function HomePage() {
             ))}
           </div>
         </div>
-
         {feed.failed && visiblePlaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
@@ -816,3 +801,8 @@ function MapPlaceholder({ label }: { label: string }) {
     </div>
   );
 }
+
+
+
+
+
