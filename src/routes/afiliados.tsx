@@ -249,3 +249,246 @@ function AfiliadosPage() {
             </ul>
           </div>
         </div>
+        {!unlockedCode ? (
+          <section className="mt-8 rounded-2xl border-2 border-primary/30 bg-card p-6 shadow-xs sm:p-8">
+            <div className="flex flex-wrap gap-2 border-b border-border pb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("novo");
+                  setErrorMsg(null);
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                  tab === "novo"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-foreground/80 hover:bg-muted/80"
+                }`}
+              >
+                Novo Registo de Afiliado
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("existente");
+                  setErrorMsg(null);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                  tab === "existente"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-foreground/80 hover:bg-muted/80"
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                Já sou afiliado (reabrir painel)
+              </button>
+            </div>
+
+            {errorMsg ? (
+              <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                {errorMsg}
+              </p>
+            ) : null}
+
+            {tab === "novo" ? (
+              <form onSubmit={handleJoin} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
+                <div className="space-y-1.5">
+                  <Label htmlFor="af-nome">Nome ou Espaço *</Label>
+                  <Input
+                    id="af-nome"
+                    required
+                    placeholder="Ex: Maria Santos"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="af-email">Email *</Label>
+                  <Input
+                    id="af-email"
+                    type="email"
+                    required
+                    placeholder="Ex: maria@exemplo.pt"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="af-local">Concelho / Zona</Label>
+                  <Input
+                    id="af-local"
+                    placeholder="Ex: Coimbra"
+                    value={localidade}
+                    onChange={(e) => setLocalidade(e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-8 font-bold">
+                    {submitting ? "A gerar código e enviar email..." : "Concluir Adesão e Desbloquear"}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleLookup} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex-1 space-y-1.5">
+                  <Label htmlFor="af-lookup">O teu Email ou Código de Afiliado *</Label>
+                  <Input
+                    id="af-lookup"
+                    required
+                    placeholder="Ex: maria@exemplo.pt ou maria-santos-482"
+                    value={lookupQuery}
+                    onChange={(e) => setLookupQuery(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
+                  {submitting ? "A procurar..." : "Desbloquear Painel"}
+                  <Unlock className="h-4 w-4" />
+                </Button>
+              </form>
+            )}
+          </section>
+        ) : (
+          <section className="mt-8 space-y-6 rounded-2xl border-2 border-free/40 bg-free-soft/40 p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
+                  <Unlock className="h-3.5 w-3.5" />
+                  Painel de Afiliado Desbloqueado
+                </div>
+                <h2 className="font-display text-2xl font-bold">
+                  Bem-vindo, {unlockedName}! O teu código é <span className="text-primary">{unlockedCode}</span>
+                </h2>
+                {emailSentBanner ? (
+                  <p className="text-xs font-semibold text-free">
+                    ✓ Enviámos um email de confirmação com o teu código e link de acesso.
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" className="gap-2 rounded-full">
+                  <Link
+                    to="/kit-qr"
+                    search={{
+                      anfitriao: unlockedName,
+                      ...(localidade ? { local: localidade } : {}),
+                      ref: unlockedCode,
+                    }}
+                  >
+                    <QrCode className="h-4 w-4" />
+                    Abrir Meu Cartaz QR
+                  </Link>
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={handleLogout} className="gap-1.5 rounded-full text-muted-foreground">
+                  <LogOut className="h-4 w-4" />
+                  Sair
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+              <Label className="text-xs font-bold uppercase text-muted-foreground">
+                O teu Link Exclusivo de Recomendação
+              </Label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input readOnly value={partnerLink} className="font-mono text-xs sm:text-sm" />
+                <Button type="button" onClick={handleCopyLink} className="gap-2 shrink-0">
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copied ? "Copiado!" : "Copiar Link"}
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary uppercase">
+                  <Sparkles className="h-4 w-4" />
+                  Patamares de Comissão & Regras
+                </div>
+                <ul className="space-y-2 text-sm text-foreground/90">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
+                    <span>
+                      <strong>Patamar Inicial (1 a 5 adesões):</strong> 10% sobre o valor líquido de cada subscrição paga.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
+                    <span>
+                      <strong>Patamar Intermédio (6 a 14 adesões):</strong> 15% sobre cada subscrição paga.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
+                    <span>
+                      <strong>Patamar Embaixador (15+ adesões):</strong> 20% sobre cada subscrição paga.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
+                    <span>
+                      <strong>Controlo e Levantamento:</strong> Sempre que um cliente adere pelo teu link ou QR Code, o sistema regista o código <code>{unlockedCode}</code> e recebes confirmação por email. Podes pedir o levantamento assim que atingires <strong>50 €</strong> acumulados.
+                    </span>
+                  </li>
+                </ul>
+                <div className="pt-2">
+                  <Button asChild variant="outline" size="sm" className="gap-2 rounded-full">
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Extrato / Levantamento Afiliado (${unlockedCode}) — Portugal365`)}`}
+                    >
+                      <Mail className="h-4 w-4" />
+                      Pedir Extrato ou Levantamento ({CONTACT_EMAIL})
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+                <h3 className="font-display text-lg font-bold">Simulador de Rendimento</h3>
+                <div className="space-y-3 text-sm">
+                  <div>
+                    <div className="flex justify-between font-medium">
+                      <span>Comércio Local / AL / Mobilidade (99 €/ano):</span>
+                      <span className="font-bold text-primary">{simComercio} adesões</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={25}
+                      value={simComercio}
+                      onChange={(e) => setSimComercio(Number(e.target.value))}
+                      className="mt-1 w-full accent-primary"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between font-medium">
+                      <span>Operadores Turísticos (199 €/ano):</span>
+                      <span className="font-bold text-primary">{simOperadores} adesões</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={15}
+                      value={simOperadores}
+                      onChange={(e) => setSimOperadores(Number(e.target.value))}
+                      className="mt-1 w-full accent-primary"
+                    />
+                  </div>
+                </div>
+                <div className="rounded-xl bg-primary/10 p-4 text-center">
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">
+                    Patamar atingido: {(taxaComissao * 100).toFixed(0)}% de comissão
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-bold text-primary">
+                    {ganhoEstimado.toFixed(2).replace(".", ",")} €
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
