@@ -1,9 +1,12 @@
 export const AFFILIATE_TIPO = "afiliado_parceiro";
 export const AFFILIATE_EMAIL_SOURCE_PREFIX = "afiliado-email-sha256:";
+export const AFFILIATE_CONTRIBUTION_PREFIX = "afiliado-ref:";
+export const AMBASSADOR_GOAL = 5;
 
 export interface AffiliateLinks {
   partnerLink: string;
   qrLink: string;
+  ambassadorLink: string;
 }
 
 export interface AffiliateRecordInput {
@@ -38,7 +41,13 @@ export function buildAffiliateLinks(code: string, name: string, localidade: stri
   qrUrl.searchParams.set("ref", code);
   if (localidade.trim()) qrUrl.searchParams.set("local", localidade.trim());
 
-  return { partnerLink: partnerUrl.toString(), qrLink: qrUrl.toString() };
+  const ambassadorUrl = new URL(`/embaixador/${encodeURIComponent(code)}`, origin);
+
+  return {
+    partnerLink: partnerUrl.toString(),
+    qrLink: qrUrl.toString(),
+    ambassadorLink: ambassadorUrl.toString(),
+  };
 }
 
 /** Uses only columns that exist in the live comercio_local_sugestoes table. */
@@ -49,6 +58,7 @@ export function buildAffiliateRecord({ nome, code, localidade, distrito, emailSo
     tipo: AFFILIATE_TIPO,
     distrito,
     concelho: localidade.trim() || "Portugal",
+    pais: "Portugal",
     descricao_pt: `Afiliado Portugal365 (ref: ${code})`,
     fonte: emailSource,
     estado: "ativo",
