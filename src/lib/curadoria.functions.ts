@@ -1,183 +1,266 @@
-import { createClient } from "@supabase/supabase-js";
-import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-import { PONTOS_VIEW } from "@/lib/pontos-interesse";
-import { resolveSupabaseUrl } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 
-export interface CuradoriaItem {
+export const PILOT_PENDING_SLUGS = [
+  "capela-dos-ossos-alcantarilha-silves",
+  "castelo-muralhas-alcantarilha-silves",
+  "igreja-matriz-pera-silves",
+  "capela-nossa-senhora-da-rocha-porches",
+  "igreja-matriz-porches-lagoa",
+  "ponte-romana-zona-ribeirinha-silves",
+  "castelo-paderne-ponte-medieval-albufeira",
+  "observatorio-aves-lagoa-salgados-pera",
+  "mercado-mensal-alcantarilha-silves",
+  "praia-cova-redonda-porches-lagoa",
+  "trilho-costeiro-porches-albandeira-lagoa",
+  "olheiros-agua-doce-olhos-de-agua-albufeira",
+] as const;
+
+export interface CrmPlaceRecord {
   id: string;
   slug: string;
   nome: string;
-  concelho: string;
-  distrito: string;
   categoria: string;
+  subcategoria: string;
+  distrito: string;
+  concelho: string;
+  freguesia: string;
+  morada: string;
+  latitude: string;
+  longitude: string;
+  descricao_pt: string;
+  descricao_en: string;
+  imagem_url: string;
+  horario: string;
+  website: string;
+  telefone: string;
+  fonte_oficial: string;
+  destaque: boolean;
+  ativo: boolean;
   tabela: "recursos_turisticos" | "monumentos" | "miradouros";
-  colunaFoto: "imagem_url" | "foto_url";
-  fotoAtual: string;
 }
 
-function readServerEnv(name: string): string {
-  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
-  return (proc?.env?.[name] ?? "").trim();
+export interface CrmEmpresaRecord {
+  id: string;
+  nome: string;
+  slug: string;
+  area: string;
+  categoria: string;
+  distrito: string;
+  concelho: string;
+  whatsapp: string;
+  email: string;
+  website: string;
+  descricao: string;
+  plano: string;
+  periodo: string;
+  estado: string;
+  codigo_fundador: string;
+  origem: string;
+  destaque: boolean;
+  created_at: string;
 }
 
-function getAdminClient() {
-  const url = resolveSupabaseUrl(readServerEnv("VITE_SUPABASE_URL") || readServerEnv("SUPABASE_URL"));
-  const serviceKey = readServerEnv("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) {
-    throw new Error("Falta a variável SUPABASE_SERVICE_ROLE_KEY no servidor (Vercel).");
-  }
-  return createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+export interface CrmSugestaoRecord {
+  id: string;
+  slug: string;
+  nome: string;
+  tipo: string;
+  distrito: string;
+  concelho: string;
+  descricao_pt: string;
+  imagem_url: string;
+  pais: string;
+  bio_embaixador: string;
+  email_contacto: string;
+  telefone: string;
+  fonte: string;
+  estado: string;
+  created_at: string;
+}
+export interface CrmMarketingPost {
+  id: string;
+  titulo: string;
+  canal: string;
+  conteudo: string;
+  estado: string;
+  created_at: string;
 }
 
-function verifyPin(pin: string): void {
-  const expected = readServerEnv("CURADORIA_PIN") || readServerEnv("ADMIN_PIN") || "portugal365";
-  if (!pin || pin.trim() !== expected) {
-    throw new Error("PIN de curadoria inválido.");
-  }
+export interface WikiPhotoCandidate {
+  title: string;
+  thumbUrl: string;
+  fullUrl: string;
 }
 
-function extractSlugFromInput(raw: string): string {
-  const trimmed = raw.trim();
-  const localMatch = trimmed.match(/\/local\/([^/?#]+)/i);
-  if (localMatch?.[1]) return decodeURIComponent(localMatch[1]);
-  const locaisMatch = trimmed.match(/\/locais\/(?:recurso|monumento|miradouro)%3A([^/?#]+)|\/locais\/(?:recurso|monumento|miradouro):([^/?#]+)/i);
-  if (locaisMatch?.[1] || locaisMatch?.[2]) return decodeURIComponent(locaisMatch[1] ?? locaisMatch[2] ?? "");
-  return trimmed;
+export function getPlanRevenueEur(plano: string, periodo: string): number {
+  const isHalf = periodo === "semestral";
+  if (plano === "comercio_local") return isHalf ? 59 : 99;
+  if (plano === "operador_turistico" || plano === "profissional") return isHalf ? 119 : 199;
+  if (plano === "multi_experiencia" || plano === "destaque") return isHalf ? 199 : 349;
+  return 0;
 }
 
-function detectTableAndColumn(row: Record<string, unknown>): {
-  tabela: "recursos_turisticos" | "monumentos" | "miradouros";
-  colunaFoto: "imagem_url" | "foto_url";
+export function extractAffiliateRefFromEmpresa(emp: CrmEmpresaRecord): {
+  refCode: string;
+  commissionPaid: boolean;
 } {
-  const origem = String(row["origem_tabela"] ?? row["tabela_origem"] ?? row["tabela"] ?? row["tipo_ponto"] ?? row["categoria"] ?? "").toLowerCase();
-  if (origem.includes("monumento")) {
-    return { tabela: "monumentos", colunaFoto: "foto_url" in row ? "foto_url" : "imagem_url" };
-  }
-  if (origem.includes("miradouro")) {
-    return { tabela: "miradouros", colunaFoto: "foto_url" in row ? "foto_url" : "imagem_url" };
-  }
-  return { tabela: "recursos_turisticos", colunaFoto: "imagem_url" in row ? "imagem_url" : "foto_url" };
+  const raw = (emp.codigo_fundador || "").trim();
+  if (!raw) return { refCode: "", commissionPaid: false };
+  const paid = raw.toUpperCase().includes("[PAGO]");
+  const cleaned = raw.replace(/\[PAGO\]/gi, "").replace(/^ref:/i, "").trim();
+  return { refCode: cleaned, commissionPaid: paid };
 }
 
-function base64ToBytes(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
+export function downloadCsvFile(filename: string, headers: string[], rows: Array<Array<string | number | boolean>>): void {
+  const escapeCell = (val: string | number | boolean) => {
+    const str = String(val ?? "").replace(/"/g, '""');
+    return `"${str}"`;
+  };
+  const csvLines = [
+    headers.map(escapeCell).join(";"),
+    ...rows.map((r) => r.map(escapeCell).join(";")),
+  ];
+  const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
-const searchSchema = z.object({
-  pin: z.string().min(1).max(100),
-  query: z.string().min(1).max(300),
-});
 
-export const searchCuradoriaPlaces = createServerFn({ method: "POST" })
-  .inputValidator((data) => searchSchema.parse(data))
-  .handler(async ({ data }): Promise<CuradoriaItem[]> => {
-    verifyPin(data.pin);
-    const admin = getAdminClient();
-    const cleaned = extractSlugFromInput(data.query);
+export function detectPlaceTable(row: Record<string, unknown>): "recursos_turisticos" | "monumentos" | "miradouros" {
+  const origem = String(
+    row["origem_tabela"] ?? row["tabela_origem"] ?? row["tabela"] ?? row["tipo_ponto"] ?? row["categoria"] ?? "",
+  ).toLowerCase();
+  if (origem.includes("monumento")) return "monumentos";
+  if (origem.includes("miradouro")) return "miradouros";
+  return "recursos_turisticos";
+}
+export function mapRowToCrmPlace(row: Record<string, unknown>): CrmPlaceRecord {
+  const tabela = detectPlaceTable(row);
+  return {
+    id: String(row["id"] ?? row["slug"] ?? ""),
+    slug: String(row["slug"] ?? ""),
+    nome: String(row["nome"] ?? row["titulo"] ?? ""),
+    categoria: String(row["categoria"] ?? ""),
+    subcategoria: String(row["subcategoria"] ?? ""),
+    distrito: String(row["distrito"] ?? ""),
+    concelho: String(row["concelho"] ?? ""),
+    freguesia: String(row["freguesia"] ?? ""),
+    morada: String(row["morada"] ?? ""),
+    latitude: row["latitude"] != null ? String(row["latitude"]) : "",
+    longitude: row["longitude"] != null ? String(row["longitude"]) : "",
+    descricao_pt: String(row["descricao_pt"] ?? row["descricao"] ?? ""),
+    descricao_en: String(row["descricao_en"] ?? ""),
+    imagem_url: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
+    horario: String(row["horario"] ?? ""),
+    website: String(row["website"] ?? ""),
+    telefone: String(row["telefone"] ?? ""),
+    fonte_oficial: String(row["fonte_oficial"] ?? row["fonte"] ?? "").trim(),
+    destaque: Boolean(row["destaque"]),
+    ativo: row["ativo"] === undefined ? true : Boolean(row["ativo"]),
+    tabela,
+  };
+}
 
-    const { data: bySlug } = await admin
-      .from(PONTOS_VIEW)
-      .select("*")
-      .eq("slug", cleaned)
-      .limit(10)
-      .returns<Record<string, unknown>[]>();
+export async function uploadFileToOfficialBucket(slug: string, file: File | Blob, contentType?: string): Promise<string | null> {
+  if (!supabase) return null;
+  const mime = contentType || file.type || "image/jpeg";
+  const ext = mime.toLowerCase().includes("png") ? "png" : mime.toLowerCase().includes("webp") ? "webp" : "jpg";
+  const safeSlug = slug.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
+  const storagePath = `curadoria/${safeSlug || "local"}-${Date.now()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("fotos-oficiais")
+    .upload(storagePath, file, { contentType: mime, upsert: true });
+  if (error) return null;
+  const { data } = supabase.storage.from("fotos-oficiais").getPublicUrl(storagePath);
+  return data.publicUrl;
+}
 
-    let rows = bySlug ?? [];
-    if (rows.length === 0) {
-      const { data: byName, error } = await admin
-        .from(PONTOS_VIEW)
-        .select("*")
-        .or(`nome.ilike.%${cleaned}%,concelho.ilike.%${cleaned}%,slug.ilike.%${cleaned}%`)
-        .order("nome", { ascending: true })
-        .limit(25)
-        .returns<Record<string, unknown>[]>();
-      if (error) throw new Error(error.message);
-      rows = byName ?? [];
+export async function searchWikimediaForPlace(
+  nome: string,
+  concelho: string,
+  latitude?: string,
+  longitude?: string,
+  customTerm?: string,
+): Promise<WikiPhotoCandidate[]> {
+  const baseName =
+    customTerm?.trim() ||
+    nome
+      .replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "")
+      .replace(/^Praia (?:Fluvial )?(?:de|do|da|dos|das)\s+/i, "")
+      .replace(/\s*\([^)]*\)/g, "")
+      .split("/")[0]
+      ?.trim() ||
+    nome;
+
+  const candidates = new Map<string, WikiPhotoCandidate>();
+  const commonsApi = ["https://commons", ".wikimedia.org/w/api.php"].join("");
+  const ptWikiApi = ["https://pt", ".wikipedia.org/w/api.php"].join("");
+  const addPages = (pages?: Record<string, { title?: string; imageinfo?: Array<{ thumburl?: string; url?: string }> }>) => {
+    if (!pages) return;
+    for (const page of Object.values(pages)) {
+      const title = page.title ?? "";
+      if (!/\.(jpe?g|png|webp)$/i.test(title)) continue;
+      if (/map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon|planta|location|locator|chart|graph/i.test(title)) continue;
+      const info = page.imageinfo?.[0];
+      if (!info?.thumburl || !info?.url) continue;
+      if (!candidates.has(title)) {
+        candidates.set(title, {
+          title: title.replace(/^File:/i, "").replace(/\.[^.]+$/, ""),
+          thumbUrl: info.thumburl,
+          fullUrl: info.thumburl.replace(/\/\d+px-/, "/1280px-"),
+        });
+      }
     }
+  };
 
-    return rows.map((row) => {
-      const { tabela, colunaFoto } = detectTableAndColumn(row);
-      const foto = String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim();
-      return {
-        id: String(row["id"] ?? row["slug"] ?? ""),
-        slug: String(row["slug"] ?? ""),
-        nome: String(row["nome"] ?? row["titulo"] ?? ""),
-        concelho: String(row["concelho"] ?? ""),
-        distrito: String(row["distrito"] ?? ""),
-        categoria: String(row["categoria"] ?? tabela),
-        tabela,
-        colunaFoto,
-        fotoAtual: foto,
-      };
-    });
-  });
-
-const uploadSchema = z.object({
-  pin: z.string().min(1).max(100),
-  slug: z.string().min(1).max(200),
-  fileName: z.string().min(1).max(200),
-  mimeType: z.string().regex(/^image\/(jpeg|jpg|png|webp)$/i),
-  base64: z.string().min(10).max(8_000_000),
-});
-
-export const uploadCuradoriaPhoto = createServerFn({ method: "POST" })
-  .inputValidator((data) => uploadSchema.parse(data))
-  .handler(async ({ data }): Promise<{ url: string }> => {
-    verifyPin(data.pin);
-    const admin = getAdminClient();
-    const ext = data.mimeType.toLowerCase().includes("png") ? "png" : data.mimeType.toLowerCase().includes("webp") ? "webp" : "jpg";
-    const safeSlug = data.slug.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
-    const storagePath = `curadoria/${safeSlug}-${Date.now()}.${ext}`;
-    const bytes = base64ToBytes(data.base64);
-
-    const { error: uploadError } = await admin.storage
-      .from("fotos-oficiais")
-      .upload(storagePath, bytes, { contentType: data.mimeType, upsert: true });
-
-    if (uploadError) throw new Error(`Erro no upload: ${uploadError.message}`);
-
-    const { data: pub } = admin.storage.from("fotos-oficiais").getPublicUrl(storagePath);
-    return { url: pub.publicUrl };
-  });
-
-const updateSchema = z.object({
-  pin: z.string().min(1).max(100),
-  id: z.string().min(1).max(200),
-  slug: z.string().min(1).max(200),
-  tabela: z.enum(["recursos_turisticos", "monumentos", "miradouros"]),
-  colunaFoto: z.enum(["imagem_url", "foto_url"]),
-  novaUrl: z.string().url().startsWith("https://"),
-});
-
-export const updateCuradoriaPhoto = createServerFn({ method: "POST" })
-  .inputValidator((data) => updateSchema.parse(data))
-  .handler(async ({ data }): Promise<{ ok: true }> => {
-    verifyPin(data.pin);
-    const admin = getAdminClient();
-
-    const tryTables: Array<"recursos_turisticos" | "monumentos" | "miradouros"> = [
-      data.tabela,
-      ...(["recursos_turisticos", "monumentos", "miradouros"] as const).filter((t) => t !== data.tabela),
-    ];
-
-    for (const table of tryTables) {
-      const col = table === "recursos_turisticos" ? "imagem_url" : "foto_url";
-      const { data: updated, error } = await admin
-        .from(table)
-        .update({ [col]: data.novaUrl })
-        .eq("slug", data.slug)
-        .select("slug");
-      if (!error && updated && updated.length > 0) {
-        return { ok: true };
+  try {
+    const qWiki = encodeURIComponent(customTerm?.trim() ? baseName : `${baseName} ${concelho}`);
+    const resWiki = await fetch(
+      `${ptWikiApi}?action=query&generator=search&gsrsearch=${qWiki}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json&origin=*`,
+    );
+    if (resWiki.ok) {
+      const jsonWiki = await resWiki.json();
+      const wikiPages = jsonWiki?.query?.pages as Record<string, { title?: string; thumbnail?: { source?: string } }> | undefined;
+      if (wikiPages) {
+        for (const wp of Object.values(wikiPages)) {
+          const wpTitle = wp.title ?? "";
+          const src = wp.thumbnail?.source;
+          if (!src || /map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon/i.test(src)) continue;
+          if (!candidates.has(wpTitle)) {
+            candidates.set(wpTitle, { title: `${wpTitle} (Wikipédia PT)`, thumbUrl: src, fullUrl: src });
+          }
+        }
       }
     }
 
-    throw new Error("Não foi possível atualizar o registo nas tabelas (verifica se o slug existe).");
-  });
+    const qExact = encodeURIComponent(customTerm?.trim() ? baseName : `intitle:"${baseName}"`);
+    const res1 = await fetch(
+      `${commonsApi}?action=query&generator=search&gsrsearch=${qExact}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`,
+    );
+    if (res1.ok) {
+      const json1 = await res1.json();
+      addPages(json1?.query?.pages);
+    }
+
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    if (candidates.size < 4 && Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && !customTerm?.trim()) {
+      const res2 = await fetch(
+        `${commonsApi}?action=query&generator=geosearch&ggscoord=${lat}|${lng}&ggsradius=150&ggsnamespace=6&ggslimit=10&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`,
+      );
+      if (res2.ok) {
+        const json2 = await res2.json();
+        addPages(json2?.query?.pages);
+      }
+    }
+  } catch {
+    return [...candidates.values()].slice(0, 12);
+  }
+
+  return [...candidates.values()].slice(0, 12);
+}
