@@ -39,16 +39,17 @@ const STORAGE_KEY = "pt365_afiliado_v1";
 export const Route = createFileRoute("/afiliados")({
   head: () => ({
     meta: [
-      { title: "Programa de Afiliados — Portugal365 (PT365)" },
+      { title: "Afiliados & Embaixadores — Portugal365 (PT365)" },
       {
         name: "description",
         content:
-          "Ajuda a valorizar o comércio local e gera um rendimento extra a divulgar o Portugal365. Comissões desde 10%.",
+          "Aberto a particulares, parceiros e promotores: ajuda a construir o guia de Portugal, conquista o selo de Embaixador Oficial e ganha comissões desde 10%.",
       },
-      { property: "og:title", content: "Programa de Afiliados — Portugal365 (PT365)" },
+      { property: "og:title", content: "Afiliados & Embaixadores — Portugal365 (PT365)" },
       {
         property: "og:description",
-        content: "Ajuda a valorizar o comércio local e gera um rendimento extra a divulgar o Portugal365. Comissões desde 10%.",
+        content:
+          "Participa na comunidade Portugal365, submete locais e fotos reais e ganha comissões desde 10%.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -321,13 +322,13 @@ function AfiliadosPage() {
         <div className="max-w-3xl space-y-3">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-free/15 px-3 py-1 text-xs font-bold text-free uppercase">
             <TrendingUp className="h-3.5 w-3.5" />
-            Programa de Afiliados Portugal365
+            Aberto a Particulares, Parceiros & Promotores
           </div>
           <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">
-            Cresce connosco e gera um rendimento extra
+            Ajuda a construir o guia de Portugal e ganha com isso
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            O <strong>Portugal365</strong> liga visitantes ao património gratuito e aos negócios locais sem comissões. Ao tornares-te afiliado, fortaleces a tua região e ganhas <strong>comissões desde 10%</strong>.
+            O <strong>Portugal365</strong> é um projeto vivo feito com a comunidade. <strong>Qualquer pessoa</strong> — particular, anfitrião de alojamento, comerciante ou promotor — pode ativar gratuitamente o seu painel abaixo para <strong>submeter locais e fotos reais</strong> (conquistando a sua página pública de <strong>Embaixador Oficial</strong>) e ainda ganhar <strong>comissões desde 10%</strong> ao recomendar negócios locais.
           </p>
         </div>
 
@@ -335,25 +336,25 @@ function AfiliadosPage() {
           <div className="rounded-2xl border border-border bg-card p-6">
             <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
               <HeartHandshake className="h-4 w-4" />
-              Vantagens de ser afiliado
+              Duas formas de participar (100% Grátis)
             </div>
             <ul className="space-y-2.5 text-sm text-foreground/90">
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Propósito & Cultura:</strong> Divulga locais gratuitos e cultura local durante todo o ano.
+                  <strong>Comunidade & Embaixador:</strong> Qualquer particular ou parceiro pode enviar 5 fichas grátis ou fotos reais e desbloquear a sua página pública personalizada com foto, país e selo oficial.
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Fácil de recomendar:</strong> Adesão sem comissões por cliente (0%) e contacto direto.
+                  <strong>Rendimento Extra (10% a 20%):</strong> Partilha o teu link ou Cartaz QR com cafés, alojamentos, mobilidade e operadores (que aderem com 0% de comissões por cliente).
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Rendimento extra:</strong> Comissões desde 10% sem metas obrigatórias nem custos de entrada.
+                  <strong>Sem metas nem custos:</strong> Participas ao teu ritmo, na tua zona ou em qualquer ponto do país.
                 </span>
               </li>
             </ul>
@@ -362,20 +363,20 @@ function AfiliadosPage() {
           <div className="rounded-2xl border border-border bg-card p-6">
             <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
               <Sparkles className="h-4 w-4" />
-              Como funciona em 3 passos
+              Como ativar em 30 segundos
             </div>
             <ul className="space-y-2.5 text-sm text-foreground/90">
               <li className="flex items-start gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">1</span>
-                <span><strong>Ativa o registo abaixo:</strong> Recebes o teu código e abres logo o painel.</span>
+                <span><strong>Cria o teu acesso gratuito abaixo:</strong> Gera o teu código pessoal e abre imediatamente o painel interativo.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">2</span>
-                <span><strong>Partilha o link ou Kit QR:</strong> Indica alojamentos, cafés, mobilidade (táxis e transfers) e operadores.</span>
+                <span><strong>Contribui ou partilha:</strong> Envia fotos/locais da tua região para desbloquear o perfil de Embaixador ou partilha o teu link com negócios locais.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">3</span>
-                <span><strong>Acompanha os ganhos:</strong> Cada subscrição com o teu código fica associada ao teu perfil.</span>
+                <span><strong>Acompanha tudo no painel:</strong> Vê as tuas contribuições aprovadas, o progresso para Embaixador e as adesões registadas.</span>
               </li>
             </ul>
           </div>
@@ -389,7 +390,7 @@ function AfiliadosPage() {
                 onClick={() => { setTab("novo"); setErrorMsg(null); }}
                 className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "novo" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
-                Novo Registo de Afiliado
+                Ativar Acesso Gratuito (Particular / Parceiro / Afiliado)
               </button>
               <button
                 type="button"
@@ -397,7 +398,7 @@ function AfiliadosPage() {
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "existente" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                Já sou afiliado (reabrir painel)
+                Já tenho código (reabrir painel)
               </button>
             </div>
 
@@ -408,7 +409,7 @@ function AfiliadosPage() {
             {tab === "novo" ? (
               <form onSubmit={handleJoin} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
                 <div className="space-y-1.5">
-                  <Label htmlFor="af-nome">Nome ou Espaço *</Label>
+                  <Label htmlFor="af-nome">O teu Nome ou Espaço *</Label>
                   <Input id="af-nome" required placeholder="Ex: Maria Santos" value={nome} onChange={(e) => setNome(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
@@ -417,11 +418,11 @@ function AfiliadosPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="af-local">Concelho / Zona</Label>
-                  <Input id="af-local" placeholder="Ex: Coimbra" value={localidade} onChange={(e) => setLocalidade(e.target.value)} />
+                  <Input id="af-local" placeholder="Ex: Armação de Pêra, Silves" value={localidade} onChange={(e) => setLocalidade(e.target.value)} />
                 </div>
                 <div className="sm:col-span-3">
                   <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-8 font-bold">
-                    {submitting ? "A gerar código..." : "Concluir Adesão e Desbloquear"}
+                    {submitting ? "A ativar painel..." : "Ativar Painel Gratuito e Desbloquear"}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
@@ -429,7 +430,7 @@ function AfiliadosPage() {
             ) : (
               <form onSubmit={handleLookup} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="flex-1 space-y-1.5">
-                  <Label htmlFor="af-lookup">O teu Email ou Código de Afiliado *</Label>
+                  <Label htmlFor="af-lookup">O teu Email ou Código *</Label>
                   <Input id="af-lookup" required placeholder="Ex: maria@exemplo.pt ou maria-santos-482" value={lookupQuery} onChange={(e) => setLookupQuery(e.target.value)} />
                 </div>
                 <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
@@ -445,7 +446,7 @@ function AfiliadosPage() {
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
                   <Unlock className="h-3.5 w-3.5" />
-                  Painel de Afiliado Desbloqueado
+                  Painel de Afiliado & Embaixador Ativo
                 </div>
                 <h2 className="font-display text-2xl font-bold">
                   Bem-vindo, {unlockedName}! O teu código é <span className="text-primary">{unlockedCode}</span>
@@ -486,12 +487,11 @@ function AfiliadosPage() {
               </div>
             </div>
 
-            {/* GAMIFICAÇÃO: EMBAIXADOR PORTUGAL365 (5 CONTRIBUIÇÕES APROVADAS) */}
             <div className="space-y-5 rounded-2xl border-2 border-primary/25 bg-card p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
                   <Award className="h-4 w-4" />
-                  Prémio de Contribuição • Selo Embaixador Portugal365
+                  Comunidade • Selo Embaixador Portugal365
                 </div>
                 <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
                   {approvedCount} / {goal} Aprovadas ({progressPercent}%)
@@ -600,7 +600,6 @@ function AfiliadosPage() {
                   </ul>
                 </div>
               ) : null}
-              {/* EDITOR DE PERFIL DE EMBAIXADOR (BLOQUEADO ATÉ 5/5 APROVADAS) */}
               {!ambassadorUnlocked ? (
                 <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-xs text-muted-foreground">
                   <Lock className="h-5 w-5 shrink-0 text-primary" />
@@ -776,3 +775,4 @@ function AfiliadosPage() {
     </div>
   );
 }
+
