@@ -96,7 +96,6 @@ const GLOSSARIO_VISITANTE = [
       "Quando lês o cartaz QR num alojamento local, café ou serviço de Mobilidade (Táxis e Transfers), o guia abre com uma mensagem personalizada desse espaço e os pontos perto de ti.",
   },
 ] as const;
-
 const FAQ_ITEMS: FaqItem[] = [
   {
     tema: "cultura",
@@ -226,6 +225,7 @@ function AjudaPage() {
             );
           })}
         </div>
+
         <div className="mt-8 space-y-3">
           {filtradas.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
