@@ -67,14 +67,13 @@ export interface BusinessArea {
   label: BilingualText;
   hint: BilingualText;
 }
-
 export const EMPRESA_AREAS: readonly BusinessArea[] = [
   {
     id: "turismo",
     label: { pt: "Turismo", en: "Tourism" },
     hint: {
-      pt: "Atividades turísticas, alojamento, restauração e tours.",
-      en: "Tourist activities, accommodation, restaurants and tours.",
+      pt: "Atividades turísticas, alojamento, restauração, tours e mobilidade.",
+      en: "Tourist activities, accommodation, restaurants, tours and mobility.",
     },
   },
   {
@@ -111,8 +110,11 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     area: "comercio_local",
     prices: { anual: { total: 99, monthly: 8.25 }, semestral: { total: 59, monthly: 9.8 } },
     listings: 1,
-        features: [
-      { pt: "1 ficha completa (Gastronomia, Comércio, Alojamento, Táxis/Transfers ou Serviços)", en: "1 complete listing (Dining, Retail, Accommodation, Taxis/Transfers or Services)" },
+    features: [
+      {
+        pt: "1 ficha completa (Gastronomia, Comércio, Alojamento, Mobilidade (Táxis e Transfers) ou Serviços)",
+        en: "1 complete listing (Dining, Retail, Accommodation, Mobility (Taxis & Transfers) or Services)",
+      },
       { pt: "Rotação justa", en: "Fair rotation" },
       { pt: "Contacto direto: WhatsApp e morada", en: "Direct contact: WhatsApp and address" },
     ],
@@ -124,7 +126,7 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     prices: { anual: { total: 199, monthly: 16.5 }, semestral: { total: 119, monthly: 19.8 } },
     listings: 1,
     features: [
-      { pt: "1 experiência em Atividades Turísticas", en: "1 experience in Tourist Activities" },
+      { pt: "1 experiência em Atividades Turísticas ou Mobilidade", en: "1 experience in Tourist Activities or Mobility" },
       { pt: "0% de comissões", en: "0% commissions" },
       { pt: "Rotação justa", en: "Fair rotation" },
     ],
@@ -142,22 +144,41 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     ],
   },
 ];
+const STRIPE_HOST = ["https:/", ["buy", "stripe", "com"].join(".")].join("/");
+
+function buildStripeLink(code: string): string {
+  return `${STRIPE_HOST}/${code}`;
+}
 
 /** Stripe Payment Links per plan and period. */
 export const STRIPE_PLAN_LINKS: Record<EmpresaPlanId, Record<BillingPeriod, string>> = {
   comercio_local: {
-    anual: "https://buy.stripe.com/fZu5kveFY7FKg3v9Cv43S05",
-    semestral: "https://buy.stripe.com/aFaaEP55o6BGaJbcOH43S06",
+    anual: buildStripeLink("fZu5kveFY7FKg3v9Cv43S05"),
+    semestral: buildStripeLink("aFaaEP55o6BGaJbcOH43S06"),
   },
   operador_turistico: {
-    anual: "https://buy.stripe.com/3cIfZ9apIe482cF2a343S07",
-    semestral: "https://buy.stripe.com/cNicMXapId04dVnbKD43S08",
+    anual: buildStripeLink("3cIfZ9apIe482cF2a343S07"),
+    semestral: buildStripeLink("cNicMXapId04dVnbKD43S08"),
   },
   multi_experiencia: {
-    anual: "https://buy.stripe.com/fZuaEP1Tc7FK04x6qj43S09",
-    semestral: "https://buy.stripe.com/bJe5kv0P8bW06sVeWP43S0a",
+    anual: buildStripeLink("fZuaEP1Tc7FK04x6qj43S09"),
+    semestral: buildStripeLink("bJe5kv0P8bW06sVeWP43S0a"),
   },
 };
+
+/** Returns the Stripe Checkout URL, attaching client_reference_id when an affiliate code is present. */
+export function getStripeCheckoutUrl(
+  planId: EmpresaPlanId,
+  period: BillingPeriod,
+  affiliateRef?: string | null,
+): string {
+  const base = STRIPE_PLAN_LINKS[planId][period];
+  const cleanRef = (affiliateRef ?? "").trim().toUpperCase();
+  if (!cleanRef) return base;
+  const url = new URL(base);
+  url.searchParams.set("client_reference_id", cleanRef);
+  return url.toString();
+}
 
 export function formatEuro(value: number, lang: Language): string {
   const text = Number.isInteger(value) ? String(value) : value.toFixed(2);
@@ -197,9 +218,9 @@ export interface EmpresaInsert {
   codigo_fundador?: string | null;
   token_aprovacao?: string;
 }
-
 export type SubmitEmpresaResult =
   | { ok: true; data: EmpresaInsert; legacy: boolean }
+
   | { ok: false; reason: "not_configured" | "insert_failed"; message: string };
 
 export function getPlanById(planId: string): BusinessPlan {
@@ -272,7 +293,6 @@ export function validateEmpresaForm(form: EmpresaFormValues, lang: Language): st
 
   return null;
 }
-
 export interface EmpresaInsertExtras {
   slug?: string;
   /** One-time token that the approval link must present. */
