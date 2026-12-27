@@ -130,7 +130,6 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       </ul>
       <p style="font-size:12px;color:#666">Guarda este email para consultares o teu código sempre que precisares.</p>
     </div>`;
-
     const emailSent = await sendAffiliateEmail(cleanEmail, `O teu Código de Afiliado Portugal365: ${code}`, affiliateHtml);
 
     try {
