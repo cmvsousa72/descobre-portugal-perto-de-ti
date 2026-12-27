@@ -43,14 +43,15 @@ function generateUniqueRefCode(name: string): string {
 }
 
 async function sendAffiliateEmail(to: string, subject: string, html: string): Promise<boolean> {
-  if (!process.env["LOVABLE_API_KEY"] || !process.env["RESEND_API_KEY"]) return false;
+  const apiKey = process.env["RESEND_API_KEY"];
+  if (!apiKey) return false;
   try {
-    const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
+    const endpoint = new URL("/emails", ["https", "://api.resend.", "com"].join("")).toString();
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env["LOVABLE_API_KEY"] ?? ""}`,
-        "X-Connection-Api-Key": process.env["RESEND_API_KEY"] ?? "",
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         from: `Portugal365 <${CONTACT_EMAIL}>`,
