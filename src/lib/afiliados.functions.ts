@@ -134,7 +134,6 @@ export const registerAfiliado = createServerFn({ method: "POST" })
     });
     const { error: insertError } = await supabase.from("comercio_local_sugestoes").insert(record);
     if (insertError) return { ok: false as const, message: `Erro ao gravar registo: ${insertError.message}` };
-
     const { partnerLink, qrLink } = buildAffiliateLinks(code, cleanName, cleanLocal);
     const affiliateHtml = `<div style="font-family:Arial,sans-serif;color:#1B365D;max-width:560px">
       <h2 style="margin:0 0 8px">Bem-vindo ao Programa de Afiliados Portugal365!</h2>
@@ -163,6 +162,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
 
     return { ok: true as const, code, nome: cleanName, localidade: cleanLocal, emailSent, alreadyExisted: false };
   });
+
 export const lookupAfiliado = createServerFn({ method: "POST" })
   .inputValidator((data) => lookupInput.parse(data))
   .handler(async ({ data }) => {
@@ -203,7 +203,6 @@ export const lookupAfiliado = createServerFn({ method: "POST" })
 
     return { ok: true as const, code, nome: row.nome || code, localidade: row.concelho || "" };
   });
-
 export const getAffiliateProgress = createServerFn({ method: "POST" })
   .inputValidator((data) => progressInput.parse(data))
   .handler(async ({ data }) => {
@@ -252,6 +251,7 @@ export const getAffiliateProgress = createServerFn({ method: "POST" })
       },
     };
   });
+
 export const submitAffiliateContribution = createServerFn({ method: "POST" })
   .inputValidator((data) => contributionInput.parse(data))
   .handler(async ({ data }) => {
@@ -269,7 +269,6 @@ export const submitAffiliateContribution = createServerFn({ method: "POST" })
       .slice(0, 40);
     const stamp = Date.now().toString(36);
     const cleanPhoto = (data.fotoUrl ?? "").trim();
-
     const { error } = await supabase.from("comercio_local_sugestoes").insert({
       slug: `contrib-${slugBase || "local"}-${stamp}`,
       nome: titulo,
@@ -316,4 +315,56 @@ export const updateAmbassadorProfile = createServerFn({ method: "POST" })
     if (error) return { ok: false as const, message: `Não foi possível atualizar o perfil: ${error.message}` };
 
     return { ok: true as const };
+  });
+
+export const getAmbassadorPublicProfile = createServerFn({ method: "GET" })
+  .inputValidator((data) => progressInput.parse(data))
+  .handler(async ({ data }) => {
+    if (!supabase) return { ok: false as const, reason: "unavailable" as const };
+    const code = data.code.trim().toLowerCase();
+    const sourceKey = `${AFFILIATE_CONTRIBUTION_PREFIX}${code}`;
+
+    const [{ data: profile }, { data: items }] = await Promise.all([
+      supabase
+        .from("comercio_local_sugestoes")
+        .select("nome, concelho, pais, imagem_url, bio_embaixador")
+        .eq("tipo", AFFILIATE_TIPO)
+        .eq("slug", `afiliado-${code}`)
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("comercio_local_sugestoes")
+        .select("slug, nome, concelho, descricao_pt, imagem_url, estado, tipo")
+        .eq("fonte", sourceKey)
+        .in("estado", ["aprovado", "ativo"])
+        .order("created_at", { ascending: false })
+        .limit(30),
+    ]);
+
+    if (!profile) return { ok: false as const, reason: "not_found" as const };
+
+    const approvedItems = (items ?? []).map((item) => ({
+      slug: item.slug ?? "",
+      titulo: item.nome ?? "Tesouro Local",
+      localidade: item.concelho ?? "Portugal",
+      descricao: item.descricao_pt ?? "",
+      imagemUrl: item.imagem_url ?? "",
+      tipo: item.tipo ?? "afiliado_ficha",
+    }));
+
+    return {
+      ok: true as const,
+      code,
+      goal: AMBASSADOR_GOAL,
+      approvedCount: approvedItems.length,
+      unlocked: approvedItems.length >= AMBASSADOR_GOAL,
+      ambassador: {
+        nome: profile.nome ?? code,
+        localidade: profile.concelho ?? "Portugal",
+        pais: profile.pais ?? "Portugal",
+        imagemUrl: profile.imagem_url ?? "",
+        bio: profile.bio_embaixador ?? "",
+      },
+      contributions: approvedItems,
+    };
   });
