@@ -65,7 +65,6 @@ async function sendAffiliateEmail(to: string, subject: string, html: string): Pr
     return false;
   }
 }
-
 export const registerAfiliado = createServerFn({ method: "POST" })
   .inputValidator((data) => registerInput.parse(data))
   .handler(async ({ data }) => {
@@ -84,7 +83,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
 
-    if (existingError) return { ok: false as const, message: "Não foi possível verificar o registo. Tenta novamente." };
+    if (existingError) return { ok: false as const, message: `Erro ao verificar registo: ${existingError.message}` };
 
     const existingCode = extractAffiliateCode(existing?.descricao_pt);
     if (existing && existingCode) {
@@ -108,7 +107,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       emailSource,
     });
     const { error: insertError } = await supabase.from("comercio_local_sugestoes").insert(record);
-    if (insertError) return { ok: false as const, message: "Não foi possível gravar o registo. Tenta novamente." };
+    if (insertError) return { ok: false as const, message: `Erro ao gravar registo: ${insertError.message}` };
 
     const { partnerLink, qrLink } = buildAffiliateLinks(code, cleanName, cleanLocal);
     const affiliateHtml = `<div style="font-family:Arial,sans-serif;color:#1B365D;max-width:560px">
@@ -132,11 +131,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       <p style="font-size:12px;color:#666">Guarda este email para consultares o teu código sempre que precisares.</p>
     </div>`;
 
-    const emailSent = await sendAffiliateEmail(
-      cleanEmail,
-      `O teu Código de Afiliado Portugal365: ${code}`,
-      affiliateHtml,
-    );
+    const emailSent = await sendAffiliateEmail(cleanEmail, `O teu Código de Afiliado Portugal365: ${code}`, affiliateHtml);
 
     try {
       await sendToInbox(
@@ -144,17 +139,10 @@ export const registerAfiliado = createServerFn({ method: "POST" })
         `<p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p>`,
       );
     } catch {
-      // O registo já está gravado; uma falha de email não deve bloquear o painel.
+      // Ignora falha de notificação interna
     }
 
-    return {
-      ok: true as const,
-      code,
-      nome: cleanName,
-      localidade: cleanLocal,
-      emailSent,
-      alreadyExisted: false,
-    };
+    return { ok: true as const, code, nome: cleanName, localidade: cleanLocal, emailSent, alreadyExisted: false };
   });
 
 export const lookupAfiliado = createServerFn({ method: "POST" })
@@ -195,10 +183,5 @@ export const lookupAfiliado = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
     }
 
-    return {
-      ok: true as const,
-      code,
-      nome: row.nome || code,
-      localidade: row.concelho || "",
-    };
+    return { ok: true as const, code, nome: row.nome || code, localidade: row.concelho || "" };
   });
