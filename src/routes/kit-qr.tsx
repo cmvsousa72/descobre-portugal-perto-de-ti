@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2, Check, Copy, Heart, ImagePlus, Printer, Share2, Sparkles } from "lucide-react";
-import { useMemo, useState, type ChangeEvent } from "react";
-import heroPortugal from "@/assets/hero-portugal.jpg";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import heroPortugal from "@/assets/hero-portugal.jpg?inline";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,8 @@ function KitQrPage() {
   const [photoUrl, setPhotoUrl] = useState<string>(heroPortugal);
   const [format, setFormat] = useState<"a5" | "a6" | "a7">("a5");
   const [copied, setCopied] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  const [qrError, setQrError] = useState(false);
   const refCode = search.ref ?? "";
 
   const shareUrl = useMemo(() => {
@@ -92,8 +94,24 @@ function KitQrPage() {
     return url.toString();
   }, [refCode, hostName, businessType, locationLabel, socialMsg, mode]);
 
-  const qrApiHost = ["api", "qrserver", "com"].join(".");
-  const qrImageUrl = `https://${qrApiHost}/v1/create-qr-code/?size=512x512&margin=0&data=${encodeURIComponent(shareUrl)}`;
+  useEffect(() => {
+    let cancelled = false;
+    setQrDataUrl("");
+    setQrError(false);
+
+    void import("qrcode")
+      .then(({ toDataURL }) => toDataURL(shareUrl, { errorCorrectionLevel: "M", margin: 0, width: 512 }))
+      .then((dataUrl) => {
+        if (!cancelled) setQrDataUrl(dataUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setQrError(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shareUrl]);
 
   const handlePhotoUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -102,10 +120,16 @@ function KitQrPage() {
     reader.onload = () => {
       if (typeof reader.result === "string") setPhotoUrl(reader.result);
     };
+    reader.onerror = () => setPhotoUrl(heroPortugal);
     reader.readAsDataURL(file);
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = async () => {
+    const poster = document.getElementById("qr-poster");
+    const images = poster ? Array.from(poster.querySelectorAll("img")) : [];
+    await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+    window.print();
+  };
 
   const handleCopyLink = async () => {
     try {
@@ -279,7 +303,7 @@ function KitQrPage() {
             </div>
 
             <div className="flex flex-wrap gap-2.5 pt-2">
-              <Button type="button" onClick={handlePrint} className="flex-1 gap-2 rounded-full">
+              <Button type="button" onClick={() => void handlePrint()} disabled={!qrDataUrl || qrError} className="flex-1 gap-2 rounded-full">
                 <Printer className="h-4 w-4" />
                 Imprimir / Guardar PDF
               </Button>
@@ -291,6 +315,9 @@ function KitQrPage() {
           </div>
           <div className="flex flex-col items-center justify-center lg:col-span-6">
             <div
+              id="qr-poster"
+              data-testid="qr-poster"
+              data-format={format}
               className={`relative overflow-hidden rounded-3xl border-4 border-card bg-[#FAF6EE] text-foreground shadow-2xl transition-all print:border-2 print:border-black print:shadow-none ${
                 format === "a5"
                   ? "w-full max-w-[420px]"
@@ -301,12 +328,15 @@ function KitQrPage() {
             >
               <div className={`relative w-full overflow-hidden bg-[#1B365D] ${format === "a7" ? "h-36" : "h-48"}`}>
                 <img
-                  src={photoUrl || heroPortugal}
+                  src={photoUrl}
                   alt="Portugal365"
+                  data-testid="qr-poster-photo"
                   width={1200}
                   height={630}
-                  onError={(e) => {
-                    e.currentTarget.src = heroPortugal;
+                  fetchPriority="high"
+                  decoding="async"
+                  onError={() => {
+                    if (photoUrl !== heroPortugal) setPhotoUrl(heroPortugal);
                   }}
                   className="h-full w-full object-cover"
                 />
@@ -339,13 +369,24 @@ function KitQrPage() {
                 </p>
 
                 <div className="my-4 rounded-2xl border-2 border-border bg-white p-3 shadow-sm">
-                  <img
-                    src={qrImageUrl}
-                    alt="QR Code Portugal365"
-                    width={512}
-                    height={512}
-                    className={format === "a7" ? "h-36 w-36" : "h-44 w-44"}
-                  />
+                  {qrDataUrl ? (
+                    <img
+                      src={qrDataUrl}
+                      alt="QR Code Portugal365"
+                      data-testid="qr-code-image"
+                      width={512}
+                      height={512}
+                      decoding="async"
+                      className={format === "a7" ? "h-36 w-36" : "h-44 w-44"}
+                    />
+                  ) : (
+                    <div
+                      role="status"
+                      className={`${format === "a7" ? "h-36 w-36" : "h-44 w-44"} flex items-center justify-center p-4 text-center text-xs text-muted-foreground`}
+                    >
+                      {qrError ? "Não foi possível gerar o QR. Atualiza a página." : "A gerar QR…"}
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-full bg-primary px-4 py-1 text-xs font-bold tracking-wide text-primary-foreground">

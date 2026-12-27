@@ -1,5 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getNationalDistrictForMunicipality } from "@/data/distritos";
+import {
+  AFFILIATE_TIPO,
+  buildAffiliateLinks,
+  buildAffiliateRecord,
+  extractAffiliateCode,
+  getAffiliateEmailSource,
+} from "@/lib/afiliados";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { escapeHtml, sendToInbox } from "@/lib/empresas-registo.server";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +22,12 @@ const lookupInput = z.object({
   query: z.string().min(2).max(160),
 });
 
+type AffiliateRow = {
+  nome: string | null;
+  concelho: string | null;
+  descricao_pt: string | null;
+};
+
 function generateUniqueRefCode(name: string): string {
   const base = name
     .normalize("NFD")
@@ -22,7 +36,9 @@ function generateUniqueRefCode(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 20);
-  const suffix = Math.floor(100 + Math.random() * 900);
+  const random = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(random);
+  const suffix = 100 + ((random[0] ?? 0) % 900);
   return `${base || "pt365"}-${suffix}`;
 }
 
@@ -48,55 +64,52 @@ async function sendAffiliateEmail(to: string, subject: string, html: string): Pr
     return false;
   }
 }
+
 export const registerAfiliado = createServerFn({ method: "POST" })
   .inputValidator((data) => registerInput.parse(data))
   .handler(async ({ data }) => {
+    if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
+
     const cleanName = data.nome.trim();
     const cleanEmail = data.email.trim().toLowerCase();
     const cleanLocal = (data.localidade ?? "").trim();
+    const emailSource = await getAffiliateEmailSource(cleanEmail);
 
-    // 1. Verifica se este email já tem um código registado no Supabase
-    if (supabase) {
-      const { data: existing } = await supabase
-        .from("comercio_local_sugestoes")
-        .select("nome, concelho, descricao_pt")
-        .eq("tipo", "afiliado_parceiro")
-        .ilike("email_contacto", cleanEmail)
-        .limit(1)
-        .maybeSingle();
+    const { data: existing, error: existingError } = await supabase
+      .from("comercio_local_sugestoes")
+      .select("nome, concelho, descricao_pt")
+      .eq("tipo", AFFILIATE_TIPO)
+      .eq("fonte", emailSource)
+      .limit(1)
+      .maybeSingle();
 
-      if (existing?.descricao_pt) {
-        const match = existing.descricao_pt.match(/ref:\s*([a-z0-9-]+)/i);
-        if (match?.[1]) {
-          return {
-            ok: true as const,
-            code: match[1],
-            nome: existing.nome || cleanName,
-            localidade: existing.concelho || cleanLocal,
-            emailSent: false,
-            alreadyExisted: true,
-          };
-        }
-      }
+    if (existingError) return { ok: false as const, message: "Não foi possível verificar o registo. Tenta novamente." };
+
+    const existingCode = extractAffiliateCode(existing?.descricao_pt);
+    if (existing && existingCode) {
+      return {
+        ok: true as const,
+        code: existingCode,
+        nome: existing.nome || cleanName,
+        localidade: existing.concelho || cleanLocal,
+        emailSent: false,
+        alreadyExisted: true,
+      };
     }
+    if (existing) return { ok: false as const, message: "O registo existente não tem um código válido." };
 
-    // 2. Gera novo código único e grava no Supabase
     const code = generateUniqueRefCode(cleanName);
-    if (supabase) {
-      await supabase.from("comercio_local_sugestoes").insert({
-        nome: cleanName,
-        concelho: cleanLocal || "Portugal",
-        tipo: "afiliado_parceiro",
-        email_contacto: cleanEmail,
-        descricao_pt: `Afiliado Portugal365 (ref: ${code})`,
-        estado: "ativo",
-      });
-    }
+    const record = buildAffiliateRecord({
+      nome: cleanName,
+      code,
+      localidade: cleanLocal,
+      distrito: getNationalDistrictForMunicipality(cleanLocal) ?? "faro",
+      emailSource,
+    });
+    const { error: insertError } = await supabase.from("comercio_local_sugestoes").insert(record);
+    if (insertError) return { ok: false as const, message: "Não foi possível gravar o registo. Tenta novamente." };
 
-    const partnerLink = `https://portugal365.pt{code}`;
-    const qrLink = `https://portugal365.pt{encodeURIComponent(cleanName)}&ref=${encodeURIComponent(code)}${cleanLocal ? `&local=${encodeURIComponent(cleanLocal)}` : ""}`;
-
-    // 3. Envia email de confirmação ao afiliado com o seu código e condições
+    const { partnerLink, qrLink } = buildAffiliateLinks(code, cleanName, cleanLocal);
     const affiliateHtml = `<div style="font-family:Arial,sans-serif;color:#1B365D;max-width:560px">
       <h2 style="margin:0 0 8px">Bem-vindo ao Programa de Afiliados Portugal365!</h2>
       <p style="margin:0 0 16px;color:#333">Olá <strong>${escapeHtml(cleanName)}</strong>, o teu registo como afiliado está ativo.</p>
@@ -124,11 +137,14 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       affiliateHtml,
     );
 
-    // 4. Alerta também a caixa geral@portugal365.pt
-    await sendToInbox(
-      `Novo Afiliado Registado: ${cleanName} (${code})`,
-      `<p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p>`,
-    );
+    try {
+      await sendToInbox(
+        `Novo Afiliado Registado: ${cleanName} (${code})`,
+        `<p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p>`,
+      );
+    } catch {
+      // O registo já está gravado; uma falha de email não deve bloquear o painel.
+    }
 
     return {
       ok: true as const,
@@ -143,24 +159,39 @@ export const registerAfiliado = createServerFn({ method: "POST" })
 export const lookupAfiliado = createServerFn({ method: "POST" })
   .inputValidator((data) => lookupInput.parse(data))
   .handler(async ({ data }) => {
-    const q = data.query.trim();
+    const query = data.query.trim();
     if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
 
-    const { data: row } = await supabase
-      .from("comercio_local_sugestoes")
-      .select("nome, concelho, descricao_pt")
-      .eq("tipo", "afiliado_parceiro")
-      .or(`email_contacto.ilike.${q},descricao_pt.ilike.%${q}%`)
-      .limit(1)
-      .maybeSingle();
-
-    if (!row?.descricao_pt) {
-      return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
+    let row: AffiliateRow | null = null;
+    if (query.includes("@")) {
+      const emailSource = await getAffiliateEmailSource(query);
+      const { data, error } = await supabase
+        .from("comercio_local_sugestoes")
+        .select("nome, concelho, descricao_pt")
+        .eq("tipo", AFFILIATE_TIPO)
+        .eq("fonte", emailSource)
+        .limit(1)
+        .maybeSingle();
+      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
+      row = data;
+    } else {
+      const codeQuery = query.toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(codeQuery)) {
+        return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
+      }
+      const { data, error } = await supabase
+        .from("comercio_local_sugestoes")
+        .select("nome, concelho, descricao_pt")
+        .eq("tipo", AFFILIATE_TIPO)
+        .ilike("descricao_pt", `%ref: ${codeQuery}%`)
+        .limit(10);
+      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
+      row = data?.find((candidate) => extractAffiliateCode(candidate.descricao_pt) === codeQuery) ?? null;
     }
-    const match = row.descricao_pt.match(/ref:\s*([a-z0-9-]+)/i);
-    const code = match?.[1];
-    if (!code) {
-      return { ok: false as const, message: "Não foi possível recuperar o código desse registo." };
+
+    const code = extractAffiliateCode(row?.descricao_pt);
+    if (!row || !code) {
+      return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
     }
 
     return {
@@ -170,4 +201,3 @@ export const lookupAfiliado = createServerFn({ method: "POST" })
       localidade: row.concelho || "",
     };
   });
-

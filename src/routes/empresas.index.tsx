@@ -258,7 +258,7 @@ export function ForBusinessesPage() {
               </div>
               <h2 className="font-display text-2xl font-bold text-foreground">
                 {pt
-                  ? "Gera já o teu Cartaz QR GRÁTIS para o teu espaço ou para partilhar com amigos"
+                  ? "Gera já o teu Cartaz QR GRÁTIS para o teu espaço comercial ou para partilhar com amigos"
                   : "Generate your FREE QR Poster now for your venue or to share with friends"}
               </h2>
               <p className="text-sm text-foreground/85">

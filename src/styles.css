@@ -315,3 +315,54 @@
   margin: 0;
   min-width: 230px;
 }
+
+/* The QR poster is self-contained: both images are data URLs and print at the selected size. */
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: white !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #qr-poster,
+  #qr-poster * {
+    visibility: visible;
+  }
+
+  #qr-poster {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-width: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  #qr-poster[data-format="a5"] {
+    width: 148mm !important;
+  }
+
+  #qr-poster[data-format="a6"] {
+    width: 105mm !important;
+  }
+
+  #qr-poster[data-format="a7"] {
+    width: 74mm !important;
+  }
+
+  #qr-poster img {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
