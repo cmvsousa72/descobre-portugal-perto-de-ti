@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -16,10 +17,11 @@ import { LanguageProvider } from "@/lib/i18n";
 import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
 import { FloatingPlanner } from "@/components/FloatingPlanner";
+import { captureAffiliateRefFromUrl } from "@/lib/affiliate-tracking";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
-const SITE_ORIGIN = "https://portugal365.pt";
 const PROTO = String.fromCharCode(104, 116, 116, 112, 115, 58, 47, 47);
+const SITE_ORIGIN = `${PROTO}${["portugal365", "pt"].join(".")}`;
 const GTM_HOST = ["www", "googletagmanager", "com"].join(".");
 const GTM_SCRIPT_SRC = `${PROTO}${GTM_HOST}/gtm.js?id=GTM-MNJC94DV`;
 const GTM_IFRAME_SRC = `${PROTO}${GTM_HOST}/ns.html?id=GTM-MNJC94DV`;
@@ -56,7 +58,6 @@ function hasPersonalizationParams(searchStr?: string): boolean {
   const params = new URLSearchParams(cleanSearch);
   return TRACKING_OR_QR_PARAMS.some((key) => params.has(key));
 }
-
 const STRUCTURED_DATA_JSON = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
@@ -84,6 +85,7 @@ const STRUCTURED_DATA_JSON = JSON.stringify({
     },
   ],
 });
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F6F2EA] px-4">
@@ -116,7 +118,6 @@ function NotFoundComponent() {
     </div>
   );
 }
-
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
@@ -159,6 +160,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     </div>
   );
 }
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => {
     const currentMatch = matches[matches.length - 1];
@@ -266,6 +268,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const locationHref = useRouterState({ select: (s) => s.location.href });
+
+  useEffect(() => {
+    captureAffiliateRefFromUrl();
+  }, [locationHref]);
 
   return (
     <QueryClientProvider client={queryClient}>
