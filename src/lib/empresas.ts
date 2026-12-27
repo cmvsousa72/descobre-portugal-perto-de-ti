@@ -113,7 +113,7 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     listings: 1,
         features: [
       { pt: "1 ficha completa (Gastronomia, Comércio, Alojamento, Táxis/Transfers ou Serviços)", en: "1 complete listing (Dining, Retail, Accommodation, Taxis/Transfers or Services)" },
-      { pt: "Rotação justa no teu concelho", en: "Fair rotation in your municipality" },
+      { pt: "Rotação justa", en: "Fair rotation" },
       { pt: "Contacto direto: WhatsApp e morada", en: "Direct contact: WhatsApp and address" },
     ],
     ],
