@@ -1,24 +1,44 @@
-import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Route as RouteIcon, Sparkles, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { PlanGenerator } from "@/components/PlanGenerator";
 import { useVisitor } from "@/lib/visitor";
+
+const PLANNER_OPEN_KEY = "pt365_planner_open";
 
 export function FloatingPlanner() {
   const [open, setOpen] = useState(false);
   const visitor = useVisitor();
 
   useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(PLANNER_OPEN_KEY) === "1") {
+        setOpen(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
     const handleOpen = () => setOpen(true);
     window.addEventListener("open-portugal365-planner", handleOpen);
     return () => window.removeEventListener("open-portugal365-planner", handleOpen);
   }, []);
+
+  const setPlannerOpen = (next: boolean) => {
+    setOpen(next);
+    try {
+      if (next) window.sessionStorage.setItem(PLANNER_OPEN_KEY, "1");
+      else window.sessionStorage.removeItem(PLANNER_OPEN_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   return (
     <>
       {!open ? (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => setPlannerOpen(true)}
           aria-label="Criar Plano do Dia"
           className="fixed right-4 bottom-4 z-50 inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 hover:bg-primary/95 sm:right-6 sm:bottom-6"
         >
@@ -42,16 +62,17 @@ export function FloatingPlanner() {
               <span className="font-display text-sm font-bold text-foreground">Planeador Portugal365</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <a
-                href="/roteiro"
+              <Link
+                to="/roteiro"
+                onClick={() => setPlannerOpen(false)}
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-semibold text-primary hover:border-primary/50"
               >
                 <RouteIcon className="h-3 w-3" aria-hidden="true" />
                 <span>O Meu Roteiro ({visitor.itinerary.length})</span>
-              </a>
+              </Link>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={() => setPlannerOpen(false)}
                 aria-label="Fechar"
                 className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-border/50 hover:text-foreground"
               >
@@ -61,7 +82,7 @@ export function FloatingPlanner() {
           </div>
 
           <div className="overflow-y-auto p-3">
-            <PlanGenerator defaultOpen={true} onNavigate={() => setOpen(false)} />
+            <PlanGenerator defaultOpen={true} onNavigate={() => setPlannerOpen(false)} />
           </div>
         </div>
       )}
