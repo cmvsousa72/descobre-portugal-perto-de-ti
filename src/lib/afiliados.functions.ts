@@ -163,3 +163,157 @@ export const registerAfiliado = createServerFn({ method: "POST" })
 
     return { ok: true as const, code, nome: cleanName, localidade: cleanLocal, emailSent, alreadyExisted: false };
   });
+export const lookupAfiliado = createServerFn({ method: "POST" })
+  .inputValidator((data) => lookupInput.parse(data))
+  .handler(async ({ data }) => {
+    const query = data.query.trim();
+    if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
+
+    let row: AffiliateRow | null = null;
+    if (query.includes("@")) {
+      const emailSource = await getAffiliateEmailSource(query);
+      const { data, error } = await supabase
+        .from("comercio_local_sugestoes")
+        .select("nome, concelho, descricao_pt")
+        .eq("tipo", AFFILIATE_TIPO)
+        .eq("fonte", emailSource)
+        .limit(1)
+        .maybeSingle();
+      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
+      row = data;
+    } else {
+      const codeQuery = query.toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(codeQuery)) {
+        return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
+      }
+      const { data, error } = await supabase
+        .from("comercio_local_sugestoes")
+        .select("nome, concelho, descricao_pt")
+        .eq("tipo", AFFILIATE_TIPO)
+        .ilike("descricao_pt", `%ref: ${codeQuery}%`)
+        .limit(10);
+      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
+      row = data?.find((candidate) => extractAffiliateCode(candidate.descricao_pt) === codeQuery) ?? null;
+    }
+
+    const code = extractAffiliateCode(row?.descricao_pt);
+    if (!row || !code) {
+      return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
+    }
+
+    return { ok: true as const, code, nome: row.nome || code, localidade: row.concelho || "" };
+  });
+
+export const getAffiliateProgress = createServerFn({ method: "POST" })
+  .inputValidator((data) => progressInput.parse(data))
+  .handler(async ({ data }) => {
+    if (!supabase) return { ok: false as const };
+    const code = data.code.trim().toLowerCase();
+    const sourceKey = `${AFFILIATE_CONTRIBUTION_PREFIX}${code}`;
+
+    const [{ data: profile }, { data: items }] = await Promise.all([
+      supabase
+        .from("comercio_local_sugestoes")
+        .select("nome, concelho, pais, imagem_url, bio_embaixador")
+        .eq("tipo", AFFILIATE_TIPO)
+        .eq("slug", `afiliado-${code}`)
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("comercio_local_sugestoes")
+        .select("slug, nome, concelho, estado, tipo")
+        .eq("fonte", sourceKey)
+        .order("created_at", { ascending: false })
+        .limit(20),
+    ]);
+
+    const contributions = (items ?? []).map((item) => ({
+      slug: item.slug ?? "",
+      titulo: item.nome ?? "Contribuição",
+      localidade: item.concelho ?? "Portugal",
+      estado: item.estado ?? "pendente",
+      tipo: item.tipo ?? "ficha_gratis",
+    }));
+
+    const approvedCount = contributions.filter((c) => c.estado === "aprovado" || c.estado === "ativo").length;
+
+    return {
+      ok: true as const,
+      goal: AMBASSADOR_GOAL,
+      approvedCount,
+      unlocked: approvedCount >= AMBASSADOR_GOAL,
+      contributions,
+      profile: {
+        nome: profile?.nome ?? "",
+        localidade: profile?.concelho ?? "",
+        pais: profile?.pais ?? "Portugal",
+        imagemUrl: profile?.imagem_url ?? "",
+        bio: profile?.bio_embaixador ?? "",
+      },
+    };
+  });
+export const submitAffiliateContribution = createServerFn({ method: "POST" })
+  .inputValidator((data) => contributionInput.parse(data))
+  .handler(async ({ data }) => {
+    if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
+
+    const code = data.code.trim().toLowerCase();
+    const titulo = data.titulo.trim();
+    const localidade = data.localidade.trim();
+    const slugBase = titulo
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40);
+    const stamp = Date.now().toString(36);
+    const cleanPhoto = (data.fotoUrl ?? "").trim();
+
+    const { error } = await supabase.from("comercio_local_sugestoes").insert({
+      slug: `contrib-${slugBase || "local"}-${stamp}`,
+      nome: titulo,
+      tipo: data.categoria === "foto_real" ? "afiliado_foto" : "afiliado_ficha",
+      distrito: getNationalDistrictForMunicipality(localidade) ?? "faro",
+      concelho: localidade,
+      descricao_pt: (data.descricao ?? "").trim() || `Contribuição submetida pelo afiliado ${code}`,
+      imagem_url: cleanPhoto || null,
+      fonte: `${AFFILIATE_CONTRIBUTION_PREFIX}${code}`,
+      estado: "pendente",
+    });
+
+    if (error) return { ok: false as const, message: `Não foi possível registar a contribuição: ${error.message}` };
+
+    try {
+      await sendToInbox(
+        `Nova Contribuição de Afiliado (${code}): ${titulo}`,
+        `<p><strong>Afiliado:</strong> ${escapeHtml(code)}</p><p><strong>Tipo:</strong> ${escapeHtml(data.categoria)}</p><p><strong>Título:</strong> ${escapeHtml(titulo)}</p><p><strong>Localidade:</strong> ${escapeHtml(localidade)}</p>${cleanPhoto ? `<p><strong>Foto:</strong> ${escapeHtml(cleanPhoto)}</p>` : ""}`,
+      );
+    } catch {
+      // Ignora falha de notificação
+    }
+
+    return { ok: true as const };
+  });
+
+export const updateAmbassadorProfile = createServerFn({ method: "POST" })
+  .inputValidator((data) => ambassadorProfileInput.parse(data))
+  .handler(async ({ data }) => {
+    if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
+
+    const code = data.code.trim().toLowerCase();
+    const { error } = await supabase
+      .from("comercio_local_sugestoes")
+      .update({
+        nome: data.nome.trim(),
+        pais: data.pais.trim() || "Portugal",
+        bio_embaixador: (data.bio ?? "").trim() || null,
+        imagem_url: (data.imagemUrl ?? "").trim() || null,
+      })
+      .eq("tipo", AFFILIATE_TIPO)
+      .eq("slug", `afiliado-${code}`);
+
+    if (error) return { ok: false as const, message: `Não foi possível atualizar o perfil: ${error.message}` };
+
+    return { ok: true as const };
+  });
