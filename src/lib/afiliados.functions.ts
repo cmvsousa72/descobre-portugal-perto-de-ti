@@ -2,7 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getNationalDistrictForMunicipality } from "@/data/distritos";
 import {
+  AFFILIATE_CONTRIBUTION_PREFIX,
   AFFILIATE_TIPO,
+  AMBASSADOR_GOAL,
   buildAffiliateLinks,
   buildAffiliateRecord,
   extractAffiliateCode,
@@ -22,10 +24,34 @@ const lookupInput = z.object({
   query: z.string().min(2).max(160),
 });
 
+const progressInput = z.object({
+  code: z.string().min(2).max(80),
+});
+
+const contributionInput = z.object({
+  code: z.string().min(2).max(80),
+  categoria: z.enum(["ficha_gratis", "foto_real"]),
+  titulo: z.string().min(2).max(140),
+  localidade: z.string().min(2).max(100),
+  descricao: z.string().max(600).optional(),
+  fotoUrl: z.string().max(500).optional(),
+});
+
+const ambassadorProfileInput = z.object({
+  code: z.string().min(2).max(80),
+  nome: z.string().min(2).max(120),
+  pais: z.string().min(2).max(80),
+  bio: z.string().max(400).optional(),
+  imagemUrl: z.string().max(500).optional(),
+});
+
 type AffiliateRow = {
   nome: string | null;
   concelho: string | null;
   descricao_pt: string | null;
+  imagem_url?: string | null;
+  pais?: string | null;
+  bio_embaixador?: string | null;
 };
 
 function generateUniqueRefCode(name: string): string {
@@ -41,7 +67,6 @@ function generateUniqueRefCode(name: string): string {
   const suffix = 100 + ((random[0] ?? 0) % 900);
   return `${base || "pt365"}-${suffix}`;
 }
-
 async function sendAffiliateEmail(to: string, subject: string, html: string): Promise<boolean> {
   const apiKey = process.env["RESEND_API_KEY"];
   if (!apiKey) return false;
@@ -65,6 +90,7 @@ async function sendAffiliateEmail(to: string, subject: string, html: string): Pr
     return false;
   }
 }
+
 export const registerAfiliado = createServerFn({ method: "POST" })
   .inputValidator((data) => registerInput.parse(data))
   .handler(async ({ data }) => {
@@ -121,15 +147,9 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       <a href="${escapeHtml(partnerLink)}" style="color:#1B365D">${escapeHtml(partnerLink)}</a></p>
       <p style="margin:0 0 16px"><strong>O teu Cartaz QR Personalizado:</strong><br/>
       <a href="${escapeHtml(qrLink)}" style="color:#1E7E53">Abrir Kit QR Pronto a Imprimir</a></p>
-      <h3 style="margin:16px 0 8px;font-size:15px">Patamares de Comissão & Regras</h3>
-      <ul style="margin:0 0 16px;padding-left:18px;color:#333;font-size:14px">
-        <li><strong>1 a 5 adesões:</strong> 10% sobre cada subscrição paga</li>
-        <li><strong>6 a 14 adesões:</strong> 15% sobre cada subscrição paga</li>
-        <li><strong>15+ adesões:</strong> 20% sobre cada subscrição paga</li>
-        <li><strong>Levantamento:</strong> A partir de 50 € acumulados, mediante pedido para ${CONTACT_EMAIL}</li>
-      </ul>
       <p style="font-size:12px;color:#666">Guarda este email para consultares o teu código sempre que precisares.</p>
     </div>`;
+
     const emailSent = await sendAffiliateEmail(cleanEmail, `O teu Código de Afiliado Portugal365: ${code}`, affiliateHtml);
 
     try {
@@ -142,45 +162,4 @@ export const registerAfiliado = createServerFn({ method: "POST" })
     }
 
     return { ok: true as const, code, nome: cleanName, localidade: cleanLocal, emailSent, alreadyExisted: false };
-  });
-
-export const lookupAfiliado = createServerFn({ method: "POST" })
-  .inputValidator((data) => lookupInput.parse(data))
-  .handler(async ({ data }) => {
-    const query = data.query.trim();
-    if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
-
-    let row: AffiliateRow | null = null;
-    if (query.includes("@")) {
-      const emailSource = await getAffiliateEmailSource(query);
-      const { data, error } = await supabase
-        .from("comercio_local_sugestoes")
-        .select("nome, concelho, descricao_pt")
-        .eq("tipo", AFFILIATE_TIPO)
-        .eq("fonte", emailSource)
-        .limit(1)
-        .maybeSingle();
-      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
-      row = data;
-    } else {
-      const codeQuery = query.toLowerCase();
-      if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(codeQuery)) {
-        return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
-      }
-      const { data, error } = await supabase
-        .from("comercio_local_sugestoes")
-        .select("nome, concelho, descricao_pt")
-        .eq("tipo", AFFILIATE_TIPO)
-        .ilike("descricao_pt", `%ref: ${codeQuery}%`)
-        .limit(10);
-      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
-      row = data?.find((candidate) => extractAffiliateCode(candidate.descricao_pt) === codeQuery) ?? null;
-    }
-
-    const code = extractAffiliateCode(row?.descricao_pt);
-    if (!row || !code) {
-      return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
-    }
-
-    return { ok: true as const, code, nome: row.nome || code, localidade: row.concelho || "" };
   });
