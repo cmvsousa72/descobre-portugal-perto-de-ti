@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { ExternalLink, Loader2, LocateFixed, Mail, MessageCircle, RefreshCw, Save, Share2, Wand2 } from "lucide-react";
+import { ExternalLink, Loader2, LocateFixed, Mail, MessageCircle, RefreshCw, Save, Share2, Trash2, Wand2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PlaceDetailLink } from "@/components/PlaceCard";
@@ -41,7 +41,19 @@ import {
 import { useVisitor } from "@/lib/visitor";
 
 const ALL_PARISHES_VALUE = "__all_parishes__";
+const PLAN_STATE_STORAGE_KEY = "pt365_active_day_plan_v1";
 
+interface PersistedPlanState {
+  district: NationalDistrictId | "";
+  municipality: string;
+  parish: string;
+  nearMe: Coordinates | null;
+  company: Company;
+  budget: Budget;
+  weather: Weather;
+  request: PlanRequest | null;
+  plan: DayPlan | null;
+}
 function Choice<T extends string>({
   legend,
   options,
@@ -94,6 +106,7 @@ export function PlanGenerator({
   const loadInventory = useServerFn(getHomeInventory);
   const fetchParishes = useServerFn(getParishesForArea);
   const [open, setOpen] = useState(defaultOpen);
+  const [hydrated, setHydrated] = useState(false);
   const [district, setDistrict] = useState<NationalDistrictId | "">("");
   const [municipality, setMunicipality] = useState("");
   const [parish, setParish] = useState("");
@@ -110,6 +123,50 @@ export function PlanGenerator({
   const districtEntry = NATIONAL_DISTRICTS.find((item) => item.id === district);
   const municipalities = districtEntry?.municipalities ?? [];
   const ready = nearMe !== null || municipality !== "";
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PLAN_STATE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedPlanState>;
+        if (parsed.district) setDistrict(parsed.district);
+        if (parsed.municipality) setMunicipality(parsed.municipality);
+        if (parsed.parish) setParish(parsed.parish);
+        if (parsed.nearMe) setNearMe(parsed.nearMe);
+        if (parsed.company) setCompany(parsed.company);
+        if (parsed.budget) setBudget(parsed.budget);
+        if (parsed.weather) setWeather(parsed.weather);
+        if (parsed.request) setRequest(parsed.request);
+        if (parsed.plan) {
+          setPlan(parsed.plan);
+          setOpen(true);
+        }
+      }
+    } catch {
+      // Ignore invalid persisted state
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const state: PersistedPlanState = {
+        district,
+        municipality,
+        parish,
+        nearMe,
+        company,
+        budget,
+        weather,
+        request,
+        plan,
+      };
+      window.localStorage.setItem(PLAN_STATE_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [hydrated, district, municipality, parish, nearMe, company, budget, weather, request, plan]);
 
   useEffect(() => {
     let active = true;
@@ -128,6 +185,18 @@ export function PlanGenerator({
       active = false;
     };
   }, [districtEntry, municipality, fetchParishes]);
+  const ensureInventory = async (): Promise<Place[]> => {
+    if (places) return places;
+    const inventory = await loadInventory().catch(() => null);
+    const merged = mergeDuplicatePlaces([
+      ...(inventory?.empresas ?? []),
+      ...PLACES,
+      ...(inventory?.recursos ?? []),
+      ...(inventory?.comercio ?? []),
+    ]);
+    setPlaces(merged);
+    return merged;
+  };
 
   const handleNearMe = () => {
     if (nearMe) {
@@ -155,17 +224,7 @@ export function PlanGenerator({
   const handleGenerate = async () => {
     setLoading(true);
     try {
-      let all = places;
-      if (!all) {
-        const inventory = await loadInventory().catch(() => null);
-        all = mergeDuplicatePlaces([
-          ...(inventory?.empresas ?? []),
-          ...PLACES,
-          ...(inventory?.recursos ?? []),
-          ...(inventory?.comercio ?? []),
-        ]);
-        setPlaces(all);
-      }
+      const all = await ensureInventory();
       const parishMatch =
         !nearMe && parish
           ? all.find(
@@ -197,15 +256,25 @@ export function PlanGenerator({
       setLoading(false);
     }
   };
-
-  const handleSwap = (index: number) => {
-    if (!plan || !request || !places) return;
-    const next = swapStop(places, request, plan, index);
+  const handleSwap = async (index: number) => {
+    if (!plan || !request) return;
+    const all = await ensureInventory();
+    const next = swapStop(all, request, plan, index);
     if (next === plan) {
       toast.message(pt ? "Não há outra opção elegível para esta paragem." : "No other eligible option for this stop.");
       return;
     }
     setPlan(next);
+  };
+
+  const handleClearPlan = () => {
+    setPlan(null);
+    setRequest(null);
+    try {
+      window.localStorage.removeItem(PLAN_STATE_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   const shareText = plan && request ? buildPlanShareText(plan, request.label, lang) : "";
@@ -241,10 +310,22 @@ export function PlanGenerator({
   }
   return (
     <section aria-label={pt ? "Gerar Plano à Medida" : "Build a Tailored Plan"} className="space-y-4 rounded-2xl border border-border bg-sand/60 p-4">
-      <h3 className="flex items-center gap-2 font-display text-lg font-bold text-foreground">
-        <Wand2 className="h-4 w-4 text-primary" aria-hidden="true" />
-        {pt ? "Monta o Meu Plano" : "Build My Plan"}
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 font-display text-lg font-bold text-foreground">
+          <Wand2 className="h-4 w-4 text-primary" aria-hidden="true" />
+          {pt ? "Monta o Meu Plano" : "Build My Plan"}
+        </h3>
+        {plan ? (
+          <button
+            type="button"
+            onClick={handleClearPlan}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:text-destructive"
+          >
+            <Trash2 className="h-3 w-3" />
+            {pt ? "Limpar" : "Clear"}
+          </button>
+        ) : null}
+      </div>
 
       <div className="space-y-1.5">
         <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{pt ? "Onde" : "Where"}</p>
@@ -373,7 +454,7 @@ export function PlanGenerator({
                   {item.place || item.kind === "lunch" ? (
                     <button
                       type="button"
-                      onClick={() => handleSwap(index)}
+                      onClick={() => void handleSwap(index)}
                       className="mt-1.5 inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-border px-2.5 text-[11px] font-semibold text-foreground hover:border-primary/50"
                     >
                       <RefreshCw className="h-3 w-3" aria-hidden="true" />
