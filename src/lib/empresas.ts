@@ -112,7 +112,7 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     prices: { anual: { total: 99, monthly: 8.25 }, semestral: { total: 59, monthly: 9.8 } },
     listings: 1,
     features: [
-      { pt: "1 ficha completa", en: "1 complete listing" },
+            { pt: "1 ficha completa (Gastronomia, Comércio, Alojamento, Táxis/Transfers ou Serviços)", en: "1 complete listing (Dining, Retail, Accommodation, Taxis/Transfers or Services)" },
       { pt: "Rotação justa perto de locais grátis", en: "Fair rotation next to free places" },
       { pt: "Contacto direto: WhatsApp e morada", en: "Direct contact: WhatsApp and address" },
     ],
