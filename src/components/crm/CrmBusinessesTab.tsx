@@ -1,1 +1,372 @@
+import {
+  Building2,
+  Check,
+  CheckCircle2,
+  Euro,
+  Loader2,
+  Mail,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  extractAffiliateRefFromEmpresa,
+  getPlanRevenueEur,
+  type CrmEmpresaRecord,
+} from "@/lib/crm-curadoria";
+import { supabase } from "@/lib/supabase";
 
+interface CrmBusinessesTabProps {
+  empresas: CrmEmpresaRecord[];
+  onRefresh: () => Promise<void>;
+}
+
+function emptyEmpresa(): CrmEmpresaRecord {
+  return {
+    id: "",
+    nome: "",
+    slug: "",
+    area: "comercio_local",
+    categoria: "gastronomy",
+    distrito: "faro",
+    concelho: "Silves",
+    whatsapp: "",
+    email: "",
+    website: "",
+    descricao: "",
+    plano: "comercio_local",
+    periodo: "anual",
+    estado: "ativo",
+    codigo_fundador: "",
+    origem: "crm_manual",
+    destaque: false,
+    created_at: new Date().toISOString(),
+  };
+}
+
+export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps) {
+  const [statusFilter, setStatusFilter] = useState<string>("todos");
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<CrmEmpresaRecord | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const filtered = empresas.filter((e) => {
+    if (statusFilter !== "todos" && e.estado !== statusFilter) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      e.nome.toLowerCase().includes(q) ||
+      e.concelho.toLowerCase().includes(q) ||
+      e.email.toLowerCase().includes(q) ||
+      e.codigo_fundador.toLowerCase().includes(q)
+    );
+  });
+  const handleQuickApprove = async (emp: CrmEmpresaRecord) => {
+    if (!supabase) return;
+    setSaving(true);
+    try {
+      await supabase.from("empresas").update({ estado: "ativo" }).eq("id", emp.id);
+      setMsg(`"${emp.nome}" aprovada e ativada!`);
+      if (emp.email) {
+        const subject = encodeURIComponent(`Bem-vindo ao Portugal365 — ${emp.nome} já está ativo!`);
+        const body = encodeURIComponent(
+          `Olá!\n\nA ficha da sua empresa "${emp.nome}" (${emp.concelho}) já está ativa no Portugal365 com 0% de comissões.\n\nCumprimentos,\nEquipa Portugal365`,
+        );
+        window.open(`mailto:${emp.email}?subject=${subject}&body=${body}`, "_blank");
+      }
+      await onRefresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleMarkCommissionPaid = async (emp: CrmEmpresaRecord) => {
+    if (!supabase) return;
+    const { refCode } = extractAffiliateRefFromEmpresa(emp);
+    if (!refCode) return;
+    setSaving(true);
+    try {
+      const updatedCode = `${refCode} [PAGO]`;
+      await supabase.from("empresas").update({ codigo_fundador: updatedCode }).eq("id", emp.id);
+      if (editing?.id === emp.id) setEditing({ ...editing, codigo_fundador: updatedCode });
+      setMsg(`Comissão do afiliado "${refCode}" marcada como PAGA!`);
+      await onRefresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editing || !supabase) return;
+    setSaving(true);
+    setMsg(null);
+    try {
+      const slug =
+        editing.slug.trim() ||
+        editing.nome
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+
+      const payload = {
+        nome: editing.nome.trim(),
+        slug,
+        area: editing.area.trim() || "comercio_local",
+        categoria: editing.categoria.trim() || "gastronomy",
+        distrito: editing.distrito.trim().toLowerCase(),
+        concelho: editing.concelho.trim(),
+        whatsapp: editing.whatsapp.trim(),
+        email: editing.email.trim(),
+        website: editing.website.trim() || null,
+        descricao: editing.descricao.trim(),
+        plano: editing.plano.trim() || "comercio_local",
+        periodo: editing.periodo.trim() || "anual",
+        estado: editing.estado.trim() || "ativo",
+        codigo_fundador: editing.codigo_fundador.trim() || null,
+        destaque: editing.destaque,
+      };
+
+      if (isCreating) {
+        const { error } = await supabase.from("empresas").insert({ ...payload, origem: "crm_manual" });
+        if (error) throw new Error(error.message);
+        setIsCreating(false);
+        setMsg("Nova empresa criada com sucesso!");
+      } else {
+        const { error } = await supabase.from("empresas").update(payload).eq("id", editing.id);
+        if (error) throw new Error(error.message);
+        setMsg("Dados da empresa atualizados com sucesso!");
+      }
+      await onRefresh();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Erro ao guardar empresa.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const handleDelete = async () => {
+    if (!editing || isCreating || !supabase) return;
+    if (!window.confirm(`Eliminar a empresa "${editing.nome}"?`)) return;
+    setSaving(true);
+    try {
+      await supabase.from("empresas").delete().eq("id", editing.id);
+      setEditing(null);
+      await onRefresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap gap-2">
+          {(["todos", "pendente", "ativo", "expirado", "rejeitado"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
+                statusFilter === st ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80"
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            setIsCreating(true);
+            setEditing(emptyEmpresa());
+            setMsg(null);
+          }}
+          className="gap-1.5 rounded-full"
+        >
+          <Plus className="h-4 w-4" />
+          Nova Empresa / Parceiro
+        </Button>
+      </div>
+
+      {msg ? (
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800">
+          {msg}
+        </div>
+      ) : null}
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="Pesquisar empresa por nome, concelho, email ou código de afiliado..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="max-h-[700px] space-y-2.5 overflow-y-auto pr-1 lg:col-span-5">
+          {filtered.map((emp) => {
+            const rev = getPlanRevenueEur(emp.plano, emp.periodo);
+            const { refCode, commissionPaid } = extractAffiliateRefFromEmpresa(emp);
+            const commEur = Math.round(rev * 0.1 * 100) / 100;
+            return (
+              <div
+                key={emp.id}
+                onClick={() => {
+                  setIsCreating(false);
+                  setEditing({ ...emp });
+                }}
+                className={`cursor-pointer rounded-xl border p-3.5 transition ${
+                  editing?.id === emp.id && !isCreating ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/40"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-foreground">{emp.nome}</p>
+                    <p className="text-xs text-muted-foreground">{emp.concelho} ({emp.distrito}) • {emp.plano} ({rev}€)</p>
+                  </div>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${emp.estado === "ativo" ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
+                    {emp.estado}
+                  </span>
+                </div>
+                {refCode ? (
+                  <div className="mt-2 flex items-center justify-between rounded-lg bg-muted/60 px-2.5 py-1 text-xs">
+                    <span>Afiliado: <strong>{refCode}</strong> ({commEur}€)</span>
+                    <span className={commissionPaid ? "font-bold text-emerald-700" : "font-bold text-amber-700"}>
+                      {commissionPaid ? "PAGA" : "POR LIQUIDAR"}
+                    </span>
+                  </div>
+                ) : null}
+                {emp.estado === "pendente" ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      void handleQuickApprove(emp);
+                    }}
+                    className="mt-2.5 h-7 gap-1 rounded-full bg-emerald-600 text-xs text-white hover:bg-emerald-700"
+                  >
+                    <Check className="h-3 w-3" />
+                    Aprovar + E-mail
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        <div className="lg:col-span-7">
+          {!editing ? (
+            <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+              Seleciona uma empresa à esquerda para editar todos os campos, associar afiliado ou liquidar comissão.
+            </div>
+          ) : (
+            <form onSubmit={handleSave} className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <h3 className="font-display text-lg font-bold">
+                  {isCreating ? "Registar Nova Empresa" : `Editar Empresa: ${editing.nome}`}
+                </h3>
+                {!isCreating ? (
+                  <Button type="button" variant="destructive" size="sm" onClick={handleDelete} className="gap-1 rounded-full">
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Eliminar
+                  </Button>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">Nome *</Label>
+                  <Input required value={editing.nome} onChange={(e) => setEditing({ ...editing, nome: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Slug</Label>
+                  <Input value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Plano (comercio_local / operador_turistico / multi_experiencia)</Label>
+                  <Input value={editing.plano} onChange={(e) => setEditing({ ...editing, plano: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Período (anual / semestral)</Label>
+                  <Input value={editing.periodo} onChange={(e) => setEditing({ ...editing, periodo: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Área (turismo / comercio_local)</Label>
+                  <Input value={editing.area} onChange={(e) => setEditing({ ...editing, area: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Categoria (tours / gastronomy / markets)</Label>
+                  <Input value={editing.categoria} onChange={(e) => setEditing({ ...editing, categoria: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Distrito</Label>
+                  <Input value={editing.distrito} onChange={(e) => setEditing({ ...editing, distrito: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Concelho</Label>
+                  <Input value={editing.concelho} onChange={(e) => setEditing({ ...editing, concelho: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">WhatsApp / Telefone</Label>
+                  <Input value={editing.whatsapp} onChange={(e) => setEditing({ ...editing, whatsapp: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Email</Label>
+                  <Input value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Website</Label>
+                  <Input value={editing.website} onChange={(e) => setEditing({ ...editing, website: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Estado (pendente / ativo / expirado / rejeitado)</Label>
+                  <Input value={editing.estado} onChange={(e) => setEditing({ ...editing, estado: e.target.value })} />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label className="text-xs">Código Afiliado / Fundador (ex: joao-silva-123 ou joao-silva-123 [PAGO])</Label>
+                  <div className="flex gap-2">
+                    <Input value={editing.codigo_fundador} onChange={(e) => setEditing({ ...editing, codigo_fundador: e.target.value })} />
+                    {!isCreating && extractAffiliateRefFromEmpresa(editing).refCode && !extractAffiliateRefFromEmpresa(editing).commissionPaid ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => handleMarkCommissionPaid(editing)} className="shrink-0 gap-1">
+                        <Euro className="h-3.5 w-3.5" />
+                        Marcar Paga
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label className="text-xs">Descrição, Morada & Horários</Label>
+                  <Textarea rows={3} value={editing.descricao} onChange={(e) => setEditing({ ...editing, descricao: e.target.value })} />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-border pt-3">
+                <label className="flex items-center gap-1.5 text-xs font-semibold">
+                  <input type="checkbox" checked={editing.destaque} onChange={(e) => setEditing({ ...editing, destaque: e.target.checked })} />
+                  Destaque Ativo
+                </label>
+                <Button type="submit" disabled={saving} className="gap-1.5 rounded-full">
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  Guardar Empresa
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
