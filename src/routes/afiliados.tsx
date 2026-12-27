@@ -107,8 +107,9 @@ function AfiliadosPage() {
         setUnlockedName(res.nome);
         setEmailSentBanner(res.emailSent);
         saveToBrowser(res.code, res.nome, res.localidade);
-      } else {
-        setErrorMsg("Não foi possível concluir o registo. Tenta novamente.");
+            } else {
+        setErrorMsg(res.message || "Não foi possível concluir o registo. Tenta novamente.");
+      }
       }
     } catch {
       setErrorMsg("Ocorreu uma falha de ligação. Tenta novamente.");
