@@ -1,13 +1,15 @@
 import { Check, CreditCard } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { captureAffiliateRefFromUrl } from "@/lib/affiliate-tracking";
 import {
   BUSINESS_PLANS,
   COMERCIO_LAUNCH_SPOTS,
-  STRIPE_PLAN_LINKS,
   formatEuro,
   getBonusMonths,
   getEffectiveMonthlyPrice,
   getListingMonths,
+  getStripeCheckoutUrl,
   type BillingPeriod,
   type EmpresaPlanId,
 } from "@/lib/empresas";
@@ -23,6 +25,11 @@ interface BusinessPlanSelectorProps {
 export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onChangePeriod }: BusinessPlanSelectorProps) {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
+  const [affiliateRef, setAffiliateRef] = useState("");
+
+  useEffect(() => {
+    setAffiliateRef(captureAffiliateRefFromUrl());
+  }, []);
 
   return (
     <section aria-labelledby="plan-selector-heading" className="space-y-5">
@@ -58,13 +65,14 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
           ))}
         </div>
       </div>
-
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {BUSINESS_PLANS.map((plan) => {
           const isSelected = selectedPlan === plan.id;
           const price = plan.prices[period];
           const monthly = getEffectiveMonthlyPrice(plan.id, period);
           const bonus = getBonusMonths(plan.id, period);
+          const checkoutUrl = getStripeCheckoutUrl(plan.id, period, affiliateRef);
+
           return (
             <div
               key={plan.id}
@@ -100,7 +108,7 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
                 </ul>
               </button>
               <Button asChild className="mt-5 h-11 gap-2 rounded-full">
-                <a href={STRIPE_PLAN_LINKS[plan.id][period]} onClick={() => onSelectPlan(plan.id)}>
+                <a href={checkoutUrl} onClick={() => onSelectPlan(plan.id)}>
                   <CreditCard className="h-4 w-4" aria-hidden="true" />
                   {pt ? "Subscrever" : "Subscribe"} {t(plan.name)}
                 </a>
