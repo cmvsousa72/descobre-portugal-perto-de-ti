@@ -116,7 +116,6 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
       { pt: "Rotação justa", en: "Fair rotation" },
       { pt: "Contacto direto: WhatsApp e morada", en: "Direct contact: WhatsApp and address" },
     ],
-    ],
   },
   {
     id: "operador_turistico",
