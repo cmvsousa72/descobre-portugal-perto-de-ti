@@ -565,11 +565,6 @@ function HomePage() {
                 </button>
               );
             })}
-                >
-                  {t(pill.label)}
-                </button>
-              );
-            })}
           </div>
           {filters.theme === "cultura" && !HIDDEN_HOME_THEMES.has("none") ? (
             <div className="flex flex-wrap items-center gap-2 pt-1">
