@@ -112,11 +112,12 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     listings: 1,
     features: [
       {
-        pt: "1 ficha completa (Gastronomia, Comércio, Alojamento, Mobilidade (Táxis e Transfers) ou Serviços)",
-        en: "1 complete listing (Dining, Retail, Accommodation, Mobility (Taxis & Transfers) or Services)",
+        pt: "1 ficha completa na tua área (Gastronomia, Comércio, Alojamento, Mobilidade (Táxis e Transfers) ou Serviços)",
+        en: "1 complete listing in your field (Dining, Retail, Accommodation, Mobility (Taxis & Transfers) or Services)",
       },
-      { pt: "Rotação justa", en: "Fair rotation" },
-      { pt: "Contacto direto: WhatsApp e morada", en: "Direct contact: WhatsApp and address" },
+      { pt: "Contacto direto sem intermediários: WhatsApp, telefone, morada e website", en: "Direct contact with no middlemen: WhatsApp, phone, address and website" },
+      { pt: "0% de comissões sobre contactos ou reservas", en: "0% commissions on leads or bookings" },
+      { pt: "Visibilidade local em rotação justa no concelho", en: "Local visibility in fair rotation across your municipality" },
     ],
   },
   {
@@ -126,9 +127,10 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     prices: { anual: { total: 199, monthly: 16.5 }, semestral: { total: 119, monthly: 19.8 } },
     listings: 1,
     features: [
-      { pt: "1 experiência em Atividades Turísticas ou Mobilidade", en: "1 experience in Tourist Activities or Mobility" },
-      { pt: "0% de comissões", en: "0% commissions" },
-      { pt: "Rotação justa", en: "Fair rotation" },
+      { pt: "Tudo do plano Comércio Local incluído", en: "Everything in the Local Commerce plan included" },
+      { pt: "1 ficha dedicada em Atividades Turísticas, Tours, Barcos ou Mobilidade", en: "1 dedicated listing in Tourist Activities, Tours, Boats or Mobility" },
+      { pt: "Presença na secção de Experiências & Atividades da região", en: "Placement in the regional Experiences & Activities section" },
+      { pt: "0% de comissões e rotação justa garantida", en: "0% commissions and guaranteed fair rotation" },
     ],
   },
   {
@@ -138,9 +140,10 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     prices: { anual: { total: 349, monthly: 29 }, semestral: { total: 199, monthly: 33.15 } },
     listings: 4,
     features: [
-      { pt: "Até 4 fichas ou atividades distintas", en: "Up to 4 separate listings or activities" },
-      { pt: "0% de comissões", en: "0% commissions" },
-      { pt: "Rotação justa em todas as fichas", en: "Fair rotation on every listing" },
+      { pt: "Tudo do plano Operador Turístico incluído", en: "Everything in the Tour Operator plan included" },
+      { pt: "Até 4 fichas distintas, mesmo em áreas ou ramos de negócio diferentes", en: "Up to 4 separate listings, even across different business areas or sectors" },
+      { pt: "Ideal para grupos, alojamentos com serviços extra ou vários espaços", en: "Ideal for business groups, stays with extra services or multiple venues" },
+      { pt: "Máxima visibilidade regional em múltiplas categorias com 0% comissões", en: "Maximum regional visibility across multiple categories with 0% commissions" },
     ],
   },
 ];
