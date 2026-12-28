@@ -227,3 +227,67 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
             ))}
         </div>
       </section>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-primary" />
+            <h3 className="font-display text-base font-bold">Cobertura por Distrito / Região (Top 12)</h3>
+          </div>
+          <div className="mt-4 space-y-3">
+            {districtStats.slice(0, 12).map((d) => (
+              <div key={d.distrito} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold capitalize text-foreground">{d.distrito.replace(/_/g, " ")}</span>
+                  <span className="text-muted-foreground tabular-nums">{d.total} locais ({d.pct}% foto)</span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(4, Math.round((d.total / maxDistrictCount) * 100))}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <h3 className="font-display text-base font-bold">Distribuição por Categoria</h3>
+            </div>
+            <div className="mt-4 space-y-3">
+              {categoryStats.map((c) => (
+                <div key={c.categoria} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold capitalize text-foreground">{c.categoria}</span>
+                    <span className="text-muted-foreground tabular-nums">{c.total}</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-emerald-600" style={{ width: `${Math.max(4, Math.round((c.total / maxCategoryCount) * 100))}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-emerald-600" />
+              <h3 className="font-display text-base font-bold">Faturação por Plano Comercial</h3>
+            </div>
+            <div className="mt-3 divide-y divide-border/60 text-sm">
+              {planBreakdown.map((pl) => (
+                <div key={pl.label} className="flex items-center justify-between py-2.5">
+                  <div>
+                    <p className="font-semibold text-foreground">{pl.label}</p>
+                    <p className="text-xs text-muted-foreground">{pl.count} subscrições ativas</p>
+                  </div>
+                  <span className="font-display text-base font-bold text-emerald-700 tabular-nums">{pl.eur}€</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
