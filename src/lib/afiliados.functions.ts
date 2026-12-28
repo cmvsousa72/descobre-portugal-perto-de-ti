@@ -188,7 +188,7 @@ export const lookupAfiliado = createServerFn({ method: "POST" })
         .from("comercio_local_sugestoes")
         .select("nome, concelho, descricao_pt")
         .eq("tipo", AFFILIATE_TIPO)
-        .ilike("descricao_pt", `%ref: ${codeQuery}%`)
+                .ilike("descricao_pt", `%ref: ${codeQuery}%`) // <-- procura por "ref: carlos-sousa-721", mas o teu registo tem "Código: carlos-sousa-721" ou slug "afiliado-carlos-sousa-721"!
         .limit(10);
       if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
       row = data?.find((candidate) => extractAffiliateCode(candidate.descricao_pt) === codeQuery) ?? null;
