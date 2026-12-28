@@ -68,7 +68,6 @@ export function SiteFooter() {
             </li>
           </ul>
         </nav>
-
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           <Link
             to="/sugerir"
@@ -79,7 +78,7 @@ export function SiteFooter() {
           </Link>
           <Link
             to="/aderir"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-free/40 bg-card px-4 font-semibold text-free transition-colors hover:bg-free-soft"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-free px-5 font-bold text-free-foreground shadow-xs transition-colors hover:bg-free/90"
           >
             <QrCode className="h-4 w-4" aria-hidden="true" />
             {pt ? "Gerar QR GRÁTIS" : "Generate FREE QR"}
