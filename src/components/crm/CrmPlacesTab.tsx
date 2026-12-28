@@ -1,12 +1,9 @@
 import {
-  Camera,
-  CheckCircle2,
   ImageOff,
   Loader2,
   Plus,
   Save,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   Wand2,
@@ -30,7 +27,7 @@ interface CrmPlacesTabProps {
   onRefresh: () => Promise<void>;
 }
 
-type PlaceFilter = "pilot" | "missing" | "with_photo" | "featured" | "all";
+type PlaceFilter = "pilot" | "missing" | "with_photo" | "all";
 
 function emptyNewPlace(): CrmPlaceRecord {
   return {
@@ -38,22 +35,21 @@ function emptyNewPlace(): CrmPlaceRecord {
     slug: "",
     nome: "",
     categoria: "culture",
-    subcategoria: "",
+    subtipo: "",
     distrito: "faro",
     concelho: "Silves",
     freguesia: "",
     morada: "",
     latitude: "",
     longitude: "",
-    descricao_pt: "",
+    descricao: "",
     descricao_en: "",
     imagem_url: "",
-    horario: "",
+    horarios: "",
     website: "",
-    telefone: "",
+    contactos: "",
     fonte_oficial: "",
-    destaque: false,
-    ativo: true,
+    verificado: true,
     tabela: "recursos_turisticos",
   };
 }
@@ -76,7 +72,6 @@ export function CrmPlacesTab({ places, onRefresh }: CrmPlacesTabProps) {
     }
     if (filter === "missing" && p.imagem_url) return false;
     if (filter === "with_photo" && !p.imagem_url) return false;
-    if (filter === "featured" && !p.destaque) return false;
 
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -175,62 +170,70 @@ export function CrmPlacesTab({ places, onRefresh }: CrmPlacesTabProps) {
       const latNum = editing.latitude.trim() ? Number(editing.latitude) : null;
       const lngNum = editing.longitude.trim() ? Number(editing.longitude) : null;
 
-      const basePayload: Record<string, unknown> = {
+      const recursoPayload: Record<string, unknown> = {
         slug: cleanSlug,
         nome: editing.nome.trim(),
         categoria: editing.categoria.trim() || "culture",
-        subcategoria: editing.subcategoria.trim() || null,
+        subtipo: editing.subtipo.trim() || null,
         distrito: editing.distrito.trim().toLowerCase(),
         concelho: editing.concelho.trim(),
         freguesia: editing.freguesia.trim() || null,
         morada: editing.morada.trim() || null,
         latitude: Number.isFinite(latNum) ? latNum : null,
         longitude: Number.isFinite(lngNum) ? lngNum : null,
-        descricao_pt: editing.descricao_pt.trim() || null,
+        descricao: editing.descricao.trim() || null,
         descricao_en: editing.descricao_en.trim() || null,
-        horario: editing.horario.trim() || null,
+        imagem_url: editing.imagem_url.trim() || null,
+        horarios: editing.horarios.trim() || null,
         website: editing.website.trim() || null,
-        telefone: editing.telefone.trim() || null,
+        contactos: editing.contactos.trim() || null,
         fonte_oficial: editing.fonte_oficial.trim() || null,
-        destaque: editing.destaque,
-        ativo: editing.ativo,
+        verificado: editing.verificado,
       };
 
       if (isCreating) {
-        const { error } = await supabase.from("recursos_turisticos").insert({
-          ...basePayload,
-          imagem_url: editing.imagem_url.trim() || null,
-        });
+        const { error } = await supabase.from("recursos_turisticos").insert(recursoPayload);
         if (error) throw new Error(error.message);
         setMsg({ ok: true, text: "Novo local criado e publicado com sucesso!" });
         setIsCreating(false);
       } else {
-        const tryTables: Array<"recursos_turisticos" | "monumentos" | "miradouros"> = [
-          editing.tabela,
-          ...(["recursos_turisticos", "monumentos", "miradouros"] as const).filter((t) => t !== editing.tabela),
-        ];
         const cleanId = editing.id.includes(":") ? (editing.id.split(":")[1] ?? editing.id) : editing.id;
-        let updated = false;
+        let lastErr = "";
 
-        for (const table of tryTables) {
-          const photoCol = table === "recursos_turisticos" ? "imagem_url" : "foto_url";
-          const payload = { ...basePayload, [photoCol]: editing.imagem_url.trim() || null };
-          const { data: byId, error: idErr } = await supabase.from(table).update(payload).eq("id", cleanId).select("id");
-          if (!idErr && byId && byId.length > 0) {
-            updated = true;
-            break;
-          }
+        const { data: byId, error: idErr } = await supabase
+          .from("recursos_turisticos")
+          .update(recursoPayload)
+          .eq("id", cleanId)
+          .select("id");
+        if (idErr) lastErr = idErr.message;
+
+        if (!byId || byId.length === 0) {
           const { data: bySlug, error: slugErr } = await supabase
-            .from(table)
-            .update(payload)
+            .from("recursos_turisticos")
+            .update(recursoPayload)
             .eq("slug", editing.slug)
             .select("slug");
-          if (!slugErr && bySlug && bySlug.length > 0) {
-            updated = true;
-            break;
+          if (slugErr) lastErr = slugErr.message;
+
+          if (!bySlug || bySlug.length === 0) {
+            const legacyPhotoCol = editing.tabela === "monumentos" || editing.tabela === "miradouros" ? "foto_url" : "imagem_url";
+            const { data: byOther, error: otherErr } = await supabase
+              .from(editing.tabela)
+              .update({
+                nome: editing.nome.trim(),
+                distrito: editing.distrito.trim().toLowerCase(),
+                concelho: editing.concelho.trim(),
+                descricao: editing.descricao.trim() || null,
+                [legacyPhotoCol]: editing.imagem_url.trim() || null,
+              })
+              .eq("slug", editing.slug)
+              .select("slug");
+            if (otherErr) lastErr = otherErr.message;
+            if (!byOther || byOther.length === 0) {
+              throw new Error(lastErr || "Registo não encontrado para atualizar.");
+            }
           }
         }
-        if (!updated) throw new Error("Não foi possível atualizar o registo nas tabelas.");
         setMsg({ ok: true, text: "Alterações guardadas com sucesso na base de dados!" });
       }
       await onRefresh();
@@ -260,10 +263,9 @@ export function CrmPlacesTab({ places, onRefresh }: CrmPlacesTabProps) {
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: "pilot", label: "12 Zona Piloto Algarve" },
+              { id: "pilot", label: "Zona Piloto Algarve" },
               { id: "missing", label: "Sem Foto" },
               { id: "with_photo", label: "Com Foto" },
-              { id: "featured", label: "Destaques" },
               { id: "all", label: `Todos (${places.length})` },
             ] as const
           ).map((f) => (
@@ -417,12 +419,12 @@ export function CrmPlacesTab({ places, onRefresh }: CrmPlacesTabProps) {
                   <Input value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Categoria</Label>
+                  <Label className="text-xs">Categoria (culture / nature / markets)</Label>
                   <Input value={editing.categoria} onChange={(e) => setEditing({ ...editing, categoria: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Subcategoria</Label>
-                  <Input value={editing.subcategoria} onChange={(e) => setEditing({ ...editing, subcategoria: e.target.value })} />
+                  <Label className="text-xs">Subtipo</Label>
+                  <Input value={editing.subtipo} onChange={(e) => setEditing({ ...editing, subtipo: e.target.value })} />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Distrito</Label>
@@ -449,12 +451,12 @@ export function CrmPlacesTab({ places, onRefresh }: CrmPlacesTabProps) {
                   <Input value={editing.longitude} onChange={(e) => setEditing({ ...editing, longitude: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Horário</Label>
-                  <Input value={editing.horario} onChange={(e) => setEditing({ ...editing, horario: e.target.value })} />
+                  <Label className="text-xs">Horários</Label>
+                  <Input value={editing.horarios} onChange={(e) => setEditing({ ...editing, horarios: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Telefone / WhatsApp</Label>
-                  <Input value={editing.telefone} onChange={(e) => setEditing({ ...editing, telefone: e.target.value })} />
+                  <Label className="text-xs">Contactos (Telefone / WhatsApp)</Label>
+                  <Input value={editing.contactos} onChange={(e) => setEditing({ ...editing, contactos: e.target.value })} />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Website</Label>
@@ -466,7 +468,7 @@ export function CrmPlacesTab({ places, onRefresh }: CrmPlacesTabProps) {
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">Descrição (PT)</Label>
-                  <Textarea rows={3} value={editing.descricao_pt} onChange={(e) => setEditing({ ...editing, descricao_pt: e.target.value })} />
+                  <Textarea rows={3} value={editing.descricao} onChange={(e) => setEditing({ ...editing, descricao: e.target.value })} />
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">Descrição (EN)</Label>
@@ -475,16 +477,10 @@ export function CrmPlacesTab({ places, onRefresh }: CrmPlacesTabProps) {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3">
-                <div className="flex items-center gap-4 text-xs font-semibold">
-                  <label className="flex items-center gap-1.5">
-                    <input type="checkbox" checked={editing.ativo} onChange={(e) => setEditing({ ...editing, ativo: e.target.checked })} />
-                    Ativo / Visível no Guia
-                  </label>
-                  <label className="flex items-center gap-1.5">
-                    <input type="checkbox" checked={editing.destaque} onChange={(e) => setEditing({ ...editing, destaque: e.target.checked })} />
-                    Destaque
-                  </label>
-                </div>
+                <label className="flex items-center gap-1.5 text-xs font-semibold">
+                  <input type="checkbox" checked={editing.verificado} onChange={(e) => setEditing({ ...editing, verificado: e.target.checked })} />
+                  Verificado / Visível no Guia
+                </label>
                 <Button type="submit" disabled={saving} className="gap-1.5 rounded-full">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   Guardar Ficha
