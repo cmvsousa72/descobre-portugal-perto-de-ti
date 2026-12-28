@@ -316,10 +316,11 @@
 
   #qr-poster,
   #qr-poster * {
-    visibility: visible;
+    visibility: visible !important;
   }
 
   #qr-poster {
+    transition: none !important;
     position: absolute;
     inset: 0 auto auto 0;
     margin: auto;
