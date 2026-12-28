@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, Check, Copy, Heart, ImagePlus, Printer, Share2, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { Building2, Check, Copy, Download, Heart, ImagePlus, Printer, Share2, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import heroPortugal from "@/assets/hero-portugal.jpg?inline";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getNationalDistrictForMunicipality } from "@/data/distritos";
+import { supabase } from "@/lib/supabase";
 
 const SITE_URL = "https://portugal365.pt";
 
@@ -75,6 +77,7 @@ function KitQrPage() {
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrError, setQrError] = useState(false);
+  const loggedSigRef = useRef<string>("");
   const refCode = search.ref ?? "";
 
   const shareUrl = useMemo(() => {
@@ -123,15 +126,62 @@ function KitQrPage() {
     reader.onerror = () => setPhotoUrl(heroPortugal);
     reader.readAsDataURL(file);
   };
+  const recordQrActivity = async (action: "imprimir" | "download_png" | "copiar_link") => {
+    if (!supabase) return;
+    const cleanHost = hostName.trim() || (mode === "business" ? "Estabelecimento Local" : "Partilha Pessoal");
+    const cleanLoc = locationLabel.trim() || "Portugal";
+    const sig = `${mode}:${cleanHost}:${cleanLoc}:${action}`;
+    if (loggedSigRef.current === sig) return;
+    loggedSigRef.current = sig;
+
+    const slugBase = cleanHost
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 36);
+
+    try {
+      await supabase.from("comercio_local_sugestoes").insert({
+        slug: `qr-${slugBase || "local"}-${Date.now().toString(36)}`,
+        nome: `${cleanHost} (QR ${format.toUpperCase()})`,
+        tipo: mode === "business" ? "parceiro_qr_gratis" : "partilha_qr_pessoal",
+        distrito: getNationalDistrictForMunicipality(cleanLoc) ?? "faro",
+        concelho: cleanLoc,
+        descricao_pt:
+          mode === "business"
+            ? `Negócio: ${businessType.trim() || "Espaço"} | Ação: ${action}${refCode ? ` | Afiliado: ${refCode}` : ""}`
+            : `Mensagem: ${socialMsg.trim()} | Ação: ${action}${refCode ? ` | Afiliado: ${refCode}` : ""}`,
+        fonte: refCode ? `qr_via_afiliado:${refCode}` : `kit_qr_${action}`,
+        estado: "ativo",
+      });
+    } catch {
+      // Não bloqueia a impressão ou download do utilizador
+    }
+  };
 
   const handlePrint = async () => {
+    void recordQrActivity("imprimir");
     const poster = document.getElementById("qr-poster");
     const images = poster ? Array.from(poster.querySelectorAll("img")) : [];
     await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
     window.print();
   };
 
+  const handleDownloadPng = () => {
+    if (!qrDataUrl) return;
+    void recordQrActivity("download_png");
+    const link = document.createElement("a");
+    link.href = qrDataUrl;
+    link.download = `qr-portugal365-${format}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
   const handleCopyLink = async () => {
+    void recordQrActivity("copiar_link");
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
@@ -252,6 +302,7 @@ function KitQrPage() {
                 </div>
               </div>
             )}
+
             <div className="space-y-2.5">
               <Label>Fotografia de Fundo do Cartaz</Label>
               <div className="grid grid-cols-3 gap-2">
@@ -303,14 +354,18 @@ function KitQrPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2.5 pt-2">
+            <div className="flex flex-wrap gap-2 pt-2">
               <Button type="button" onClick={() => void handlePrint()} disabled={!qrDataUrl || qrError} className="flex-1 gap-2 rounded-full">
                 <Printer className="h-4 w-4" />
-                Imprimir / Guardar PDF
+                Imprimir / PDF
+              </Button>
+              <Button type="button" variant="outline" onClick={handleDownloadPng} disabled={!qrDataUrl || qrError} className="gap-2 rounded-full">
+                <Download className="h-4 w-4" />
+                Baixar QR
               </Button>
               <Button type="button" variant="outline" onClick={handleCopyLink} className="gap-2 rounded-full">
                 {copied ? <Check className="h-4 w-4 text-free" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Link Copiado!" : "Copiar Link"}
+                {copied ? "Copiado!" : "Copiar Link"}
               </Button>
             </div>
           </div>
@@ -405,7 +460,7 @@ function KitQrPage() {
             <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground print:hidden">
               <Share2 className="h-3.5 w-3.5 text-primary" />
               <span>
-                Dica: Podes guardar a imagem do QR Code (botão direito → Guardar imagem) ou imprimir diretamente em {format.toUpperCase()}.
+                Dica: Podes baixar a imagem do QR Code ou imprimir diretamente em {format.toUpperCase()}.
               </span>
             </div>
           </div>
