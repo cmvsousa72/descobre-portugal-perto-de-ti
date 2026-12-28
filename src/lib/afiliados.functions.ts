@@ -46,6 +46,7 @@ const ambassadorProfileInput = z.object({
 });
 
 type AffiliateRow = {
+  slug?: string | null;
   nome: string | null;
   concelho: string | null;
   descricao_pt: string | null;
@@ -103,15 +104,17 @@ export const registerAfiliado = createServerFn({ method: "POST" })
 
     const { data: existing, error: existingError } = await supabase
       .from("comercio_local_sugestoes")
-      .select("nome, concelho, descricao_pt")
+      .select("slug, nome, concelho, descricao_pt")
       .eq("tipo", AFFILIATE_TIPO)
-      .eq("fonte", emailSource)
+      .or(`fonte.eq.${emailSource},fonte.eq.${cleanEmail},descricao_pt.ilike.%${cleanEmail}%`)
       .limit(1)
       .maybeSingle();
 
     if (existingError) return { ok: false as const, message: `Erro ao verificar registo: ${existingError.message}` };
 
-    const existingCode = extractAffiliateCode(existing?.descricao_pt);
+    const existingCode =
+      extractAffiliateCode(existing?.descricao_pt) ||
+      (existing?.slug?.startsWith("afiliado-") ? existing.slug.replace(/^afiliado-/, "") : "");
     if (existing && existingCode) {
       return {
         ok: true as const,
@@ -122,7 +125,6 @@ export const registerAfiliado = createServerFn({ method: "POST" })
         alreadyExisted: true,
       };
     }
-    if (existing) return { ok: false as const, message: "O registo existente não tem um código válido." };
 
     const code = generateUniqueRefCode(cleanName);
     const record = buildAffiliateRecord({
@@ -170,31 +172,40 @@ export const lookupAfiliado = createServerFn({ method: "POST" })
     if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
 
     let row: AffiliateRow | null = null;
-       if (query.includes("@")) {
-      const emailSource = await getAffiliateEmailSource(query);
-      const { data, error } = await supabase
-        ...
-        .eq("fonte", emailSource) // <-- procura pelo HASH SHA-256 do email, não pelo email simples!
+    if (query.includes("@")) {
+      const cleanEmail = query.toLowerCase();
+      const emailSource = await getAffiliateEmailSource(cleanEmail);
+      const { data: found, error } = await supabase
+        .from("comercio_local_sugestoes")
+        .select("slug, nome, concelho, descricao_pt")
+        .eq("tipo", AFFILIATE_TIPO)
+        .or(`fonte.eq.${emailSource},fonte.eq.${cleanEmail},descricao_pt.ilike.%${cleanEmail}%`)
         .limit(1)
         .maybeSingle();
       if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
-      row = data;
+      row = found;
     } else {
-      const codeQuery = query.toLowerCase();
+      const codeQuery = query.toLowerCase().replace(/^afiliado-/, "");
       if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(codeQuery)) {
         return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
       }
-      const { data, error } = await supabase
+      const { data: foundList, error } = await supabase
         .from("comercio_local_sugestoes")
-        .select("nome, concelho, descricao_pt")
+        .select("slug, nome, concelho, descricao_pt")
         .eq("tipo", AFFILIATE_TIPO)
-                .ilike("descricao_pt", `%ref: ${codeQuery}%`) // <-- procura por "ref: carlos-sousa-721", mas o teu registo tem "Código: carlos-sousa-721" ou slug "afiliado-carlos-sousa-721"!
+        .or(`slug.eq.afiliado-${codeQuery},descricao_pt.ilike.%${codeQuery}%`)
         .limit(10);
       if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
-      row = data?.find((candidate) => extractAffiliateCode(candidate.descricao_pt) === codeQuery) ?? null;
+      row =
+        foundList?.find(
+          (candidate) =>
+            candidate.slug === `afiliado-${codeQuery}` || extractAffiliateCode(candidate.descricao_pt) === codeQuery,
+        ) ?? null;
     }
 
-    const code = extractAffiliateCode(row?.descricao_pt);
+    const code =
+      extractAffiliateCode(row?.descricao_pt) ||
+      (row?.slug?.startsWith("afiliado-") ? row.slug.replace(/^afiliado-/, "") : "");
     if (!row || !code) {
       return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
     }
