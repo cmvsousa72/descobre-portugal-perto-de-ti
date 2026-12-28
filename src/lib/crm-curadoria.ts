@@ -3,16 +3,23 @@ import { supabase } from "@/lib/supabase";
 export const PILOT_PENDING_SLUGS = [
   "capela-dos-ossos-alcantarilha-silves",
   "castelo-muralhas-alcantarilha-silves",
-  "igreja-matriz-pera-silves",
-  "capela-nossa-senhora-da-rocha-porches",
-  "igreja-matriz-porches-lagoa",
-  "ponte-romana-zona-ribeirinha-silves",
-  "castelo-paderne-ponte-medieval-albufeira",
-  "observatorio-aves-lagoa-salgados-pera",
+  "igreja-matriz-alcantarilha-silves",
   "mercado-mensal-alcantarilha-silves",
+  "capela-nossa-senhora-da-rocha-porches",
   "praia-cova-redonda-porches-lagoa",
   "trilho-costeiro-porches-albandeira-lagoa",
-  "olheiros-agua-doce-olhos-de-agua-albufeira",
+  "igreja-matriz-porches-lagoa",
+  "igreja-matriz-pera-silves",
+  "observatorio-aves-lagoa-salgados-pera",
+  "passadicos-dunas-pera-salgados",
+  "lavadouro-chamines-tradicionais-pera-silves",
+  "praia-dos-pescadores-armacao-de-pera",
+  "fortaleza-armacao-de-pera-silves",
+  "capela-santo-antonio-miradouro-fortaleza-armacao-de-pera",
+  "chale-caldas-vasconcelos-armacao-de-pera",
+  "igreja-matriz-armacao-de-pera-silves",
+  "rotunda-do-barco-armacao-de-pera",
+  "minigolfe-jardim-frente-maritima-armacao-de-pera",
 ] as const;
 
 export interface CrmPlaceRecord {
@@ -20,22 +27,21 @@ export interface CrmPlaceRecord {
   slug: string;
   nome: string;
   categoria: string;
-  subcategoria: string;
+  subtipo: string;
   distrito: string;
   concelho: string;
   freguesia: string;
   morada: string;
   latitude: string;
   longitude: string;
-  descricao_pt: string;
+  descricao: string;
   descricao_en: string;
   imagem_url: string;
-  horario: string;
+  horarios: string;
   website: string;
-  telefone: string;
+  contactos: string;
   fonte_oficial: string;
-  destaque: boolean;
-  ativo: boolean;
+  verificado: boolean;
   tabela: "recursos_turisticos" | "monumentos" | "miradouros";
 }
 
@@ -57,6 +63,24 @@ export interface CrmEmpresaRecord {
   codigo_fundador: string;
   origem: string;
   destaque: boolean;
+  created_at: string;
+}
+
+export interface CrmSugestaoRecord {
+  id: string;
+  slug: string;
+  nome: string;
+  tipo: string;
+  distrito: string;
+  concelho: string;
+  descricao_pt: string;
+  imagem_url: string;
+  pais: string;
+  bio_embaixador: string;
+  email_contacto: string;
+  telefone: string;
+  fonte: string;
+  estado: string;
   created_at: string;
 }
 
@@ -146,22 +170,21 @@ export function mapRowToCrmPlace(row: Record<string, unknown>): CrmPlaceRecord {
     slug: String(row["slug"] ?? ""),
     nome: String(row["nome"] ?? row["titulo"] ?? ""),
     categoria: String(row["categoria"] ?? ""),
-    subcategoria: String(row["subcategoria"] ?? ""),
+    subtipo: String(row["subtipo"] ?? row["subcategoria"] ?? ""),
     distrito: String(row["distrito"] ?? ""),
     concelho: String(row["concelho"] ?? ""),
     freguesia: String(row["freguesia"] ?? ""),
     morada: String(row["morada"] ?? ""),
     latitude: row["latitude"] != null ? String(row["latitude"]) : "",
     longitude: row["longitude"] != null ? String(row["longitude"]) : "",
-    descricao_pt: String(row["descricao_pt"] ?? row["descricao"] ?? ""),
+    descricao: String(row["descricao"] ?? row["descricao_pt"] ?? ""),
     descricao_en: String(row["descricao_en"] ?? ""),
     imagem_url: String(row["imagem_url"] ?? row["foto_url"] ?? row["foto_capa"] ?? row["imagem"] ?? "").trim(),
-    horario: String(row["horario"] ?? ""),
+    horarios: String(row["horarios"] ?? row["horario"] ?? ""),
     website: String(row["website"] ?? ""),
-    telefone: String(row["telefone"] ?? ""),
+    contactos: String(row["contactos"] ?? row["telefone"] ?? ""),
     fonte_oficial: String(row["fonte_oficial"] ?? row["fonte"] ?? "").trim(),
-    destaque: Boolean(row["destaque"]),
-    ativo: row["ativo"] === undefined ? true : Boolean(row["ativo"]),
+    verificado: row["verificado"] === undefined ? true : Boolean(row["verificado"]),
     tabela,
   };
 }
