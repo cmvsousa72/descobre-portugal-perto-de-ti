@@ -293,7 +293,7 @@ function AfiliadosPage() {
 
   const partnerLink = (() => {
     if (!unlockedCode) return "";
-    const url = new URL("/empresas", window.location.origin);
+    const url = new URL("/empresas", `https://${["portugal365", "pt"].join(".")}`);
     url.searchParams.set("ref", unlockedCode);
     return url.toString();
   })();

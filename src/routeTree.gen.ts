@@ -20,6 +20,7 @@ import { Route as SugerirRouteImport } from './routes/sugerir'
 import { Route as AdminCuradoriaRouteImport } from './routes/admin/curadoria'
 import { Route as ConcelhoSlugRouteImport } from './routes/concelho.$slug'
 import { Route as DistritoSlugRouteImport } from './routes/distrito.$slug'
+import { Route as EmbaixadorCodigoRouteImport } from './routes/embaixador.$codigo'
 import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
 import { Route as EmpresasSlugRouteImport } from './routes/empresas.$slug'
 import { Route as ExperienciasIndexRouteImport } from './routes/experiencias.index'
@@ -84,6 +85,11 @@ const DistritoSlugRoute = DistritoSlugRouteImport.update({
   path: '/distrito/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbaixadorCodigoRoute = EmbaixadorCodigoRouteImport.update({
+  id: '/embaixador/$codigo',
+  path: '/embaixador/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmpresasIndexRoute = EmpresasIndexRouteImport.update({
   id: '/empresas/',
   path: '/empresas/',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/admin/curadoria': typeof AdminCuradoriaRoute
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
+  '/embaixador/$codigo': typeof EmbaixadorCodigoRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/experiencias/$slug': typeof ExperienciasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/admin/curadoria': typeof AdminCuradoriaRoute
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
+  '/embaixador/$codigo': typeof EmbaixadorCodigoRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/experiencias/$slug': typeof ExperienciasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/admin/curadoria': typeof AdminCuradoriaRoute
   '/concelho/$slug': typeof ConcelhoSlugRoute
   '/distrito/$slug': typeof DistritoSlugRoute
+  '/embaixador/$codigo': typeof EmbaixadorCodigoRoute
   '/empresas/$slug': typeof EmpresasSlugRoute
   '/experiencias/$slug': typeof ExperienciasSlugRoute
   '/locais/$placeId': typeof LocaisPlaceIdRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
     | '/admin/curadoria'
     | '/concelho/$slug'
     | '/distrito/$slug'
+    | '/embaixador/$codigo'
     | '/empresas/$slug'
     | '/experiencias/$slug'
     | '/locais/$placeId'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/admin/curadoria'
     | '/concelho/$slug'
     | '/distrito/$slug'
+    | '/embaixador/$codigo'
     | '/empresas/$slug'
     | '/experiencias/$slug'
     | '/locais/$placeId'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/admin/curadoria'
     | '/concelho/$slug'
     | '/distrito/$slug'
+    | '/embaixador/$codigo'
     | '/empresas/$slug'
     | '/experiencias/$slug'
     | '/locais/$placeId'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   AdminCuradoriaRoute: typeof AdminCuradoriaRoute
   ConcelhoSlugRoute: typeof ConcelhoSlugRoute
   DistritoSlugRoute: typeof DistritoSlugRoute
+  EmbaixadorCodigoRoute: typeof EmbaixadorCodigoRoute
   EmpresasSlugRoute: typeof EmpresasSlugRoute
   ExperienciasSlugRoute: typeof ExperienciasSlugRoute
   LocaisPlaceIdRoute: typeof LocaisPlaceIdRoute
@@ -356,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DistritoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embaixador/$codigo': {
+      id: '/embaixador/$codigo'
+      path: '/embaixador/$codigo'
+      fullPath: '/embaixador/$codigo'
+      preLoaderRoute: typeof EmbaixadorCodigoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/empresas/': {
       id: '/empresas/'
       path: '/empresas'
@@ -427,6 +447,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminCuradoriaRoute: AdminCuradoriaRoute,
   ConcelhoSlugRoute: ConcelhoSlugRoute,
   DistritoSlugRoute: DistritoSlugRoute,
+  EmbaixadorCodigoRoute: EmbaixadorCodigoRoute,
   EmpresasSlugRoute: EmpresasSlugRoute,
   ExperienciasSlugRoute: ExperienciasSlugRoute,
   LocaisPlaceIdRoute: LocaisPlaceIdRoute,

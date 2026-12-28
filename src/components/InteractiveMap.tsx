@@ -109,8 +109,8 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       const icon = L.divIcon({
         className: "descobre-pin",
         html: `<div class="descobre-pin-dot ${pinClass}" role="button" tabindex="0" aria-label="${escapeHtml(t(place.name))}">${escapeHtml(pinText)}</div>`,
-        iconSize:,
-        iconAnchor:,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
         popupAnchor: [0, -18],
       });
 
@@ -185,7 +185,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
         map.setView([only.lat, only.lng], 13, { animate: true });
       }
     } else {
-      map.fitBounds(bounds, { padding:, maxZoom: 13 });
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
     }
   }, [places, lang, frame, t]);
 

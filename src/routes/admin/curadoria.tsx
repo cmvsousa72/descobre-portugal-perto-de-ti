@@ -13,7 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { CrmAffiliatesTab } from "@/components/crm/CrmAffiliatesTab";
+import { CrmAffiliatesTab } from "@/components/crm/crm/CrmAffiliatesTab";
 import { CrmBusinessesTab } from "@/components/crm/CrmBusinessesTab";
 import { CrmDashboardTab } from "@/components/crm/CrmDashboardTab";
 import { CrmPlacesTab } from "@/components/crm/CrmPlacesTab";
@@ -170,8 +170,8 @@ function CuradoriaCrmPage() {
   const tabs: Array<{ id: CrmTabId; label: string; badge?: number; icon: typeof BarChart3 }> = [
     { id: "dashboard", label: "Relatórios & Gráficos", icon: BarChart3 },
     { id: "locais", label: "Locais & Fotos", badge: places.length, icon: MapPin },
-    { id: "empresas", label: "Empresas & Comissões", badge: pendingEmpCount || undefined, icon: Building2 },
-    { id: "afiliados", label: "Afiliados & Embaixadores", badge: pendingContribCount || undefined, icon: Award },
+    { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
+    { id: "afiliados", label: "Afiliados & Embaixadores", ...(pendingContribCount ? { badge: pendingContribCount } : {}), icon: Award },
     { id: "sugestoes", label: "Sugestões & Kit QR", icon: QrCode },
     { id: "marketing", label: "Marketing & Posts", icon: Megaphone },
   ];

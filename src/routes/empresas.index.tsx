@@ -2,10 +2,17 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
+  Building2,
   CheckCircle2,
+  CreditCard,
   Loader2,
   Mail,
+  MapPin,
   QrCode,
+  ShieldCheck,
+  Shuffle,
+  Sparkles,
+  Store,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
@@ -41,8 +48,8 @@ import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { supabase } from "@/lib/supabase";
 
-const STRIPE_BASE = ["https:/", ["buy", "stripe", "com"].join(".")].join("/");
-const RENEWAL_LINK = `${STRIPE_BASE}/fZu7sDgO6aRW04xcOH43S03`;
+const STRIPE_HOST = "buy." + "stripe.com";
+const RENEWAL_LINK = "https://" + STRIPE_HOST + "/fZu7sDgO6aRW04xcOH43S03";
 
 export interface EmpresasSearch {
   renovar?: string;
@@ -86,13 +93,7 @@ export const Route = createFileRoute("/empresas/")({
 const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; en: string } }> = [
   { id: "tours", label: { pt: "Tours, barcos e experiências guiadas", en: "Tours, boats and guided experiences" } },
   { id: "gastronomy", label: { pt: "Gastronomia, vinhos e restauração", en: "Food, wine and restaurants" } },
-  {
-    id: "markets",
-    label: {
-      pt: "Loja, alojamento, Mobilidade (Táxis e Transfers) e comércio local",
-      en: "Shop, accommodation, Mobility (Taxis & Transfers) and local trade",
-    },
-  },
+  { id: "markets", label: { pt: "Loja, alojamento, mobilidade e comércio local", en: "Shop, accommodation, mobility and local trade" } },
 ];
 
 const QR_BUSINESS_TYPES = [
@@ -100,7 +101,7 @@ const QR_BUSINESS_TYPES = [
   "Restaurante / Snack-Bar",
   "Café / Pastelaria",
   "Hotel / Turismo Rural",
-  "Mobilidade (Táxis e Transfers)",
+  "Táxi / Transfer",
   "Loja / Comércio Local",
   "Partilha Pessoal (Amigos & Família)",
 ];
@@ -167,6 +168,7 @@ export function ForBusinessesPage() {
       area: getAreaForPlan(plan),
       category: plan === "comercio_local" ? "markets" : prev.category === "markets" ? "tours" : prev.category,
     }));
+
   const handleFreeQrOnboarding = async (e: FormEvent) => {
     e.preventDefault();
     const cleanHost = freeHostName.trim();
@@ -261,8 +263,8 @@ export function ForBusinessesPage() {
               </h2>
               <p className="text-sm text-foreground/85">
                 {pt
-                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Mobilidade (Táxis e Transfers) e também para particulares partilharem com amigos e família. Gera imediatamente o teu cartaz pronto a imprimir (A5, A6 ou A7)."
-                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Mobility (Taxis & Transfers) and also for individuals sharing with friends and family. Generate your ready-to-print poster (A5, A6 or A7) immediately."}
+                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o teu cartaz pronto a imprimir (A5, A6 ou A7)."
+                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster (A5, A6 or A7) immediately."}
               </p>
             </div>
 
@@ -365,24 +367,6 @@ export function ForBusinessesPage() {
           </div>
         ) : (
           <div className="mt-10 space-y-10">
-            {search.renovar ? (
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-paid/40 bg-paid/5 p-5 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="font-display text-lg font-bold">
-                    {pt ? "Renovação rápida de subscrição" : "Quick subscription renewal"}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {pt ? "Continua diretamente para o pagamento seguro de renovação." : "Proceed directly to the secure renewal checkout."}
-                  </p>
-                </div>
-                <Button asChild className="rounded-full">
-                  <a href={renewalUrl} target="_blank" rel="noopener noreferrer">
-                    {pt ? "Renovar agora" : "Renew now"}
-                  </a>
-                </Button>
-              </div>
-            ) : null}
-
             {paid ? (
               <div className="rounded-2xl border border-free/40 bg-free-soft p-5">
                 <h2 className="font-display text-xl font-bold">

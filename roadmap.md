@@ -68,3 +68,11 @@
 
 ## Links dos distritos (26 dez)
 - [x] Confirmar os 20 links do rodapé, páginas dedicadas, concelhos e paginação, com fallback das regiões autónomas.
+
+
+## Correções técnicas de Empresas, Afiliados e Kit QR
+- [x] Restaurar `empresas.index.tsx` ao commit `ed11164`, alterando apenas o título português do Kit QR.
+- [x] Links de afiliado com `URL` e `searchParams`; testes de links e planos: 21 passaram.
+- [ ] Confirmar gravação real e reabertura por email/código — aguarda o desbloqueio da compilação e verificação das permissões da tabela externa.
+- [ ] Validar QR e fotografia incorporados no navegador e impressão A5/A6/A7 — o módulo CRM ausente impede carregar o código interativo.
+- [ ] Build sem erros — aguarda o ficheiro original `src/lib/crm-curadoria.ts`, ausente do projeto e do histórico disponível.

@@ -310,7 +310,7 @@
     -webkit-print-color-adjust: exact;
   }
 
-  body * {
+  body:has(#qr-poster) * {
     visibility: hidden;
   }
 
@@ -320,8 +320,8 @@
   }
 
   #qr-poster {
-    position: fixed;
-    inset: 0;
+    position: absolute;
+    inset: 0 auto auto 0;
     margin: auto;
     max-width: none !important;
     border-radius: 0 !important;
@@ -332,15 +332,25 @@
 
   #qr-poster[data-format="a5"] {
     width: 148mm !important;
+    height: 210mm !important;
   }
 
   #qr-poster[data-format="a6"] {
     width: 105mm !important;
+    height: 148mm !important;
   }
 
   #qr-poster[data-format="a7"] {
     width: 74mm !important;
+    height: 105mm !important;
   }
+
+  #qr-poster [data-testid="qr-poster-photo-area"] { height: 35% !important; }
+  #qr-poster [data-testid="qr-poster-content"] { height: 65%; padding: 4% 6%; justify-content: center; }
+  #qr-poster[data-format="a7"] p { font-size: 8px; line-height: 1.25; }
+  #qr-poster[data-format="a7"] [data-testid="qr-poster-photo-area"] p { font-size: 12px; }
+  #qr-poster[data-format="a7"] [data-testid="qr-code-image"] { width: 90px; height: 90px; }
+  #qr-poster[data-format="a7"] .my-4 { margin-top: 6px; margin-bottom: 6px; padding: 5px; }
 
   #qr-poster img {
     print-color-adjust: exact;

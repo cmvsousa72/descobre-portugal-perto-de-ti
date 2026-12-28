@@ -142,8 +142,9 @@ function KitQrPage() {
   };
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader currentPath="/kit-qr" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <div className="print:hidden"><SiteHeader currentPath="/kit-qr" /></div>
+      <style>{`@media print { @page { size: ${format === "a5" ? "148mm 210mm" : format === "a6" ? "105mm 148mm" : "74mm 105mm"}; margin: 0; } }`}</style>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12 print:m-0 print:p-0">
         <div className="mx-auto mb-8 max-w-3xl text-center print:hidden">
           <p className="mb-2 text-xs font-bold tracking-widest text-primary uppercase">Ferramenta GRÁTIS</p>
           <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">O seu Kit QR Portugal365</h1>
@@ -326,7 +327,7 @@ function KitQrPage() {
                     : "w-full max-w-[280px]"
               }`}
             >
-              <div className={`relative w-full overflow-hidden bg-[#1B365D] ${format === "a7" ? "h-36" : "h-48"}`}>
+              <div data-testid="qr-poster-photo-area" className={`relative w-full overflow-hidden bg-[#1B365D] ${format === "a7" ? "h-36" : "h-48"}`}>
                 <img
                   src={photoUrl}
                   alt="Portugal365"
@@ -361,7 +362,7 @@ function KitQrPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col items-center px-6 py-5 text-center">
+              <div data-testid="qr-poster-content" className="flex flex-col items-center px-6 py-5 text-center">
                 <p className="text-xs font-semibold text-foreground/90 sm:text-sm">
                   {mode === "business"
                     ? "Aponta a câmara e descobre praias, trilhos, cultura GRÁTIS e experiências locais ao teu redor:"
