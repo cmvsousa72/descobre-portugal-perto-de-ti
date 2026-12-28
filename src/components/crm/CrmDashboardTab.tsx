@@ -117,7 +117,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
     );
   };
 
-  return (
+   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
         <div>
@@ -135,6 +135,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
           </Button>
         </div>
       </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <button type="button" onClick={() => onNavigateTab("locais")} className="rounded-2xl border border-border bg-card p-5 text-left transition hover:border-primary/40">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase">
@@ -156,75 +157,73 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
 
         <button type="button" onClick={() => onNavigateTab("afiliados")} className="rounded-2xl border border-border bg-card p-5 text-left transition hover:border-primary/40">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase">
-            <span>Afiliados & Comissões</span>
+            <span>Afiliados & Kit QR</span>
             <Award className="h-4 w-4 text-amber-600" />
           </div>
           <p className="mt-2 font-display text-3xl font-bold text-foreground tabular-nums">{affiliates.length}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{pendingContributions.length} contribuições pendentes • {pendingCommissionsEur.toFixed(2)}€ comissões por liquidar</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {sugestoes.filter((s) => s.tipo === "parceiro_qr_gratis" || s.tipo === "partilha_qr_pessoal").length} QRs gerados • {pendingCommissionsEur.toFixed(2)}€ comissões
+          </p>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-5">
+      <section className="rounded-2xl border border-primary/25 bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-primary" />
-            <h3 className="font-display text-base font-bold">Cobertura por Distrito / Região (Top 12)</h3>
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500" />
+            <h3 className="font-display text-base font-bold">Atividade ao Minuto (Adesões, QR Grátis, Afiliados & Contribuições)</h3>
           </div>
-          <div className="mt-4 space-y-3">
-            {districtStats.slice(0, 12).map((d) => (
-              <div key={d.distrito} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold capitalize text-foreground">{d.distrito.replace(/_/g, " ")}</span>
-                  <span className="text-muted-foreground tabular-nums">{d.total} locais ({d.pct}% foto)</span>
+          <span className="text-xs text-muted-foreground">Últimos 15 movimentos registados no site</span>
+        </div>
+        <div className="mt-3 divide-y divide-border/60 text-xs">
+          {[
+            ...empresas.map((e) => {
+              const ref = extractAffiliateRefFromEmpresa(e);
+              return {
+                id: `emp-${e.id}`,
+                date: e.created_at,
+                badge: ref.refCode ? `Empresa via Afiliado (${ref.refCode})` : "Nova Empresa",
+                title: `${e.nome} — ${e.plano} (${getPlanRevenueEur(e.plano, e.periodo)}€)`,
+                sub: `${e.concelho} (${e.distrito}) • Estado: ${e.estado}`,
+                tab: "empresas",
+              };
+            }),
+            ...sugestoes.map((s) => ({
+              id: `sug-${s.id}`,
+              date: s.created_at,
+              badge:
+                s.tipo === "afiliado_parceiro"
+                  ? "Novo Afiliado"
+                  : s.tipo === "parceiro_qr_gratis" || s.tipo === "partilha_qr_pessoal"
+                    ? "QR Grátis Gerado"
+                    : s.tipo === "afiliado_ficha" || s.tipo === "afiliado_foto"
+                      ? "Contribuição 0/5 -> 5/5"
+                      : "Sugestão Local",
+              title: s.nome,
+              sub: `${s.concelho} (${s.distrito}) • ${s.fonte || ""} • Estado: ${s.estado}`,
+              tab: s.tipo === "afiliado_parceiro" || s.tipo.startsWith("afiliado_") ? "afiliados" : "sugestoes",
+            })),
+          ]
+            .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+            .slice(0, 15)
+            .map((ev) => (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => onNavigateTab(ev.tab)}
+                className="flex w-full flex-wrap items-center justify-between gap-2 py-2.5 text-left hover:bg-muted/40"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">{ev.badge}</span>
+                    <span className="font-bold text-foreground">{ev.title}</span>
+                  </div>
+                  <p className="text-muted-foreground">{ev.sub}</p>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(4, Math.round((d.total / maxDistrictCount) * 100))}%` }} />
-                </div>
-              </div>
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  {ev.date ? new Date(ev.date).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}
+                </span>
+              </button>
             ))}
-          </div>
         </div>
-
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <h3 className="font-display text-base font-bold">Distribuição por Categoria</h3>
-            </div>
-            <div className="mt-4 space-y-3">
-              {categoryStats.map((c) => (
-                <div key={c.categoria} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold capitalize text-foreground">{c.categoria}</span>
-                    <span className="text-muted-foreground tabular-nums">{c.total}</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-emerald-600" style={{ width: `${Math.max(4, Math.round((c.total / maxCategoryCount) * 100))}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-emerald-600" />
-              <h3 className="font-display text-base font-bold">Faturação por Plano Comercial</h3>
-            </div>
-            <div className="mt-3 divide-y divide-border/60 text-sm">
-              {planBreakdown.map((pl) => (
-                <div key={pl.label} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="font-semibold text-foreground">{pl.label}</p>
-                    <p className="text-xs text-muted-foreground">{pl.count} subscrições ativas</p>
-                  </div>
-                  <span className="font-display text-base font-bold text-emerald-700 tabular-nums">{pl.eur}€</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+      </section>
