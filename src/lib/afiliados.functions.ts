@@ -170,13 +170,11 @@ export const lookupAfiliado = createServerFn({ method: "POST" })
     if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
 
     let row: AffiliateRow | null = null;
-    if (query.includes("@")) {
+       if (query.includes("@")) {
       const emailSource = await getAffiliateEmailSource(query);
       const { data, error } = await supabase
-        .from("comercio_local_sugestoes")
-        .select("nome, concelho, descricao_pt")
-        .eq("tipo", AFFILIATE_TIPO)
-        .eq("fonte", emailSource)
+        ...
+        .eq("fonte", emailSource) // <-- procura pelo HASH SHA-256 do email, não pelo email simples!
         .limit(1)
         .maybeSingle();
       if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
