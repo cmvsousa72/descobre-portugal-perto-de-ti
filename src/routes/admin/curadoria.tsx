@@ -59,18 +59,32 @@ function CuradoriaCrmPage() {
   const [sugestoes, setSugestoes] = useState<CrmSugestaoRecord[]>([]);
   const [marketingPosts, setMarketingPosts] = useState<CrmMarketingPost[]>([]);
 
-    const loadAllData = async () => {
+      const loadAllData = async () => {
     if (!supabase) return;
     setLoadingAll(true);
     try {
-      const [{ data: pRows }, { data: eRows }, { data: sRows }, { data: mRows }] = await Promise.all([
-        supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).limit(2500),
-        supabase.from("empresas").select("*").order("created_at", { ascending: false }).limit(500),
-        supabase.from("comercio_local_sugestoes").select("*").order("created_at", { ascending: false }).limit(500),
+      const [
+        { data: pBatch1 },
+        { data: pBatch2 },
+        { data: pBatch3 },
+        { data: eRows },
+        { data: sRows },
+        { data: mRows },
+      ] = await Promise.all([
+        supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(0, 999),
+        supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(1000, 1999),
+        supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(2000, 2999),
+        supabase.from("empresas").select("*").order("created_at", { ascending: false }).limit(1000),
+        supabase.from("comercio_local_sugestoes").select("*").order("created_at", { ascending: false }).limit(1000),
         supabase.from("marketing_posts").select("*").order("created_at", { ascending: false }).limit(200),
       ]);
 
-      setPlaces(((pRows ?? []) as Array<Record<string, unknown>>).map(mapRowToCrmPlace));
+      const allPlaceRows = [
+        ...((pBatch1 ?? []) as Array<Record<string, unknown>>),
+        ...((pBatch2 ?? []) as Array<Record<string, unknown>>),
+        ...((pBatch3 ?? []) as Array<Record<string, unknown>>),
+      ];
+      setPlaces(allPlaceRows.map(mapRowToCrmPlace));
 
       setEmpresas(
         ((eRows ?? []) as Array<Record<string, unknown>>).map((r) => ({
