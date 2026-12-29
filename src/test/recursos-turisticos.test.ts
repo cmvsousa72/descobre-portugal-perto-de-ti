@@ -1,9 +1,8 @@
-import { getPlaceTheme } from "@/data/places";
 import { getPriceBadge } from "@/lib/place-meta";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { getMapFrameForDistrict, NATIONAL_DISTRICTS, RECURSO_CATEGORIES } from "@/data/distritos";
 import { getMunicipalityCoords } from "@/lib/concelhos";
-import { FILTER_CATEGORIES, getCategoryLabel, PLACES } from "@/data/places";
+import { FILTER_CATEGORIES, getCategoryLabel, getPlaceTheme, PLACES } from "@/data/places";
 import { DEFAULT_FILTERS, filterPlaces, getMunicipalitiesForDistrict } from "@/lib/places-filter";
 
 const { from, result } = vi.hoisted(() => ({ from: vi.fn(), result: vi.fn() }));

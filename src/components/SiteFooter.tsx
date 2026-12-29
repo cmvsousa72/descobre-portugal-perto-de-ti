@@ -6,11 +6,11 @@ import { UI_COPY, useLanguage } from "@/lib/i18n";
 
 const HELP_TOPICS = [
   { tema: "cultura", pt: "O Projeto e a Nossa Cultura", en: "Project & Our Culture" },
-  { tema: "qr", pt: "QR Grátis (Particulares e Espaços)", en: "Free QR (Individuals & Venues)" },
   { tema: "adesoes", pt: "Adesões Comerciais e Destaques", en: "Memberships & Highlights" },
   { tema: "afiliados", pt: "Programa de Afiliados", en: "Affiliate Program" },
   { tema: "visitantes", pt: "Guia para Visitantes", en: "Visitor Guide" },
   { tema: "privacidade", pt: "Curadoria e Privacidade", en: "Curation & Privacy" },
+  { tema: "qr", pt: "QR Grátis (Particulares e Espaços)", en: "Free QR (Individuals & Venues)" },
 ] as const;
 
 export function SiteFooter() {
@@ -77,11 +77,11 @@ export function SiteFooter() {
             {pt ? "Sugerir um Local" : "Suggest a Place"}
           </Link>
           <Link
-            to="/aderir"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-free px-5 font-bold text-free-foreground shadow-xs transition-colors hover:bg-free/90"
+            to="/kit-qr"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-free/50 bg-free-soft px-4 font-bold text-free transition-colors hover:bg-free/15"
           >
             <QrCode className="h-4 w-4" aria-hidden="true" />
-            {pt ? "Gerar QR GRÁTIS" : "Generate FREE QR"}
+            {pt ? "QR Grátis" : "Free QR"}
           </Link>
           <Link
             to="/afiliados"

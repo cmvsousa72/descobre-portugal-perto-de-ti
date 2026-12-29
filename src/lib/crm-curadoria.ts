@@ -84,23 +84,6 @@ export interface CrmSugestaoRecord {
   created_at: string;
 }
 
-export interface CrmSugestaoRecord {
-  id: string;
-  slug: string;
-  nome: string;
-  tipo: string;
-  distrito: string;
-  concelho: string;
-  descricao_pt: string;
-  imagem_url: string;
-  pais: string;
-  bio_embaixador: string;
-  email_contacto: string;
-  telefone: string;
-  fonte: string;
-  estado: string;
-  created_at: string;
-}
 export interface CrmMarketingPost {
   id: string;
   titulo: string;

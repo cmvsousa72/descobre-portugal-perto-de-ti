@@ -441,7 +441,7 @@ function AfiliadosPage() {
             )}
           </section>
         ) : (
-          <section className="mt-8 space-y-6 rounded-2xl border-2 border-free/40 bg-free-soft/40 p-6 sm:p-8">
+          <section className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
@@ -476,10 +476,13 @@ function AfiliadosPage() {
               </div>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-border bg-card p-4">
-              <Label className="text-xs font-bold uppercase text-muted-foreground">O teu Link Exclusivo de Recomendação</Label>
+            <div className="space-y-3 rounded-2xl border-2 border-free/50 bg-free-soft p-5 sm:p-6">
+              <Label className="inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                O teu Link Exclusivo de Recomendação
+              </Label>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Input readOnly value={partnerLink} className="font-mono text-xs sm:text-sm" />
+                <Input readOnly value={partnerLink} className="bg-card font-mono text-xs sm:text-sm" />
                 <Button type="button" onClick={() => handleCopyLink(partnerLink)} className="gap-2 shrink-0">
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied ? "Copiado!" : "Copiar Link"}
@@ -487,18 +490,18 @@ function AfiliadosPage() {
               </div>
             </div>
 
-            <div className="space-y-5 rounded-2xl border-2 border-primary/25 bg-card p-5 sm:p-6">
+            <div className="space-y-5 rounded-2xl border-2 border-free/50 bg-free-soft p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
                   <Award className="h-4 w-4" />
                   Comunidade • Selo Embaixador Portugal365
                 </div>
-                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                <span className="rounded-full bg-free px-3 py-1 text-xs font-bold text-free-foreground">
                   {approvedCount} / {goal} Aprovadas ({progressPercent}%)
                 </span>
               </div>
 
-              <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-3 w-full overflow-hidden rounded-full bg-card">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-free to-primary transition-all duration-500"
                   style={{ width: `${progressPercent}%` }}

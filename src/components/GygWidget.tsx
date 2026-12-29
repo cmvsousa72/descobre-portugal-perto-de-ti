@@ -1,5 +1,4 @@
-import type { Coordinates } from "@/lib/place-meta";
-import { distanceKm } from "@/lib/place-meta";
+import { distanceKm, type Coordinates } from "@/lib/place-meta";
 
 interface GygWidgetProps {
   query: string;

@@ -131,6 +131,7 @@ function HomePage() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [hostName, setHostName] = useState<string | null>(null);
   const [hostLocal, setHostLocal] = useState<string | null>(null);
+  const [hostBusiness, setHostBusiness] = useState<string | null>(null);
   const [socialMsg, setSocialMsg] = useState<string | null>(null);
   const rawInitial = Route.useLoaderData();
   const initial = rawInitial ?? EMPTY_HOME_START;
@@ -178,6 +179,8 @@ function HomePage() {
     const rawMsg = params.get("msg")?.trim();
     if (rawHost) setHostName(rawHost.slice(0, 60));
     if (rawLocal) setHostLocal(rawLocal.slice(0, 60));
+    const rawBusiness = params.get("negocio")?.trim();
+    if (rawBusiness) setHostBusiness(rawBusiness.slice(0, 60));
     if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
   }, []);
 
@@ -346,6 +349,7 @@ function HomePage() {
                       <p className="font-display font-bold">
                         {pt ? "Oferecido por " : "Offered by "}
                         <span className="text-base font-extrabold text-primary">{hostName}</span>
+                        {hostBusiness ? <span className="ml-1.5 font-semibold text-foreground/80">• {hostBusiness}</span> : null}
                         {hostLocal ? <span className="ml-1.5 font-medium text-muted-foreground">• {hostLocal}</span> : null}
                       </p>
                     )}
@@ -504,7 +508,23 @@ function HomePage() {
                   key={intent.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setFilters((prev) => ({ ...prev, intent: intent.id }))}
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      intent: intent.id,
+                      // Grátis and Todos start clean: a service button left on would hide almost everything.
+                      ...(intent.id === "partners"
+                        ? {}
+                        : {
+                            theme: "all" as const,
+                            query: SERVICE_PILLS.some(
+                              (pill) => "query" in pill && pill.query.toLowerCase() === prev.query.toLowerCase(),
+                            )
+                              ? ""
+                              : prev.query,
+                          }),
+                    }))
+                  }
                   className={`cursor-pointer rounded-2xl border-2 px-4 py-3.5 text-left transition-colors ${active ? intent.active : intent.idle}`}
                 >
                   <span className="block font-display text-lg leading-tight font-bold">{t(intent.title)}</span>

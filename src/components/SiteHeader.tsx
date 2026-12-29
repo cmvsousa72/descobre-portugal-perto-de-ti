@@ -56,11 +56,6 @@ export function SiteHeader({
         </Link>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-          <div
-            aria-label="Language switcher"
-            className="gtranslate_wrapper hidden min-h-9 min-w-[140px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-sand px-2.5 md:flex [&>a]:inline-flex [&>a]:shrink-0 [&>a]:items-center [&_img]:h-5 [&_img]:w-5"
-          />
-
           <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 rounded-full border-free/50 bg-free-soft px-3 text-free hover:bg-free/15 sm:px-3.5">
             <Link to="/kit-qr">
               <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -86,8 +81,8 @@ export function SiteHeader({
       <div className="border-t border-border/60 bg-sand/60">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-1.5 text-xs sm:px-6">
           <div
-            aria-label="Language switcher mobile"
-            className="gtranslate_wrapper flex min-h-7 shrink-0 items-center gap-1.5 md:hidden [&>a]:inline-flex [&>a]:shrink-0 [&>a]:items-center [&_img]:h-4 [&_img]:w-4"
+            aria-label="Idioma / Language"
+            className="gtranslate_wrapper notranslate flex min-h-7 shrink-0 items-center gap-1.5 text-[0px] [&>a]:inline-flex [&>a]:shrink-0 [&>a]:items-center [&_img]:h-4 [&_img]:w-4 sm:[&_img]:h-5 sm:[&_img]:w-5"
           />
 
           <button

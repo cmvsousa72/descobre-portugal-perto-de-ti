@@ -48,11 +48,11 @@ interface FaqItem {
 const TEMAS = [
   { id: "todos", label: "Todos os Temas", icon: HelpCircle },
   { id: "cultura", label: "Projeto & Cultura", icon: Compass },
-  { id: "qr", label: "QR Grátis", icon: QrCode },
   { id: "adesoes", label: "Adesões & Destaques", icon: Store },
   { id: "afiliados", label: "Afiliados", icon: TrendingUp },
   { id: "visitantes", label: "Visitantes", icon: Sparkles },
   { id: "privacidade", label: "Curadoria & Privacidade", icon: ShieldCheck },
+  { id: "qr", label: "QR Grátis", icon: QrCode },
 ] as const;
 
 const GLOSSARIO_VISITANTE = [

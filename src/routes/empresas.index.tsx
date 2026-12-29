@@ -183,6 +183,8 @@ export function ForBusinessesPage() {
     try {
       if (supabase && freeContact.trim()) {
         await supabase.from("comercio_local_sugestoes").insert({
+          slug: `qr-${buildRefCode(cleanHost) || "local"}-${Date.now().toString(36)}`,
+          distrito: getNationalDistrictForMunicipality(cleanLocal) ?? "faro",
           nome: cleanHost,
           concelho: cleanLocal || "Portugal",
           tipo: isPersonal ? "partilha_qr_pessoal" : "parceiro_qr_gratis",

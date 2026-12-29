@@ -13,7 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { CrmAffiliatesTab } from "@/components/crm/crm/CrmAffiliatesTab";
+import { CrmAffiliatesTab } from "@/components/crm/CrmAffiliatesTab";
 import { CrmBusinessesTab } from "@/components/crm/CrmBusinessesTab";
 import { CrmDashboardTab } from "@/components/crm/CrmDashboardTab";
 import { CrmPlacesTab } from "@/components/crm/CrmPlacesTab";
@@ -58,19 +58,13 @@ function CuradoriaCrmPage() {
   const [empresas, setEmpresas] = useState<CrmEmpresaRecord[]>([]);
   const [sugestoes, setSugestoes] = useState<CrmSugestaoRecord[]>([]);
   const [marketingPosts, setMarketingPosts] = useState<CrmMarketingPost[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
       const loadAllData = async () => {
     if (!supabase) return;
     setLoadingAll(true);
     try {
-      const [
-        { data: pBatch1 },
-        { data: pBatch2 },
-        { data: pBatch3 },
-        { data: eRows },
-        { data: sRows },
-        { data: mRows },
-      ] = await Promise.all([
+      const results = await Promise.all([
         supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(0, 999),
         supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(1000, 1999),
         supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(2000, 2999),
@@ -78,6 +72,12 @@ function CuradoriaCrmPage() {
         supabase.from("comercio_local_sugestoes").select("*").order("created_at", { ascending: false }).limit(1000),
         supabase.from("marketing_posts").select("*").order("created_at", { ascending: false }).limit(200),
       ]);
+      const labels = ["Locais", "Locais", "Locais", "Empresas", "Sugestões e afiliados", "Marketing"];
+      const failures = results.flatMap((result, index) =>
+        result.error ? [`${labels[index] ?? "Dados"}: ${result.error.message}`] : [],
+      );
+      setLoadError(failures.length > 0 ? [...new Set(failures)].join(" • ") : null);
+      const [pBatch1, pBatch2, pBatch3, eRows, sRows, mRows] = results.map((result) => result.data);
 
       const allPlaceRows = [
         ...((pBatch1 ?? []) as Array<Record<string, unknown>>),
@@ -241,6 +241,11 @@ function CuradoriaCrmPage() {
           </form>
         ) : (
           <div className="mt-6 space-y-6">
+            {loadError ? (
+              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
+                Alguns dados não foram carregados — {loadError}
+              </div>
+            ) : null}
             <nav className="flex flex-wrap gap-2 border-b border-border pb-4">
               {tabs.map((tab) => {
                 const Icon = tab.icon;

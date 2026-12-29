@@ -10,9 +10,8 @@ export interface Coordinates {
   lng: number;
 }
 
-/** Operators and tour partners, excluding local commerce. */
+/** Operators, tour partners and local commerce listings. */
 export function isPartner(place: Place): boolean {
-  if (getPlaceTheme(place) === "comercio") return false;
   return place.partner === true || (place.type === "paid" && !place.inventory);
 }
 
@@ -134,6 +133,7 @@ export function matchesQuery(place: Place, query: string): boolean {
       place.name.en,
       place.description.pt,
       place.municipality,
+      String(place.district ?? "").replace(/-/g, " "),
       place.address.pt,
       place.category,
       getCategoryLabel(place.category).pt,

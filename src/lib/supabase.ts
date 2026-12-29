@@ -33,8 +33,9 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        // Only the browser keeps the curation sign-in; the server never stores or refreshes a session.
+        persistSession: typeof window !== "undefined",
+        autoRefreshToken: typeof window !== "undefined",
       },
     })
   : null;

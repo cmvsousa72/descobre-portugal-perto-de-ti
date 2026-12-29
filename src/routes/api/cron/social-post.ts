@@ -114,7 +114,10 @@ export const Route = createFileRoute("/api/cron/social-post")({
         const authHeader = request.headers.get("authorization");
         const queryKey = url.searchParams.get("key");
 
-        if (cronSecret && authHeader !== `Bearer ${cronSecret}` && queryKey !== cronSecret) {
+        if (!cronSecret) {
+          return Response.json({ ok: false, error: "CRON_SECRET is not configured" }, { status: 503 });
+        }
+        if (authHeader !== `Bearer ${cronSecret}` && queryKey !== cronSecret) {
           return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
         }
 

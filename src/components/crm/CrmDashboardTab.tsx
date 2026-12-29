@@ -101,8 +101,8 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
   const handleExportPlaces = () => {
     downloadCsvFile(
       `portugal365-locais-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Slug", "Nome", "Categoria", "Distrito", "Concelho", "Freguesia", "Tem_Foto", "Imagem_URL", "Fonte", "Ativo"],
-      places.map((p) => [p.slug, p.nome, p.categoria, p.distrito, p.concelho, p.freguesia, Boolean(p.imagem_url), p.imagem_url, p.fonte_oficial, p.ativo]),
+      ["Slug", "Nome", "Categoria", "Distrito", "Concelho", "Freguesia", "Tem_Foto", "Imagem_URL", "Fonte", "Verificado"],
+      places.map((p) => [p.slug, p.nome, p.categoria, p.distrito, p.concelho, p.freguesia, Boolean(p.imagem_url), p.imagem_url, p.fonte_oficial, p.verificado]),
     );
   };
 
