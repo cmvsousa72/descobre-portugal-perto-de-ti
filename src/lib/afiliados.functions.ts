@@ -13,11 +13,14 @@ import { createAccessKey, hashAccessKey, ACCESS_KEY_PATTERN } from "@/lib/affili
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { escapeHtml, sendToInbox } from "@/lib/empresas-registo.server";
 import { supabase } from "@/lib/supabase";
+import { affiliatePasswordlessReady, issueAffiliateLogin, redeemAffiliateLogin, revokeAffiliateSession } from "@/lib/affiliate-login.server";
+import { isPtispEmailConfigured, sendPortugal365Email, sendPtispEmail } from "@/lib/pt365-email.server";
 
 const registerInput = z.object({
   nome: z.string().min(2).max(120),
   email: z.string().email().max(160),
   localidade: z.string().max(100).optional(),
+  modo: z.enum(["embaixador","afiliado"]).optional(),
 });
 
 const lookupInput = z.object({
@@ -64,30 +67,33 @@ function generateUniqueRefCode(name: string): string {
   const suffix = 100 + ((random[0] ?? 0) % 900);
   return `${base || "pt365"}-${suffix}`;
 }
-async function sendAffiliateEmail(to: string, subject: string, html: string): Promise<boolean> {
-  const apiKey = process.env["RESEND_API_KEY"];
-  if (!apiKey) { console.warn("[afiliados] RESEND_API_KEY ausente; confirmação não enviada."); return false; }
-  try {
-    const endpoint = new URL("/emails", ["https", "://api.resend.", "com"].join("")).toString();
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        from: `Portugal365 <${CONTACT_EMAIL}>`,
-        to: [to],
-        subject,
-        html,
-      }),
-    });
-    if(!res.ok)console.warn("[afiliados] Confirmação não aceite pelo Resend:",res.status);
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
+const loginRequestInput=z.object({query:z.string().trim().min(2).max(160),modo:z.enum(["embaixador","afiliado"])});
+const tokenInput=z.object({token:z.string().regex(ACCESS_KEY_PATTERN)});
+
+export const getAffiliateLoginMode=createServerFn({method:"GET"}).handler(async()=>({passwordless:affiliatePasswordlessReady()}));
+export const requestAffiliateLogin=createServerFn({method:"POST"}).inputValidator(data=>loginRequestInput.parse(data)).handler(async({data})=>{
+  if(!affiliatePasswordlessReady())return {ok:false as const,message:"O acesso por email ainda não está disponível."};
+  // Always return the same response, whether or not a matching account exists.
+  try { await issueAffiliateLogin(data.query,data.modo); } catch { /* do not disclose the account or destination */ }
+  return {ok:true as const};
+});
+export const confirmAffiliateLogin=createServerFn({method:"POST"}).inputValidator(data=>tokenInput.parse(data)).handler(async({data})=>{
+  try {const profile=await redeemAffiliateLogin(data.token);if(profile)return {ok:true as const,...profile};}catch{/* safe generic error */}
+  return {ok:false as const,message:"Esta ligação expirou ou já foi utilizada. Pede uma nova ligação de acesso."};
+});
+export const logoutAffiliateSession=createServerFn({method:"POST"}).inputValidator(data=>z.object({accessKey:z.string().regex(ACCESS_KEY_PATTERN)}).parse(data)).handler(async({data})=>({ok:await revokeAffiliateSession(data.accessKey)}));
+
+let lastMailTest=0;
+export const testPortugal365Email=createServerFn({method:"POST"}).inputValidator(data=>z.object({accessToken:z.string().min(20).max(8192)}).parse(data)).handler(async({data})=>{
+  if(!supabase)return {ok:false as const,message:"Base de dados indisponível."};
+  const {data:auth,error}=await supabase.auth.getUser(data.accessToken);
+  if(error||auth.user?.email?.toLowerCase()!==CONTACT_EMAIL.toLowerCase()||!auth.user.email_confirmed_at)return {ok:false as const,message:"Operação reservada ao administrador."};
+  if(!isPtispEmailConfigured())return {ok:false as const,message:"Falta configurar PT365_SMTP_PASSWORD no Vercel e publicar novamente."};
+  if(Date.now()-lastMailTest<60_000)return {ok:false as const,message:"Aguarda um minuto antes de testar novamente."};
+  lastMailTest=Date.now();
+  const ok=await sendPtispEmail(CONTACT_EMAIL,"Portugal365 — teste de envio PTisp","<h2>Teste de correio Portugal365</h2><p>O servidor enviou este email pelo SMTP da PTisp. Se recebeste esta mensagem, a caixa está pronta para receber os avisos de novas adesões.</p>");
+  return {ok,message:ok?"Mensagem aceite pelo servidor SMTP. Confirma a chegada na caixa geral@portugal365.pt (e spam).":"O SMTP não aceitou a mensagem. Confirma a palavra-passe e os dados de envio PTisp."};
+});
 
 export const registerAfiliado = createServerFn({ method: "POST" })
   .inputValidator((data) => registerInput.parse(data))
@@ -104,7 +110,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       p_code: code, p_nome: cleanName, p_local: cleanLocal, p_distrito: getNationalDistrictForMunicipality(cleanLocal) ?? "faro",
       p_email: cleanEmail, p_chave_hash: await hashAccessKey(accessKey),
     });
-    if (insertError || created !== true) return { ok: false as const, message: "Não foi possível criar o acesso. Se já tens registo, utiliza o teu código e chave privada ou pede recuperação." };
+    if (insertError || created !== true) return { ok: false as const, message: "Não foi possível criar o acesso. Se já tens registo, escolhe Já tenho acesso." };
     const { partnerLink, qrLink } = buildAffiliateLinks(code, cleanName, cleanLocal);
     const affiliateHtml = `<div style="font-family:Arial,sans-serif;color:#1B365D;max-width:560px">
       <h2 style="margin:0 0 8px">Bem-vindo ao Programa de Afiliados Portugal365!</h2>
@@ -120,20 +126,22 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       <p style="font-size:12px;color:#666">Guarda este email para consultares o teu código sempre que precisares.</p>
     </div>`;
 
-    const emailSent = await sendAffiliateEmail(cleanEmail, `O teu Código de Afiliado Portugal365: ${code}`, affiliateHtml);
-
-    let adminEmailSent=false;
-    try {
-      adminEmailSent=await sendToInbox(
-        `Novo Afiliado Registado: ${cleanName} (${code})`,
-        `<p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p>`,
-      );
-    } catch {
-      // Ignora falha de notificação interna
-    }
-
+    const passwordless=affiliatePasswordlessReady();
+    const role=data.modo==="embaixador"?"Embaixador":"Afiliado";
+    // Independent notifications: failure of one does not prevent the other or the registration.
+    const [emailSent, adminEmailSent]=await Promise.all([
+      (passwordless
+        ? issueAffiliateLogin(code,data.modo??"afiliado",affiliateHtml)
+        : sendPortugal365Email(cleanEmail,`O teu Código de Afiliado Portugal365: ${code}`,affiliateHtml)).catch(()=>false),
+      sendToInbox(
+        `Portugal365 — Novo ${role}: ${cleanName} (${code})`,
+        `<h2>Nova adesão — ${role}</h2><p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p><p><a href="https://portugal365.pt/admin/curadoria">Consultar adesão na curadoria</a></p>`,
+      ).catch(()=>false),
+    ]);
     if(!adminEmailSent) console.warn("[afiliados] Notificação interna não enviada; registo disponível na curadoria.");
-    return { ok: true as const, code, accessKey, nome: cleanName, localidade: cleanLocal, emailSent, adminEmailSent };
+    // Credential is returned only to this new registration, never to the administrator.
+    // The panel opens immediately; if email failed the user gets a local recovery option.
+    return {ok:true as const,code,accessKey,nome:cleanName,localidade:cleanLocal,emailSent,adminEmailSent,passwordless};
   });
 
 export const lookupAfiliado = createServerFn({ method: "POST" })

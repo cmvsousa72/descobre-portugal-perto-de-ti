@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   getAffiliateProgress,
+  getAffiliateLoginMode, requestAffiliateLogin, confirmAffiliateLogin, logoutAffiliateSession,
   lookupAfiliado,
   registerAfiliado,
   submitAffiliateContribution,
@@ -40,7 +41,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 const STORAGE_KEY = "pt365_afiliado_v1";
 
 export const Route = createFileRoute("/afiliados")({
-  validateSearch:(search:Record<string,unknown>):{modo?:"embaixador"}=>search.modo==="embaixador"?{modo:"embaixador"}:{},
+  validateSearch:(search:Record<string,unknown>):{modo?:"embaixador"}=>search["modo"]==="embaixador"?{modo:"embaixador"}:{},
   head: () => ({
     meta: [
       { title: "Afiliados & Embaixadores — Portugal365 (PT365)" },
@@ -59,6 +60,7 @@ export const Route = createFileRoute("/afiliados")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  loader:()=>getAffiliateLoginMode().catch(()=>({passwordless:false})),
   component: AfiliadosPage,
 });
 
@@ -71,6 +73,14 @@ type ContributionItem = {
 };
 function AfiliadosPage() {
   const isAmbassador=Route.useSearch().modo==="embaixador";
+  const passwordless=Route.useLoaderData()?.passwordless===true;
+  const requestLoginFn=useServerFn(requestAffiliateLogin);
+  const confirmLoginFn=useServerFn(confirmAffiliateLogin);
+  const logoutSessionFn=useServerFn(logoutAffiliateSession);
+  const [loginToken,setLoginToken]=useState("");
+  const [loginMessage,setLoginMessage]=useState("");
+  const [emailSession,setEmailSession]=useState(false);
+  const [backupLogin,setBackupLogin]=useState(false);
   const registerFn = useServerFn(registerAfiliado);
   const lookupFn = useServerFn(lookupAfiliado);
   const progressFn = useServerFn(getAffiliateProgress);
@@ -134,7 +144,7 @@ function AfiliadosPage() {
           if (res.profile.pais) setEmbPais(res.profile.pais);
           setEmbBio(res.profile.bio || "");
           setEmbFoto(res.profile.imagemUrl || "");
-        } else { setProgressError("Sessão inválida ou acesso reposto. Volta a entrar com a chave privada."); }
+        } else { setProgressError("Sessão inválida ou expirada. Volta a entrar."); }
       } catch {
         setProgressError("Não foi possível consultar o progresso. Tenta novamente.");
       }
@@ -144,6 +154,11 @@ function AfiliadosPage() {
 
   useEffect(() => {
     try {
+      const token=new URLSearchParams(window.location.hash.slice(1)).get("acesso");
+      if(token&&ACCESS_KEY_PATTERN.test(token)){
+        setLoginToken(token);setTab("existente");
+        window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search+"#aderir");
+      }
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const data = JSON.parse(raw) as { code?: string };
@@ -170,11 +185,12 @@ function AfiliadosPage() {
     setSubmitting(true);
     try {
       const res = await registerFn({
-        data: { nome: cleanName, email: cleanEmail, localidade: cleanLocal },
+        data: { nome: cleanName, email: cleanEmail, localidade: cleanLocal, modo:isAmbassador?"embaixador":"afiliado" },
       });
       if (res.ok) {
+        // A successful registration opens the panel immediately, even if email fails.
         setAccessKey(res.accessKey);
-        setNewAccessKey(res.accessKey);
+        setNewAccessKey(!res.passwordless || !res.emailSent ? res.accessKey : "");
         setUnlockedCode(res.code);
         setUnlockedName(res.nome);
         setEmbNome(res.nome);
@@ -195,6 +211,17 @@ function AfiliadosPage() {
   const handleLookup = async (e: FormEvent) => {
     e.preventDefault();
     const q = lookupQuery.trim();
+    if(passwordless&&!backupLogin){
+      if(!q)return;
+      setErrorMsg(null);setLoginMessage("");setSubmitting(true);
+      try {
+        const res=await requestLoginFn({data:{query:q,modo:isAmbassador?"embaixador":"afiliado"}});
+        if(res.ok)setLoginMessage("Se o email ou código estiver registado, receberás uma ligação segura para entrar. Verifica também o spam. A ligação é válida durante 15 minutos.");
+        else setErrorMsg(res.message);
+      }catch{setErrorMsg("Não foi possível pedir a ligação. Tenta novamente.");}
+      finally{setSubmitting(false);}
+      return;
+    }
     const key = accessKey.trim().toLowerCase();
     if (!q || !ACCESS_KEY_PATTERN.test(key)) { setErrorMsg("Indica o código e a chave privada de 64 caracteres."); return; }
 
@@ -225,6 +252,20 @@ function AfiliadosPage() {
     }
   };
 
+  const handleConfirmLogin=async()=>{
+    if(!loginToken)return;
+    setSubmitting(true);setErrorMsg(null);setLoginMessage("");
+    try{
+      const res=await confirmLoginFn({data:{token:loginToken}});
+      setLoginToken("");
+      if(!res.ok){setErrorMsg(res.message);return;}
+      setAccessKey(res.accessKey);setEmailSession(true);setNewAccessKey("");setUnlockedCode(res.code);
+      setUnlockedName(res.nome);setEmbNome(res.nome);setLookupQuery(res.code);
+      if(res.localidade){setLocalidade(res.localidade);setContribLocal(res.localidade);}
+      saveToBrowser(res.code,res.nome,res.localidade);void loadProgress(res.code,res.accessKey);
+    }catch{setErrorMsg("Não foi possível confirmar o acesso. Tenta novamente.");}
+    finally{setSubmitting(false);}
+  };
   const handleContributionSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!unlockedCode || !contribTitulo.trim() || !contribLocal.trim()) return;
@@ -291,6 +332,8 @@ function AfiliadosPage() {
   };
 
   const handleLogout = () => {
+    if(emailSession&&accessKey)void logoutSessionFn({data:{accessKey}}).catch(()=>false);
+    setEmailSession(false);setLoginMessage("");setLoginToken("");setBackupLogin(false);
     setUnlockedCode(null);
     setAccessKey("");
     setNewAccessKey("");
@@ -406,14 +449,14 @@ function AfiliadosPage() {
             <div className="flex flex-wrap gap-2 border-b border-border pb-4">
               <button
                 type="button"
-                onClick={() => { setTab("novo"); setErrorMsg(null); }}
+                onClick={() => { setTab("novo"); setErrorMsg(null); setLoginMessage(""); setLoginToken(""); }}
                 className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "novo" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
                 {isAmbassador?"Aderir como Embaixador":"Aderir como Afiliado"}
               </button>
               <button
                 type="button"
-                onClick={() => { setTab("existente"); setErrorMsg(null); }}
+                onClick={() => { setTab("existente"); setErrorMsg(null); setLoginMessage(""); }}
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "existente" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
@@ -421,11 +464,18 @@ function AfiliadosPage() {
               </button>
             </div>
 
+            {loginMessage&&<p role="status" className="mt-4 rounded-xl border border-primary/30 bg-free-soft p-3 text-sm text-foreground">{loginMessage}</p>}
             {errorMsg ? (
               <p role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{errorMsg}</p>
             ) : null}
 
-            {tab === "novo" ? (
+            {passwordless&&loginToken ? (
+              <div className="mt-5 space-y-3">
+                <p className="text-sm text-muted-foreground">Confirma a ligação de acesso para abrir o teu painel. Não precisas de uma palavra-passe.</p>
+                <Button type="button" size="lg" disabled={submitting} onClick={()=>void handleConfirmLogin()} className="gap-2 rounded-full">{submitting?"A confirmar…":"Confirmar e entrar"}<Unlock className="h-4 w-4"/></Button>
+                <button type="button" className="block text-xs underline" onClick={()=>{setLoginToken("");setTab("existente");}}>Pedir nova ligação</button>
+              </div>
+            ) : tab === "novo" ? (
               <form onSubmit={handleJoin} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
                 <div className="space-y-1.5">
                   <Label htmlFor="af-nome">O teu Nome ou Espaço *</Label>
@@ -452,17 +502,21 @@ function AfiliadosPage() {
                   <Label htmlFor="af-lookup">O teu Email ou Código *</Label>
                   <Input id="af-lookup" required placeholder="Ex: maria@exemplo.pt ou maria-santos-482" value={lookupQuery} onChange={(e) => setLookupQuery(e.target.value)} />
                 </div>
-                <div className="flex-1 space-y-1.5">
+                {(!passwordless||backupLogin)&&<div className="flex-1 space-y-1.5">
                   <Label htmlFor="af-access-key">Chave de acesso *</Label>
                   <Input id="af-access-key" type="password" autoComplete="off" required value={accessKey} onChange={(e) => setAccessKey(e.target.value)} placeholder="Chave de 64 caracteres" />
                   <a className="text-xs underline text-primary" href={`mailto:${CONTACT_EMAIL}?subject=Recupera%C3%A7%C3%A3o%20do%20acesso%20Portugal365`}>Não consegues entrar? Pedir recuperação.</a>
-                </div>
+                </div>}
                 <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
-                  {submitting ? "A procurar..." : "Entrar no painel"}
+                  {submitting ? "A verificar..." : passwordless && !backupLogin ? "Enviar ligação de acesso" : "Entrar no painel"}
                   <Unlock className="h-4 w-4" />
                 </Button>
               </form>
             )}
+            {passwordless && tab==="existente" && !loginToken && <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
+              <button type="button" className="underline" onClick={()=>{setBackupLogin(!backupLogin);setErrorMsg(null);setLoginMessage("");setAccessKey("");}}>{backupLogin?"Voltar ao acesso por email":"Já tenho uma chave antiga"}</button>
+              <a className="underline" href={`mailto:${CONTACT_EMAIL}?subject=Recupera%C3%A7%C3%A3o%20do%20acesso%20Portugal365`}>Preciso de ajuda</a>
+            </div>}
           </section>
         ) : (
           <section className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
@@ -503,7 +557,7 @@ function AfiliadosPage() {
             {isAmbassador&&<a href="#sugerir-local" className="inline-flex rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Sugerir um local ou fotografia</a>}
             {newAccessKey ? <div className="space-y-2 rounded-xl border border-primary/40 bg-card p-4">
               <p className="font-bold text-sm">Guarda a tua chave privada agora</p>
-              <p className="text-xs text-muted-foreground">Só é mostrada neste registo. Não partilhes esta chave; o teu código de recomendação continua público. Vais precisar dela para voltar a entrar.</p>
+              <p className="text-xs text-muted-foreground">Só é mostrada neste registo. Não partilhes esta chave; o teu código de recomendação continua público. {passwordless?"É uma alternativa caso não recebas o email.":"Vais precisar dela para voltar a entrar."}</p>
               <div className="flex flex-col gap-2 sm:flex-row"><Input readOnly value={newAccessKey} className="font-mono text-xs" aria-label="Chave privada" />
               <Button type="button" variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(newAccessKey);setKeyCopied(true);}catch{setKeyCopied(false);}}}>{keyCopied ? "Chave copiada" : "Copiar chave privada"}</Button></div>
             </div> : null}

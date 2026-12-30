@@ -16,6 +16,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getAffiliateLoginMode } from "@/lib/afiliados.functions";
 
 export interface AjudaSearch {
   tema?: string;
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/ajuda")({
       },
     ],
   }),
+  loader:()=>getAffiliateLoginMode().catch(()=>({passwordless:false})),
   component: AjudaPage,
 });
 
@@ -165,6 +167,7 @@ const FAQ_ITEMS: FaqItem[] = [
 
 function AjudaPage() {
   const search = Route.useSearch();
+  const passwordless=Route.useLoaderData()?.passwordless===true;
   const [temaAtivo, setTemaAtivo] = useState<string>(search.tema || "todos");
   const [query, setQuery] = useState("");
   const [aberta, setAberta] = useState<number | null>(0);
@@ -174,7 +177,9 @@ function AjudaPage() {
     setAberta(0);
   }, [search.tema]);
 
-  const filtradas = FAQ_ITEMS.filter((item) => {
+  const faq=FAQ_ITEMS.map(item=>passwordless&&item.pergunta==="Como sugiro um local depois de aderir?"?{...item,resposta:"Na página Embaixadores, escolhe Já tenho acesso, indica o email ou o código e confirma a ligação enviada ao teu email. No painel seleciona Sugerir um local ou Fotografia original. As sugestões sem registo não contam para o selo pessoal."}:item);
+  if(passwordless)faq.push({tema:"afiliados",pergunta:"Como entro no meu painel sem palavra-passe?",resposta:"Indica o email de registo ou o código de afiliado. Recebes uma ligação no email associado à conta, válida durante 15 minutos e utilizável uma vez. Não precisas de guardar uma chave privada. Se expirar, pede outra ligação."});
+  const filtradas = faq.filter((item) => {
     const bateTema = temaAtivo === "todos" || item.tema === temaAtivo;
     const termo = query.trim().toLowerCase();
     const bateTexto =

@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { testPortugal365Email } from "@/lib/afiliados.functions";
 import {
   Award,
   Camera,
@@ -12,7 +14,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,10 +40,34 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingSug, setEditingSug] = useState<CrmSugestaoRecord | null>(null);
   const [editingPost, setEditingPost] = useState<Partial<CrmMarketingPost> | null>(null);
+  const [contactInfo,setContactInfo]=useState<{id:string;email:string}|null>(null);
   const [issuedKey, setIssuedKey] = useState<{id:string; key:string; email:string} | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [mailTest,setMailTest]=useState<string|null>(null);
+  const [mailTesting,setMailTesting]=useState(false);
+  const testMail=useServerFn(testPortugal365Email);
+  async function handleTestMail(){
+    if(!supabase)return;
+    setMailTesting(true);setMailTest(null);
+    try{
+      const {data}=await supabase.auth.getSession();
+      if(!data.session){setMailTest("Entra na curadoria para testar.");return;}
+      const res=await testMail({data:{accessToken:data.session.access_token}});
+      setMailTest(res.message);
+    }catch{setMailTest("Não foi possível testar o email.");}
+    finally{setMailTesting(false);}
+  }
 
-  const affiliates = sugestoes.filter((s) => s.tipo === AFFILIATE_TIPO);
+  useEffect(()=>{
+    const id=editingSug?.tipo===AFFILIATE_TIPO?editingSug.id:null;
+    if(!id||!supabase)return;
+    let active=true;
+    void supabase.rpc("pt365_afiliado_contacto",{p_id:id}).then(({data,error})=>{
+      if(active)setContactInfo({id,email:error?"Não foi possível consultar":typeof data==="string"&&data?data:"Não registado"});
+    });
+    return ()=>{active=false;};
+  },[editingSug?.id,editingSug?.tipo]);
+  const affiliates = sugestoes.filter((s) => s.tipo === AFFILIATE_TIPO).sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||""));
   const contributions = sugestoes.filter((s) => s.tipo === "afiliado_ficha" || s.tipo === "afiliado_foto");
   const pendingContributions = contributions.filter((c) => c.estado === "pendente");
 
@@ -286,7 +312,12 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
   return (
     <div className="space-y-6">
       {msg ? <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800">{msg}</div> : null}
-
+      <section className="rounded-2xl border bg-card p-5">
+        <h2 className="font-display text-lg font-bold">Avisos de novas adesões</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Recebe os avisos de novas adesões em geral@portugal365.pt. Testa o envio sem criar nem alterar contas de afiliados.</p>
+        <Button type="button" className="mt-3" variant="outline" disabled={mailTesting} onClick={()=>void handleTestMail()}>{mailTesting?"A testar…":"Testar email PTisp"}</Button>
+        {mailTest&&<p role="status" className="mt-2 text-sm">{mailTest}</p>}
+      </section>
       <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-amber-600" />
@@ -378,6 +409,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
                   <div>
                     <p className="font-bold text-foreground">{af.nome}</p>
                     <p className="text-xs text-muted-foreground">Código: <strong>{code}</strong> • {af.concelho} ({af.pais || "Portugal"})</p>
+                    <p className="text-xs text-muted-foreground">Adesão: {af.created_at ? new Date(af.created_at).toLocaleDateString("pt-PT") : "—"}</p>
                   </div>
                   <div className="text-right">
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${unlocked ? "bg-emerald-500/15 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
@@ -404,11 +436,12 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
         <div className="lg:col-span-6">
           {!editingSug ? (
             <div className="flex h-56 items-center justify-center rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
-              Clica num Afiliado / Embaixador à esquerda para editar o seu perfil público (nome, país, foto e biografia).
+              Seleciona uma adesão para consultar os dados e o contacto privado. Não precisas de entrar no painel do afiliado.
             </div>
           ) : (
             <form onSubmit={handleSaveSugestao} className="space-y-4 rounded-2xl border border-border bg-card p-5">
-              <h3 className="font-display text-lg font-bold">Editar Perfil de Afiliado / Embaixador</h3>
+              <h3 className="font-display text-lg font-bold">Dados da adesão</h3>
+              <p className="text-sm break-all"><strong>Email:</strong> {contactInfo?.id===editingSug.id?contactInfo.email:"A consultar…"}</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Nome *</Label>
@@ -435,6 +468,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
                   <Textarea rows={3} value={editingSug.bio_embaixador} onChange={(e) => setEditingSug({ ...editingSug, bio_embaixador: e.target.value })} />
                 </div>
               </div>
+              <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-xs text-muted-foreground">Recuperação de acesso (apenas a pedido do afiliado)</summary>
               {issuedKey?.id===editingSug.id ? <div className="space-y-2 rounded-xl border border-primary/40 p-3 text-sm">
                 <p className="font-semibold">Nova chave (visível nesta sessão)</p>
                 <p className="text-xs">Contacto registado: {issuedKey.email}</p>
@@ -442,6 +476,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
                 <Button type="button" variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(issuedKey.key);setMsg("Chave copiada.");}catch{setMsg("Copia manualmente a chave.");}}}>Copiar chave</Button>
               </div> : null}
               <Button type="button" variant="outline" disabled={busyId===editingSug.id} onClick={()=>void handleResetAccess(editingSug)}>Repor chave privada</Button>
+              </details>
               <Button type="submit" disabled={busyId === editingSug.id} className="gap-1.5 rounded-full">
                 <Save className="h-4 w-4" />
                 Guardar Perfil

@@ -1,3 +1,4 @@
+import { isPtispEmailConfigured, sendPortugal365Email } from "@/lib/pt365-email.server";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import {
   getListingMonths,
@@ -18,40 +19,19 @@ export function escapeHtml(value: string): string {
 }
 
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env["RESEND_API_KEY"]);
+  return isPtispEmailConfigured() || Boolean(process.env["RESEND_API_KEY"]);
 }
 
-/** Sends to the Portugal365 inbox, using the verified sender. Never throws. */
+/** Save records first; send the notification via the existing mailbox when configured. */
 export async function sendToInbox(subject: string, html: string): Promise<boolean> {
-  if (!isEmailConfigured()) { console.warn("[email] RESEND_API_KEY ausente; aviso guardado no CRM, email não enviado."); return false; }
-  try {
-    const status = await sendViaResend(`Portugal365 <${CONTACT_EMAIL}>`, subject, html);
-    return status < 300;
-  } catch (error) {
-    console.error("[email] Resend inacessível:", error);
-    return false;
-  }
-}
-
-async function sendViaResend(from: string, subject: string, html: string): Promise<number> {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env["RESEND_API_KEY"] ?? ""}`,
-    },
-    body: JSON.stringify({ from, to: [CONTACT_EMAIL], subject, html }),
-  });
-  if (!response.ok) {
-    console.error(`[registo] Resend falhou [${response.status}]: Envio não aceite. Confirma o remetente e a chave.`);
-  }
-  return response.status;
+  if (!isEmailConfigured()) { console.warn("[email] Configuração de envio ausente; consulta a curadoria."); return false; }
+  return sendPortugal365Email(CONTACT_EMAIL,subject,html);
 }
 
 /** Alerts the Portugal365 inbox about a pending listing. Never throws: the listing is already saved. */
 async function sendApprovalEmail(record: EmpresaInsert, origin: string, canApprove: boolean): Promise<boolean> {
   if (!isEmailConfigured()) {
-    console.error("[registo] Resend não está ligado: alerta de nova ficha não enviado.");
+    console.error("[registo] Email não está ligado: alerta de nova ficha não enviado.");
     return false;
   }
   const plan = getPlanById(record.plano);
