@@ -1,109 +1,79 @@
+import { useCmsContent } from "@/lib/cms-context";
+import { cmsActionConfig, cmsText } from "@/lib/cms-home";
 import { Link } from "@tanstack/react-router";
-import { HelpCircle, Lightbulb, Mail, QrCode, TrendingUp } from "lucide-react";
+import { ChevronDown, Mail } from "lucide-react";
 import { DISTRICT_PAGES } from "@/lib/areas";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
+import { Logo } from "@/components/Logo";
+import { DISCOVERY_CATEGORIES, discoveryHref } from "@/lib/home-discovery-design";
 
 const HELP_TOPICS = [
-  { tema: "cultura", pt: "O Projeto e a Nossa Cultura", en: "Project & Our Culture" },
-  { tema: "adesoes", pt: "Adesões Comerciais e Destaques", en: "Memberships & Highlights" },
-  { tema: "afiliados", pt: "Programa de Afiliados", en: "Affiliate Program" },
-  { tema: "visitantes", pt: "Guia para Visitantes", en: "Visitor Guide" },
-  { tema: "privacidade", pt: "Curadoria e Privacidade", en: "Curation & Privacy" },
-  { tema: "qr", pt: "QR Grátis (Particulares e Espaços)", en: "Free QR (Individuals & Venues)" },
+  { key: "helpCulture", tema: "cultura", pt: "O Projeto e a Nossa Cultura", en: "Project & Our Culture" },
+  { key: "helpMembership", tema: "adesoes", pt: "Adesões Comerciais e Destaques", en: "Memberships & Highlights" },
+  { key: "helpAffiliates", tema: "afiliados", pt: "Programa de Afiliados", en: "Affiliate Program" },
+  { key: "helpVisitors", tema: "visitantes", pt: "Guia para Visitantes", en: "Visitor Guide" },
+  { key: "helpPrivacy", tema: "privacidade", pt: "Curadoria e Privacidade", en: "Curation & Privacy" },
+  { key: "helpQr", tema: "qr", pt: "QR Grátis (Particulares e Espaços)", en: "Free QR (Individuals & Venues)" },
 ] as const;
+
+const footerLink = "text-[#f6f3eb] decoration-white/60 underline-offset-4 transition hover:underline focus-visible:underline";
+const heading = "font-display text-lg font-bold text-white";
 
 export function SiteFooter() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
+  const { site } = useCmsContent();
+  const suggest = cmsActionConfig(site, "footerSuggest", lang, pt ? "Sugerir um Local" : "Suggest a Place", "/sugerir");
+  const qr = cmsActionConfig(site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
+  const municipalities = cmsActionConfig(site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
+  const affiliates = cmsActionConfig(site, "footerAffiliates", lang, pt ? "Embaixadores e afiliados" : "Ambassadors & affiliates", "/afiliados");
 
   return (
-    <footer className="border-t border-border bg-sand/70 py-8">
-      <div className="mx-auto max-w-6xl space-y-6 px-4 text-center text-xs text-muted-foreground sm:px-6 sm:text-sm">
-        <nav aria-label={pt ? "Distritos e regiões" : "Districts and regions"}>
-          <p className="font-semibold text-foreground">
-            {pt ? "O que visitar em cada distrito" : "What to visit in each district"}
-          </p>
-          <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1.5">
-            {DISTRICT_PAGES.map((district) => (
-              <li key={district.slug}>
-                <Link
-                  to="/distrito/$slug"
-                  params={{ slug: district.slug }}
-                  className="font-medium text-primary hover:underline"
-                >
-                  {district.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav
-          aria-label={pt ? "Temas e perguntas frequentes" : "Topics and frequently asked questions"}
-          className="border-t border-border/60 pt-5"
-        >
-          <p className="font-semibold text-foreground">
-            {pt ? "Temas & Perguntas Frequentes" : "Topics & Frequently Asked Questions"}
-          </p>
-          <ul className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1.5">
-            {HELP_TOPICS.map((item) => (
-              <li key={item.tema}>
-                <Link
-                  to="/ajuda"
-                  search={{ tema: item.tema }}
-                  className="font-medium text-foreground/80 transition-colors hover:text-primary hover:underline"
-                >
-                  {pt ? item.pt : item.en}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                to="/ajuda"
-                className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
-              >
-                <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                {pt ? "Ver Todas as Perguntas" : "See All Questions"}
-              </Link>
-            </li>
-          </ul>
-        </nav>
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-          <Link
-            to="/sugerir"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-primary/40 bg-card px-4 font-semibold text-primary transition-colors hover:bg-accent"
-          >
-            <Lightbulb className="h-4 w-4" aria-hidden="true" />
-            {pt ? "Sugerir um Local" : "Suggest a Place"}
-          </Link>
-          <Link
-            to="/kit-qr"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-free/50 bg-free-soft px-4 font-bold text-free transition-colors hover:bg-free/15"
-          >
-            <QrCode className="h-4 w-4" aria-hidden="true" />
-            {pt ? "QR Grátis" : "Free QR"}
-          </Link>
-          <Link
-            to="/afiliados"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 font-semibold text-foreground/85 transition-colors hover:bg-accent"
-          >
-            <TrendingUp className="h-4 w-4" aria-hidden="true" />
-            {pt ? "Afiliados" : "Affiliates"}
-          </Link>
+    <footer className="pt365-footer border-t border-white/10 bg-[#0b3023] text-[#eeeae0]">
+      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-7 lg:py-10">
+        <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1.15fr_1.2fr] lg:gap-0">
+          <div className="space-y-3 lg:pr-8">
+            <Link to="/" aria-label="Portugal365" className="inline-flex"><Logo inverted /></Link>
+            <p className="max-w-[230px] text-sm leading-6 text-[#eeeae0]">{cmsText(site, "tagline", lang, t(UI_COPY.footerTagline))}</p>
+          </div>
+          <nav aria-label={pt ? "Descobrir Portugal" : "Discover Portugal"} className="lg:border-l lg:border-white/20 lg:px-6">
+            <h2 className={heading}>{pt ? "Descobrir Portugal" : "Discover Portugal"}</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {DISCOVERY_CATEGORIES.map(category => <li key={category.id}><a href={discoveryHref(category.id)} className={footerLink}>{pt ? category.pt : category.en}</a></li>)}
+            </ul>
+          </nav>
+          <nav aria-label={pt ? "Participar" : "Participate"} className="lg:border-l lg:border-white/20 lg:px-6">
+            <h2 className={heading}>{pt ? "Participar" : "Participate"}</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {qr.visible && <li><Link to={qr.href} className={footerLink}>{qr.label}</Link></li>}
+              {affiliates.visible && <li><Link to={affiliates.href} className={footerLink}>{affiliates.label}</Link></li>}
+              <li><Link to="/empresas" className={footerLink}>{pt ? "Comércio e parceiros" : "Local businesses & partners"}</Link></li>
+              {municipalities.visible && <li><Link to={municipalities.href} className={footerLink}>{municipalities.label}</Link></li>}
+              {suggest.visible && <li><Link to={suggest.href} className={footerLink}>{suggest.label}</Link></li>}
+              <li><Link to="/experiencias" className={footerLink}>{pt ? "Experiências e atividades" : "Experiences & activities"}</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label={pt ? "Informações" : "Information"} className="lg:border-l lg:border-white/20 lg:pl-6">
+            <h2 className={heading}>{pt ? "Informações" : "Information"}</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li><Link to="/ajuda" search={{ tema: "cultura" }} className={footerLink}>{cmsText(site, "helpCulture", lang, pt ? "O Projeto e a Nossa Cultura" : "Project & Our Culture")}</Link></li>
+              <li><Link to="/ajuda" search={{ tema: "visitantes" }} className={footerLink}>{cmsText(site, "helpVisitors", lang, pt ? "Guia para Visitantes" : "Visitor Guide")}</Link></li>
+              <li><Link to="/ajuda" search={{ tema: "privacidade" }} className={footerLink}>{cmsText(site, "helpPrivacy", lang, pt ? "Curadoria e Privacidade" : "Curation & Privacy")}</Link></li>
+              <li><Link to="/ajuda" className={footerLink}>{cmsText(site, "helpAll", lang, pt ? "Ver Todas as Perguntas" : "See All Questions")}</Link></li>
+              <li className="pt-1"><span className="block text-xs text-[#d3dad4]">{cmsText(site, "contact", lang, pt ? "Contacto e suporte" : "Contact and support")}</span><a href={`mailto:${CONTACT_EMAIL}`} className={`mt-1 inline-flex items-center gap-2 break-all ${footerLink}`}><Mail className="h-4 w-4 shrink-0"/>{CONTACT_EMAIL}</a></li>
+            </ul>
+          </nav>
         </div>
-
-        <div className="space-y-1 pt-1">
-          <p>{t(UI_COPY.footerTagline)}</p>
-          <p>
-            {pt ? "Contacto e suporte" : "Contact and support"}:{" "}
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-            >
-              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-              {CONTACT_EMAIL}
-            </a>
-          </p>
+        <div className="mt-7 space-y-1 border-t border-white/20 pt-3">
+          <details>
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-white focus-visible:underline [&::-webkit-details-marker]:hidden">{cmsText(site, "districts", lang, pt ? "O que visitar em cada distrito" : "What to visit in each district")}<ChevronDown className="h-4 w-4"/></summary>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 pb-3 text-sm">{DISTRICT_PAGES.map(district => <li key={district.slug}><Link to="/distrito/$slug" params={{ slug: district.slug }} className={footerLink}>{district.name}</Link></li>)}</ul>
+          </details>
+          <details>
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-white focus-visible:underline [&::-webkit-details-marker]:hidden">{cmsText(site, "helpHeading", lang, pt ? "Temas & Perguntas Frequentes" : "Topics & Frequently Asked Questions")}<ChevronDown className="h-4 w-4"/></summary>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 pb-3 text-sm">{HELP_TOPICS.map(item => <li key={item.tema}><Link to="/ajuda" search={{ tema: item.tema }} className={footerLink}>{cmsText(site, item.key, lang, pt ? item.pt : item.en)}</Link></li>)}</ul>
+          </details>
         </div>
       </div>
     </footer>

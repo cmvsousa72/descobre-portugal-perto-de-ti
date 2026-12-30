@@ -45,6 +45,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           "/kit-qr",
           "/aderir",
           "/afiliados",
+          "/municipios",
           "/empresas",
           "/roteiro",
           "/sugerir",

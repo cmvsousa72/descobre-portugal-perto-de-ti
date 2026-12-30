@@ -89,6 +89,8 @@ export function RecursoFacts({ row, variant }: RecursoFactsProps) {
   }
 
   const needsNotice = row.estado_funcionamento !== "ativo";
+  const updated=row.updated_at?new Date(row.updated_at):null;
+  const lastChange=updated&&Number.isFinite(updated.getTime())?updated.toLocaleDateString(lang==="pt"?"pt-PT":"en-GB",{timeZone:"Europe/Lisbon"}):null;
 
   return (
     <section className="space-y-3" data-testid="recurso-detail-facts">
@@ -107,6 +109,7 @@ export function RecursoFacts({ row, variant }: RecursoFactsProps) {
         ) : null}
       </div>
 
+      <p className="text-xs text-muted-foreground">{lastChange?(lang==="pt"?`Registo atualizado em ${lastChange} (não equivale a uma visita de verificação).`:`Record updated on ${lastChange} (not a site visit).`):(lang==="pt"?"Data de atualização não disponível.":"Last update unavailable.")} {lang==="pt"?"Confirma horários e acessibilidade junto da fonte antes de sair.":"Confirm opening hours and accessibility with the source before visiting."}</p>
       <dl className="grid gap-4 rounded-xl bg-sand p-4 text-sm sm:grid-cols-2 sm:p-5">
         {facts.map((fact) => {
           const Icon = ICONS[fact.key];

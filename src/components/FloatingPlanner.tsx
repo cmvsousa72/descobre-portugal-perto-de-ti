@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Route as RouteIcon, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { DiscoveryArea } from "@/lib/discovery-context";
 import { PlanGenerator } from "@/components/PlanGenerator";
 import { useVisitor } from "@/lib/visitor";
 
@@ -8,6 +9,7 @@ const PLANNER_OPEN_KEY = "pt365_planner_open";
 
 export function FloatingPlanner() {
   const [open, setOpen] = useState(false);
+  const [area,setArea]=useState<DiscoveryArea|null>(null);
   const visitor = useVisitor();
 
   useEffect(() => {
@@ -18,7 +20,7 @@ export function FloatingPlanner() {
     } catch {
       // Ignore storage errors
     }
-    const handleOpen = () => setOpen(true);
+    const handleOpen = (event:Event) => {setArea((event as CustomEvent<DiscoveryArea|null>).detail??null); setOpen(true);};
     window.addEventListener("open-portugal365-planner", handleOpen);
     return () => window.removeEventListener("open-portugal365-planner", handleOpen);
   }, []);
@@ -82,7 +84,7 @@ export function FloatingPlanner() {
           </div>
 
           <div className="overflow-y-auto p-3">
-            <PlanGenerator defaultOpen={true} onNavigate={() => setPlannerOpen(false)} />
+            <PlanGenerator defaultOpen={true} initialArea={area} onNavigate={() => setPlannerOpen(false)} />
           </div>
         </div>
       )}

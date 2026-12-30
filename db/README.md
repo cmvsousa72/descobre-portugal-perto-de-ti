@@ -44,3 +44,14 @@ Executar por esta ordem no SQL Editor do Supabase:
 ## Madeira e Açores (dezembro de 2026)
 
 `madeira_acores_dezembro_2026.sql` — retira o limite da coluna `distrito` em `recursos_turisticos`, `comercio_local_sugestoes` e `empresas`, para aceitarem `madeira` e `acores`. Sem ele, o site já mostra as duas regiões nos filtros, no mapa e no formulário, mas as tabelas podem recusar registos das ilhas; uma ficha de parceiro recusada é gravada com a região antiga e o concelho certo, e o site mostra-a no arquipélago pelo concelho.
+
+
+## CRM avançado: agenda, marketing e indicadores
+
+A versão final usa `pt365_final_20261230.sql`, que substitui
+`pt365_agenda_marketing_proposta.sql` e `pt365_metricas_diarias_proposta.sql`.
+Não executar as propostas anteriores depois de instalar a versão final.
+A agenda inicia vazia. O marketing conserva todos os registos anteriores.
+Métricas anónimas indicativas (não visitantes únicos, reservas ou vendas), com
+limites de 60/minuto e 10.000/dia por evento/território. Não são gravados dados identificativos na tabela.
+A escrita editorial é exclusiva do administrador autorizado e não aciona o cron de redes sociais.

@@ -13,6 +13,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { CmsContentContext } from "@/lib/cms-context";
+import { DEFAULT_HOME_CONTENT } from "@/lib/cms-home";
+import { getPublishedHome } from "@/lib/cms-home.functions";
 import { LanguageProvider } from "@/lib/i18n";
 import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
@@ -34,6 +37,10 @@ const FONTS_STATIC_HOST = ["fonts", "gstatic", "com"].join(".");
 const FONTS_CSS_HREF = `${PROTO}${FONTS_API_HOST}/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap`;
 
 const TRACKING_OR_QR_PARAMS = [
+  "qr",
+  "negocio",
+  "distrito",
+  "concelho",
   "anfitriao",
   "local",
   "msg",
@@ -88,7 +95,7 @@ const STRUCTURED_DATA_JSON = JSON.stringify({
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F6F2EA] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm">
         <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold tracking-wide text-amber-900">
           PORTUGAL365 • PT365
@@ -127,7 +134,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F6F2EA] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm">
         <span className="inline-block rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold tracking-wide text-rose-900">
           PORTUGAL365 • PT365
@@ -162,6 +169,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: () => getPublishedHome().catch(() => DEFAULT_HOME_CONTENT),
+  staleTime: 30_000,
   head: ({ matches }) => {
     const currentMatch = matches[matches.length - 1];
     const pathname = currentMatch?.pathname ?? "/";
@@ -268,6 +277,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const cms = Route.useLoaderData() ?? DEFAULT_HOME_CONTENT;
   const locationHref = useRouterState({ select: (s) => s.location.href });
 
   useEffect(() => {
@@ -276,6 +286,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <CmsContentContext.Provider value={cms}>
       <LanguageProvider>
         <VisitorProvider>
           <Outlet />
@@ -284,6 +295,7 @@ function RootComponent() {
         </VisitorProvider>
         <Toaster position="bottom-center" />
       </LanguageProvider>
+      </CmsContentContext.Provider>
     </QueryClientProvider>
   );
 }

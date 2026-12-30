@@ -14,6 +14,7 @@ interface InteractiveMapProps {
   onSelectPlace: (place: Place) => void;
   /** Archipelago chosen in the region filter: the map frames it instead of fitting the pins. */
   frame?: MapFrameId | null;
+  fill?: boolean;
 }
 
 function frameBounds(id: MapFrameId): L.LatLngBounds {
@@ -30,7 +31,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "'");
 }
 
-export default function InteractiveMap({ places, onSelectPlace, frame = null }: InteractiveMapProps) {
+export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -45,7 +46,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
     const map = L.map(el, {
       center: [39.3, -8.55],
       zoom: 6,
-      scrollWheelZoom: true,
+      scrollWheelZoom: false,
       tap: false,
       tapTolerance: 15,
     } as L.MapOptions);
@@ -77,8 +78,11 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
     map.addLayer(clusters as unknown as L.Layer);
     markersLayerRef.current = clusters;
     mapRef.current = map;
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => map.invalidateSize()) : null;
+    observer?.observe(el);
 
     return () => {
+      observer?.disconnect();
       map.remove();
       mapRef.current = null;
       markersLayerRef.current = null;
@@ -190,42 +194,24 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
   }, [places, lang, frame, t]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-sand px-4 py-2.5 text-xs font-medium text-foreground">
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3.5 w-3.5 rounded-full bg-free ring-2 ring-card" />
-          {t(UI_COPY.mapLegendFree)}
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3.5 w-3.5 rounded-full bg-culture ring-2 ring-card" />
-          {lang === "pt" ? "Cultura paga" : "Paid culture"}
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3.5 w-3.5 rounded-full bg-paid ring-2 ring-card" />
-          {lang === "pt" ? "Operadores & Comércio Local" : "Operators & Local Commerce"}
-        </span>
-      </div>
-      <div
-        role="group"
-        aria-label={lang === "pt" ? "Enquadrar o mapa" : "Frame the map"}
-        className="flex flex-wrap items-center gap-2"
-      >
-        {MAP_FRAMES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => mapRef.current?.fitBounds(frameBounds(item.id), { animate: true })}
-            className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-          >
-            {t(item.label)}
-          </button>
-        ))}
-      </div>
+    <div className={`relative isolate overflow-hidden rounded-xl border border-border bg-sand ${fill ? "h-full min-h-[540px]" : "h-[460px] sm:h-[560px]"}`}>
       <div
         ref={containerRef}
-        className="isolate h-[460px] w-full overflow-hidden rounded-2xl border border-border shadow-sm sm:h-[560px]"
+        className="absolute inset-0 isolate h-full w-full"
         aria-label={t(UI_COPY.mapView)}
       />
+      <div className="pointer-events-none absolute right-3 top-3 z-10 max-w-[calc(100%-5rem)] rounded-lg border bg-card/95 px-2.5 py-2 text-[10px] font-medium text-foreground shadow-sm sm:text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-free" />{t(UI_COPY.mapLegendFree)}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-culture" />{lang === "pt" ? "Cultura paga" : "Paid culture"}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-paid" />{lang === "pt" ? "Parceiros" : "Partners"}</span>
+        </div>
+      </div>
+      <div role="group" aria-label={lang === "pt" ? "Enquadrar o mapa" : "Frame the map"} className="absolute bottom-8 left-3 z-10 flex flex-wrap gap-1.5">
+        {MAP_FRAMES.map(item => (
+          <button key={item.id} type="button" onClick={() => mapRef.current?.fitBounds(frameBounds(item.id), {animate: true})} className="min-h-9 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-primary shadow-sm transition-colors hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">{t(item.label)}</button>
+        ))}
+      </div>
     </div>
   );
 }

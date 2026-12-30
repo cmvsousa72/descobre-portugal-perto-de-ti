@@ -57,6 +57,7 @@ export interface RecursoTuristicoRow {
   estado_funcionamento: EstadoFuncionamento;
   verificado: boolean;
   created_at: string;
+  updated_at?: string | null;
   preco_texto?: string | null;
   duracao_texto?: string | null;
   dias_texto?: string | null;
@@ -358,6 +359,7 @@ export function normalizeRecursoRow(raw: RawRow): RecursoTuristicoRow | null {
     estado_funcionamento: estado,
     verificado: raw["verificado"] === true || raw["verificado"] === "true",
     created_at: text(raw["created_at"]) ?? "",
+    updated_at: text(raw["updated_at"]),
     preco_texto: freeText(raw["preco_entrada"]),
     duracao_texto: freeText(raw["duracao_estimada"]),
     dias_texto: dias?.length || Array.isArray(raw["dias_semana"]) ? null : text(raw["dias_semana"]),

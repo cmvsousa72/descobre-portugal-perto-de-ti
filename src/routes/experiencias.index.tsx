@@ -80,7 +80,7 @@ function ExperienciasPage() {
       ? tours
       : tours.filter((t: GygTour) => t.distrito === distritoSelecionado);
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="mb-8">
           <Link
@@ -96,7 +96,7 @@ function ExperienciasPage() {
             Experiências & Atividades em Portugal
           </h1>
           <p className="mt-2 text-stone-600 max-w-2xl">
-            Passeios guiados, cruzeiros, entradas sem fila e atividades locais com reserva online imediata.
+            Passeios guiados, cruzeiros, entradas sem fila e atividades locais com reserva online através dos operadores externos. O Portugal365 pode receber uma comissão de afiliado; aplicam-se as condições da plataforma de reserva.
           </p>
         </div>
 

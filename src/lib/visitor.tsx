@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Place } from "@/data/place-types";
 import type { SavedPlace } from "@/lib/roteiro";
+import { mergeSavedPlaces } from "@/lib/passport-backup";
 import type { SealId } from "@/lib/visitor-level";
 
 export type { SavedPlace } from "@/lib/roteiro";
@@ -28,6 +29,7 @@ interface VisitorContextValue extends VisitorState {
   /** Saves the itinerary as arranged on its page: order and day of each stop. */
   replaceItinerary: (stops: readonly SavedPlace[]) => void;
   markRecommended: (id: string, seal: SealId | null) => void;
+  importBackup: (visited: readonly SavedPlace[], itinerary: readonly SavedPlace[]) => void;
   panel: "passport" | null;
   setPanel: (panel: "passport" | null) => void;
 }
@@ -43,6 +45,8 @@ function snapshot(place: Place): SavedPlace {
     municipality: place.municipality,
     lat: place.lat,
     lng: place.lng,
+    district: place.district,
+    category: place.category,
   };
 }
 
@@ -91,6 +95,7 @@ export function VisitorProvider({ children }: { children: ReactNode }) {
       sessionRecommended,
       panel,
       setPanel,
+      importBackup:(visited,itinerary)=>update(prev=>({...prev,visited:mergeSavedPlaces(prev.visited,visited),itinerary:mergeSavedPlaces(prev.itinerary,itinerary)})),
       hasVisited: (id) => state.visited.some((item) => item.id === id),
       toggleVisited: (place) =>
         update((prev) => ({
