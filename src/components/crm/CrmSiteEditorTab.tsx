@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CMS_HOME_KEY, CMS_LANGUAGES, DEFAULT_HOME_CONTENT, homeContentSchema, localizeHomeText, parseHomeContent, publicationFits, type HomeContent } from "@/lib/cms-home";
 import type { Language } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
-import heroPortugal from "@/assets/hero-portugal.jpg";
+import heroPortugal from "@/assets/hero-portugal.webp";
 
 type Revision = { id: string; conteudo: unknown; publicado_em: string };
 export function CrmSiteEditorTab() {

@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import heroPortugal from "@/assets/hero-portugal.jpg";
+import heroPortugal from "@/assets/hero-portugal.webp";
 import { freeDiscoveryLabel } from "@/lib/home-discovery-design";
 import type { Language } from "@/lib/i18n";
 

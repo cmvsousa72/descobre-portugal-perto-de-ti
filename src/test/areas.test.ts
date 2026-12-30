@@ -81,6 +81,13 @@ describe("district, municipality and place pages", () => {
     expect(concelhoPageSlug("lagoa", "faro", true)).toBe("lagoa-faro");
   });
 
+  it("does not mistake case aliases for two municipalities named Lisboa", () => {
+    const rows = [
+      { distrito: "Lisboa", distrito_slug: "lisboa", concelho: "Lisboa", concelho_slug: "lisboa", total_locais: 5, total_gratuitos: 4 },
+      { distrito: "lisboa", distrito_slug: "lisboa", concelho: "Lisboa", concelho_slug: "lisboa", total_locais: 2, total_gratuitos: 1 },
+    ];
+    expect(toSeoConcelhos(rows)).toEqual([{ name: "Lisboa", slug: "lisboa", district: "Lisboa", districtSlug: "lisboa", total: 7, free: 5 }]);
+  });
   it("sends resources, monuments and viewpoints to /local/<slug>", () => {
     expect(getPlacePath({ id: "monumento:castelo-de-montalegre" })).toBe("/local/castelo-de-montalegre");
     expect(getPlacePath({ id: "recurso:museu-x" })).toBe("/local/museu-x");

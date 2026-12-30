@@ -121,7 +121,8 @@ export function extractAffiliateRefFromEmpresa(emp: CrmEmpresaRecord): {
 
 export function downloadCsvFile(filename: string, headers: string[], rows: Array<Array<string | number | boolean>>): void {
   const escapeCell = (val: string | number | boolean) => {
-    const str = String(val ?? "").replace(/"/g, '""');
+    const raw = String(val ?? "");
+    const str = (typeof val === "string" && /^[\s]*[=+\-@]|^[\t\r]/.test(raw) ? "'" + raw : raw).replace(/"/g, '""');
     return `"${str}"`;
   };
   const csvLines = [

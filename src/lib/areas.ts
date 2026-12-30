@@ -80,31 +80,32 @@ export function concelhoPageSlug(concelhoSlug: string, districtSlug: string, sha
   return shared ? `${concelhoSlug}-${districtSlug}` : concelhoSlug;
 }
 
+/** Aggregate aliases of the same administrative area before detecting homonyms. */
 export function toSeoConcelhos(rows: readonly RawRow[], sharedSlugs?: ReadonlySet<string>): SeoConcelho[] {
-  const seen = new Map<string, number>();
-  for (const raw of rows) {
-    const slug = text(raw["concelho_slug"]);
-    seen.set(slug, (seen.get(slug) ?? 0) + 1);
-  }
-  const result: SeoConcelho[] = [];
+  const merged = new Map<string, { name: string; slug: string; district: string; districtSlug: string; total: number; free: number }>();
   for (const raw of rows) {
     const name = text(raw["concelho"]);
-    const slug = text(raw["concelho_slug"]);
-    const district = text(raw["distrito"]);
-    const districtSlug = text(raw["distrito_slug"]);
-    if (!name || !slug || !district || !districtSlug) continue;
-    const shared = sharedSlugs ? sharedSlugs.has(slug) : (seen.get(slug) ?? 0) > 1;
-    result.push({
-      name,
-      slug: concelhoPageSlug(slug, districtSlug, shared),
-      district,
-      districtSlug,
-      total: count(raw["total_locais"]),
-      free: count(raw["total_gratuitos"]),
+    const slug = slugifyArea(text(raw["concelho_slug"]));
+    const district = findDistrictPage(text(raw["distrito_slug"])) ?? findDistrictPage(text(raw["distrito"]));
+    if (!name || !slug || !district) continue;
+    const key = district.slug + "|" + slug;
+    const previous = merged.get(key);
+    merged.set(key, {
+      name: previous?.name ?? name, slug, district: district.name, districtSlug: district.slug,
+      total: (previous?.total ?? 0) + count(raw["total_locais"]),
+      free: (previous?.free ?? 0) + count(raw["total_gratuitos"]),
     });
   }
-  return result;
+  const districtsBySlug = new Map<string, Set<string>>();
+  for (const area of merged.values()) {
+    const set = districtsBySlug.get(area.slug) ?? new Set<string>();
+    set.add(area.districtSlug);
+    districtsBySlug.set(area.slug, set);
+  }
+  return [...merged.values()].map(area => ({ ...area, slug: concelhoPageSlug(area.slug, area.districtSlug,
+    Boolean(sharedSlugs?.has(area.slug) || (districtsBySlug.get(area.slug)?.size ?? 0) > 1)) }));
 }
+
 function places(total: number): string {
   return total === 1 ? "1 local" : `${total} locais`;
 }
@@ -167,7 +168,7 @@ export function fallbackDistrictConcelhos(districtId: string): SeoConcelho[] {
       distrito: district.label.pt,
       distrito_slug: slugifyArea(district.label.pt),
       concelho: name,
-      concelho_slug: slugifyArea(name),
+      concelho_slug: slugifyArea(name.replace(/\s*\([^)]*\)$/, "")),
       total_locais: 0,
       total_gratuitos: 0,
     })),
@@ -194,7 +195,12 @@ export async function fetchAreaPlaces(district: string, municipality: string | n
   if (!supabase) return { items: [], total: 0 };
   const districtValues = districtQueryValues(district);
   let query = supabase.from(PONTOS_VIEW).select("*", { count: "exact" }).in("distrito", districtValues);
-  if (municipality) query = query.eq("concelho", municipality);
+  if (municipality) {
+    const areaName = municipality.replace(/\s*\([^)]*\)$/, "");
+    // Names come from the national register/view. Match capitalization aliases without mixing districts.
+    const candidates = [...new Set([municipality, areaName])];
+    query = candidates.length === 1 ? query.ilike("concelho", areaName) : query.or(candidates.map(name => `concelho.ilike."${name.replace(/["\\]/g, "")}"`).join(","));
+  }
   const { data, error, count: total } = await query
     .order("nome", { ascending: true })
     .order("id", { ascending: true })
@@ -223,11 +229,11 @@ export async function fetchDistritoPage(slug: string): Promise<DistritoPageData 
     fetchAreaPlaces(districtName, null, 0),
   ]);
 
-  const concelhos = rows.length > 0
-    ? toSeoConcelhos(rows, await sharedSlugsOf(rows))
-    : knownDistrict
-      ? fallbackDistrictConcelhos(knownDistrict.id)
-      : [];
+  const actual = toSeoConcelhos(rows, await sharedSlugsOf(rows));
+  const known = knownDistrict ? fallbackDistrictConcelhos(knownDistrict.id) : [];
+  const concelhos = [...actual, ...known.filter(item => !actual.some(row => row.slug === item.slug ||
+    slugifyArea(row.name.replace(/\s*\([^)]*\)$/, "")) === slugifyArea(item.name.replace(/\s*\([^)]*\)$/, ""))))]
+    .sort((a,b) => a.name.localeCompare(b.name, "pt"));
   const area: SeoDistrito = fromView ?? {
     name: districtName,
     slug: cleanSlug,
@@ -243,12 +249,13 @@ async function sharedSlugsOf(rows: readonly RawRow[]): Promise<Set<string>> {
   const slugs = [...new Set(rows.map((row) => text(row["concelho_slug"])).filter(Boolean))];
   const shared = new Set<string>();
   if (!supabase || slugs.length === 0) return shared;
-  const { data } = await supabase.from(SEO_CONCELHOS_VIEW).select("concelho_slug").in("concelho_slug", slugs).returns<RawRow[]>();
-  const seen = new Set<string>();
+  const { data } = await supabase.from(SEO_CONCELHOS_VIEW).select("concelho_slug,distrito_slug").in("concelho_slug", slugs).returns<RawRow[]>();
+  const seen = new Map<string, string>();
   for (const row of data ?? []) {
     const slug = text(row["concelho_slug"]);
-    if (seen.has(slug)) shared.add(slug);
-    seen.add(slug);
+    const district = findDistrictPage(text(row["distrito_slug"]))?.slug ?? text(row["distrito_slug"]);
+    if (seen.has(slug) && seen.get(slug) !== district) shared.add(slug);
+    seen.set(slug, district);
   }
   return shared;
 }
@@ -282,19 +289,11 @@ export async function fetchConcelhoPage(slug: string): Promise<ConcelhoPageData 
 }
 
 export async function fetchAreaPaths(): Promise<string[]> {
-  const [distritos, concelhos] = await Promise.all([
-    seoRows(SEO_DISTRITOS_VIEW, [], "distrito_slug"),
-    seoRows(SEO_CONCELHOS_VIEW, [], "concelho_slug"),
-  ]);
-  const districtPaths = distritos.length > 0
-    ? distritos.flatMap((row) => {
-        const area = toSeoDistrito(row);
-        return area ? [`/distrito/${area.slug}`] : [];
-      })
-    : DISTRICT_PAGES.map((d) => `/distrito/${d.slug}`);
+  const concelhos = await seoRows(SEO_CONCELHOS_VIEW, [], "concelho_slug");
+  const districtPaths = DISTRICT_PAGES.map((d) => `/distrito/${d.slug}`);
   return [
     ...districtPaths,
-    ...toSeoConcelhos(concelhos).map((area) => `/concelho/${area.slug}`),
+    ...toSeoConcelhos(concelhos).filter(area=>area.total>0).map((area) => `/concelho/${area.slug}`),
   ];
 }
 
@@ -318,6 +317,6 @@ export async function fetchLocalPage(slug: string): Promise<LocalPageData | null
   ]);
   const place = hydrated[0];
   if (!place) return null;
-  const municipality = toSeoConcelhos(sameName).find((row) => row.district === text(raw["distrito"]));
+  const municipality = toSeoConcelhos(sameName).find((row) => row.districtSlug === findDistrictPage(text(raw["distrito"]))?.slug);
   return { place, municipality: municipality ? { slug: municipality.slug, name: municipality.name } : null };
 }

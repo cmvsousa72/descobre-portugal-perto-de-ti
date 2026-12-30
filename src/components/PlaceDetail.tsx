@@ -35,6 +35,7 @@ import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
 import { BADGE_TONE_CLASS, PlaceDetailLink } from "@/components/PlaceCard";
 import { PlaceCover } from "@/components/PlaceCover";
+import { photoCredit } from "@/lib/photo-credit";
 import { getCoverIconKey } from "@/lib/place-cover";
 import { RecursoFacts } from "@/components/RecursoFacts";
 import { getRecursoLocalizedText } from "@/lib/recursos-turisticos";
@@ -81,6 +82,7 @@ interface PlaceDetailProps {
 }
 
 export function PlaceDetail({ place, partners, recommendations, areaLinks, showMap = false }: PlaceDetailProps) {
+  const credit = photoCredit(place.image);
   const now = useNow();
   useEffect(()=>{ recordMetric("place_open",resolveDiscoveryArea(place.municipality,place.district)); },[place.id,place.municipality,place.district]);
   const [seed, setSeed] = useState(0);
@@ -206,6 +208,7 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
             </div>
           </div>
 
+          {credit && <p className="px-5 pt-2 text-xs text-muted-foreground"><a className="underline" href={credit.source} target="_blank" rel="noopener noreferrer">{credit.title}</a> — {credit.author} · {credit.licenseUrl ? <a className="underline" href={credit.licenseUrl} target="_blank" rel="noopener noreferrer">{credit.license}</a> : credit.license} · Imagem redimensionada/enquadrada para apresentação.</p>}
           <div className="space-y-6 p-5 sm:p-8">
             <header className="space-y-2.5">
               <p className="text-xs font-semibold tracking-wide text-primary uppercase">
