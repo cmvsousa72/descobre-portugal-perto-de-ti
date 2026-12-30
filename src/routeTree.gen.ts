@@ -14,6 +14,7 @@ import { Route as AderirRouteImport } from './routes/aderir'
 import { Route as AfiliadosRouteImport } from './routes/afiliados'
 import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as KitQrRouteImport } from './routes/kit-qr'
+import { Route as MunicipiosRouteImport } from './routes/municipios'
 import { Route as RoteiroRouteImport } from './routes/roteiro'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SugerirRouteImport } from './routes/sugerir'
@@ -53,6 +54,11 @@ const AjudaRoute = AjudaRouteImport.update({
 const KitQrRoute = KitQrRouteImport.update({
   id: '/kit-qr',
   path: '/kit-qr',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MunicipiosRoute = MunicipiosRouteImport.update({
+  id: '/municipios',
+  path: '/municipios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoteiroRoute = RoteiroRouteImport.update({
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/afiliados': typeof AfiliadosRoute
   '/ajuda': typeof AjudaRoute
   '/kit-qr': typeof KitQrRoute
+  '/municipios': typeof MunicipiosRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugerir': typeof SugerirRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/afiliados': typeof AfiliadosRoute
   '/ajuda': typeof AjudaRoute
   '/kit-qr': typeof KitQrRoute
+  '/municipios': typeof MunicipiosRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugerir': typeof SugerirRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/afiliados': typeof AfiliadosRoute
   '/ajuda': typeof AjudaRoute
   '/kit-qr': typeof KitQrRoute
+  '/municipios': typeof MunicipiosRoute
   '/roteiro': typeof RoteiroRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugerir': typeof SugerirRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/afiliados'
     | '/ajuda'
     | '/kit-qr'
+    | '/municipios'
     | '/roteiro'
     | '/sitemap.xml'
     | '/sugerir'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/afiliados'
     | '/ajuda'
     | '/kit-qr'
+    | '/municipios'
     | '/roteiro'
     | '/sitemap.xml'
     | '/sugerir'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/afiliados'
     | '/ajuda'
     | '/kit-qr'
+    | '/municipios'
     | '/roteiro'
     | '/sitemap.xml'
     | '/sugerir'
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   AfiliadosRoute: typeof AfiliadosRoute
   AjudaRoute: typeof AjudaRoute
   KitQrRoute: typeof KitQrRoute
+  MunicipiosRoute: typeof MunicipiosRoute
   RoteiroRoute: typeof RoteiroRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SugerirRoute: typeof SugerirRoute
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/kit-qr'
       fullPath: '/kit-qr'
       preLoaderRoute: typeof KitQrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/municipios': {
+      id: '/municipios'
+      path: '/municipios'
+      fullPath: '/municipios'
+      preLoaderRoute: typeof MunicipiosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roteiro': {
@@ -441,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   AfiliadosRoute: AfiliadosRoute,
   AjudaRoute: AjudaRoute,
   KitQrRoute: KitQrRoute,
+  MunicipiosRoute: MunicipiosRoute,
   RoteiroRoute: RoteiroRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SugerirRoute: SugerirRoute,
