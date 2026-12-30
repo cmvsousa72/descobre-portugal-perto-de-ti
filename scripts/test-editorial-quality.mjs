@@ -25,3 +25,14 @@ test('coverage includes all 308 municipalities, aggregates alias rows, and separ
  assert.equal(result.find(r=>r.municipality==='Carregal do Sal').total,0);
  assert.equal(result[0].total,0);
 });
+
+test('coverage joins multiword district slugs, IDs and display names',()=>{
+ const result=buildCoverage(NATIONAL_DISTRICTS.map(d=>({id:d.id,name:d.label.pt,municipalities:d.municipalities})),[
+  {district:'viana-do-castelo',municipality:'Ponte de Lima',total:7,free:5},
+  {district:'vila-real',municipality:'Chaves',total:8,free:4},
+  {district:'castelo-branco',municipality:'Fundão',total:9,free:6},
+  {district:'viana_do_castelo',municipality:'Ponte de Lima',total:2,free:1}]);
+ assert.equal(result.find(r=>r.municipality==='Ponte de Lima').total,9);
+ assert.equal(result.find(r=>r.municipality==='Chaves').total,8);
+ assert.equal(result.find(r=>r.municipality==='Fundão').total,9);
+});

@@ -18,7 +18,7 @@ export function photoReviewPriority(input: {missing:boolean; invalid:boolean; re
 
 export type CoverageDistrict = { id:string; name:string; municipalities:readonly string[] };
 export type CoverageRecord = { district:string; municipality:string; total:number; free:number };
-const key = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s*\([^)]*\)$/,"");
+const key = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s*\([^)]*\)$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 export function buildCoverage(districts: readonly CoverageDistrict[], records: readonly CoverageRecord[]) {
   return districts.flatMap(d => d.municipalities.map(municipality => {
     const items = records.filter(r=>[key(d.id),key(d.name)].includes(key(r.district)) && key(r.municipality)===key(municipality));
