@@ -27,17 +27,8 @@ interface PlaceDetailLinkProps {
 }
 
 export function PlaceDetailLink({ place, className, children }: PlaceDetailLinkProps) {
-  if (place.id.startsWith("gyg:") && place.website) {
-    return (
-      <a
-        href={place.website}
-        target="_blank"
-        rel="noopener noreferrer sponsored"
-        className={className}
-      >
-        {children}
-      </a>
-    );
+  if (place.id.startsWith("gyg:")) {
+    return <Link to="/experiencias/$slug" params={{slug:place.id.slice(4)}} className={className}>{children}</Link>;
   }
   if (place.id.startsWith("empresa:")) {
     return (
@@ -178,7 +169,7 @@ export function PlaceCard({ place, now = null, distanceFromUserKm = null, count,
             {distanceFromUserKm !== null ? (
               <span className="inline-flex items-center gap-1 font-medium text-foreground/85 tabular-nums">
                 <Navigation className="h-3 w-3 text-free" aria-hidden="true" />
-                {pt ? "a" : ""} {formatKm(distanceFromUserKm)}
+                {isGyg ? (pt ? "Zona a ≈" : "Area approx.") : pt ? "a" : ""} {formatKm(distanceFromUserKm)}
                 {pt ? "" : " away"}
               </span>
             ) : null}

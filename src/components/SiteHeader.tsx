@@ -64,7 +64,8 @@ export function SiteHeader({ currentPath = "/" }: {
               {experiences.visible && <DropdownMenuItem asChild><Link to={experiences.href}>{experiences.label}</Link></DropdownMenuItem>}
               {suggest.visible && <DropdownMenuItem asChild><Link to={suggest.href}><span className="sm:hidden">{cmsText(site, "suggestShort", lang, site?.actions?.navSuggest?.label?.[lang] || t(UI_COPY.navSuggestShort))}</span><span className="hidden sm:inline">{suggest.label}</span></Link></DropdownMenuItem>}
               {currentPath === "/empresas" ? <DropdownMenuItem asChild><Link to="/">{cmsText(site, "back", lang, t(UI_COPY.backToGuide))}</Link></DropdownMenuItem> : join.visible && <DropdownMenuItem asChild><Link to={join.href}>{join.label}</Link></DropdownMenuItem>}
-              <DropdownMenuItem asChild><Link to="/afiliados">{pt ? "Embaixadores e afiliados" : "Ambassadors & affiliates"}</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><a href="/afiliados?modo=embaixador">{pt ? "Embaixadores" : "Ambassadors"}</a></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/afiliados">{pt ? "Afiliados" : "Affiliates"}</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/municipios">{pt ? "Municípios" : "Municipalities"}</Link></DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

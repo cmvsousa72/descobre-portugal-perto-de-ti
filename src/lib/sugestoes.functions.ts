@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isCommunityPhoto, MAX_COMMUNITY_PHOTO_DATA } from "@/lib/community-photo";
 import { z } from "zod";
 import { insertCommunitySuggestion } from "@/lib/sugestoes-comunidade";
 import { sendPlaceSuggestion } from "@/lib/sugestoes.server";
@@ -15,7 +16,9 @@ const suggestionInput = z.object({
   authorEmail: z.union([z.literal(""), z.string().trim().email().max(160)]),
   /** Hidden field real visitors leave empty. */
   website: z.string().max(200),
-});
+  photo: z.string().max(MAX_COMMUNITY_PHOTO_DATA).optional(),
+  photoDeclared: z.boolean().optional(),
+}).refine(data=>!data.photo || (data.photoDeclared && isCommunityPhoto(data.photo)), "Confirma a autoria e o ficheiro da fotografia.");
 
 /** A visitor suggests a place: saved as pending in `sugestoes_comunidade`, with an alert to the inbox. */
 export const suggestPlace = createServerFn({ method: "POST" })

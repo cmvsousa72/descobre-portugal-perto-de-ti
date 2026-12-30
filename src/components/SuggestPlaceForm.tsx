@@ -1,4 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
+import { CommunityPhotoField } from "@/components/CommunityPhotoField";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,8 @@ export function SuggestPlaceForm({ municipality = "", idPrefix = "sugerir" }: { 
   const [authorName, setAuthorName] = useState("");
   const [authorEmail, setAuthorEmail] = useState("");
   const [trap, setTrap] = useState("");
+  const [photo,setPhoto]=useState("");
+  const [declared,setDeclared]=useState(false);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
   const district = NATIONAL_DISTRICTS.find((item) => item.id === districtId);
@@ -36,7 +39,7 @@ export function SuggestPlaceForm({ municipality = "", idPrefix = "sugerir" }: { 
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!district) return;
+    if (!district || (photo && !declared)) return;
     setState("sending");
     const suggestion = {
       name,
@@ -48,19 +51,22 @@ export function SuggestPlaceForm({ municipality = "", idPrefix = "sugerir" }: { 
       mapsLink,
       authorName,
       authorEmail,
+      photo,
+      photoDeclared: declared,
     };
     let ok = false;
     try {
       ok = (await send({ data: { ...suggestion, website: trap } })).ok;
     } catch {
       // Some networks cannot reach the server function: save straight from the browser.
-      ok = trap ? true : await insertCommunitySuggestion(suggestion).catch(() => false);
+      ok = trap ? true : photo ? false : await insertCommunitySuggestion(suggestion).catch(() => false);
     }
     setState(ok ? "sent" : "failed");
     if (ok) {
       setName("");
       setDescription("");
       setMapsLink("");
+      setPhoto("");setDeclared(false);
     }
   };
 
@@ -161,6 +167,7 @@ export function SuggestPlaceForm({ municipality = "", idPrefix = "sugerir" }: { 
         <Label htmlFor={id("maps")}>{pt ? "Link do Google Maps (opcional)" : "Google Maps link (optional)"}</Label>
         <Input id={id("maps")} type="url" inputMode="url" maxLength={600} placeholder="https://maps.app.goo.gl/…" value={mapsLink} onChange={(e) => setMapsLink(e.target.value)} />
       </p>
+      <CommunityPhotoField id={id("foto")} photo={photo} declared={declared} onChange={(value,consent)=>{setPhoto(value);setDeclared(consent);}}/>
       <div className="grid gap-4 sm:grid-cols-2">
         <p className="space-y-1.5">
           <Label htmlFor={id("autor")}>{pt ? "O teu nome (opcional)" : "Your name (optional)"}</Label>
@@ -180,7 +187,7 @@ export function SuggestPlaceForm({ municipality = "", idPrefix = "sugerir" }: { 
           </a>
         </p>
       ) : null}
-      <Button type="submit" disabled={state === "sending"} className="h-11 w-full rounded-full">
+      <Button type="submit" disabled={state === "sending" || Boolean(photo&&!declared)} className="h-11 w-full rounded-full">
         {state === "sending" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
         {pt ? "Enviar sugestão" : "Send suggestion"}
       </Button>

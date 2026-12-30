@@ -35,6 +35,8 @@ import {
   PRICE_KNOWN_PATTERN,
 } from "@/lib/recursos-turisticos";
 import { supabase } from "@/lib/supabase";
+import { mapGygToPlace, type GygRow } from "@/lib/gyg-feed";
+import { DISCOVERY_KINDS, type DiscoveryKind } from "@/lib/place-meta";
 import { usesLegacyMiradouroType, usesRecursoDetails } from "@/lib/inventory-origin";
 
 export const FEED_PAGE_SIZE = 24;
@@ -95,6 +97,7 @@ export type ComercioWhere = Pick<RowWhere, "distritos" | "concelhos" | "box">;
 
 export interface FeedSource {
   empresas(): Promise<Place[]>;
+  gyg?(): Promise<Place[]>;
   viewPage(where: RowWhere, offset: number, limit: number): Promise<{ rows: RawRow[]; count: number }>;
   viewAll(where: RowWhere, light: boolean): Promise<RawRow[]>;
   mapRows(where: RowWhere): Promise<RawRow[] | null>;
@@ -228,6 +231,7 @@ export function planFeed(request: FeedRequest, box?: Box): FeedPlan {
   const categorias = viewCategoriesFor(filters);
   return {
     paged:
+      filters.intent === "free" && !filters.kinds &&
       !request.all &&
       !request.coords &&
       filters.context !== "now" &&
@@ -370,6 +374,17 @@ function comercioPlaces(rows: readonly RawRow[] | null): Place[] {
 }
 
 export const supabaseFeedSource: FeedSource = {
+  gyg: () => cached("gyg:active", async () => {
+    if (!supabase) return [];
+    const rows: GygRow[] = [];
+    for (let offset=0;;offset+=500) {
+      const {data,error}=await supabase.from("gyg_tours").select("titulo,slug,descricao,distrito,concelho,preco_desde,duracao,foto_url,affiliate_url").eq("ativo",true).order("slug").range(offset,offset+499);
+      if (error) return [];
+      rows.push(...(data??[]) as GygRow[]);
+      if ((data?.length??0)<500) break;
+    }
+    return rows.map(mapGygToPlace).filter((place):place is Place=>place!==null);
+  }),
   empresas: () =>
     cached("empresas:active", () =>
       fetchActiveEmpresasAsPlaces()
@@ -473,7 +488,7 @@ async function readMatches(
   const { filters } = request;
   const view = plan.view;
   const light = pins && filters.context !== "now" && filters.parish === "all" && !view?.words?.length;
-  const [empresas, rows, tipos, comercio, full] = await Promise.all([
+  const [empresas, rows, tipos, comercio, full, gyg] = await Promise.all([
     source.empresas(),
     view
       ? light
@@ -483,11 +498,27 @@ async function readMatches(
     view?.categorias.includes("miradouros") ? source.miradouroTipos(null) : {},
     plan.comercio ? source.comercioAll(plan.comercio) : [],
     view && (filters.context === "now" || filters.parish !== "all") ? source.recursoRowsAll(view) : [],
+    filters.intent !== "free" && (!filters.kinds || filters.kinds.includes("activities")) && (filters.theme === "all" || filters.theme === "atividades") && filters.parish === "all" ? source.gyg?.() ?? [] : [],
   ]);
-  const all = mergeDuplicatePlaces([...empresas, ...mapPoints(rows, tipos, bySlug(full)), ...comercio]);
-  const matching = filterPlaces(all, filters, plan.now);
+  const all = mergeDuplicatePlaces([...empresas, ...mapPoints(rows, tipos, bySlug(full)), ...comercio, ...gyg]);
+  const box = view?.box ?? plan.comercio?.box;
+  const within = box ? all.filter(place=>place.lat>=box.minLat && place.lat<=box.maxLat && place.lng>=box.minLng && place.lng<=box.maxLng) : all;
+  const matching = filterPlaces(within, filters, plan.now);
   if (!request.coords) {
-    return applyFairRotation(matching, request.seed);
+    const rotated = applyFairRotation(matching, request.seed);
+    // Keep booking offers discoverable without displacing the free-first default.
+    if (filters.intent !== "free" && filters.theme === "all") {
+      const offers = rotated.filter(place=>place.id.startsWith("gyg:"));
+      const ordinary = rotated.filter(place=>!place.id.startsWith("gyg:"));
+      const mixed: Place[] = [];
+      let i=0;
+      for(const [index,place] of ordinary.entries()) {
+        mixed.push(place);
+        if((index+1)%3===0 && i<offers.length) mixed.push(offers[i++]!);
+      }
+      return [...mixed,...offers.slice(i)];
+    }
+    return rotated;
   }
 
   const sorted = sortByProximity(matching, request.coords);
@@ -652,6 +683,7 @@ export function sanitizeFilters(raw: {
   intent: string;
   theme: string;
   context: string | null;
+  kinds?: readonly string[] | undefined;
 }): PlaceFilterState {
   return {
     query: raw.query.slice(0, 120),
@@ -661,5 +693,6 @@ export function sanitizeFilters(raw: {
     intent: INTENTS.find((intent) => intent === raw.intent) ?? "all",
     theme: THEMES.find((theme) => theme.id === raw.theme)?.id ?? "all",
     context: CONTEXT_CHIPS.find((chip) => chip === raw.context) ?? null,
+    ...(raw.kinds?.length ? {kinds: raw.kinds.filter((kind):kind is DiscoveryKind=>DISCOVERY_KINDS.includes(kind as DiscoveryKind))} : {}),
   };
 }

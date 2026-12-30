@@ -1,3 +1,4 @@
+import { NATIONAL_DISTRICTS } from "@/data/distritos";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -32,12 +33,14 @@ import {
   submitAffiliateContribution,
   updateAmbassadorProfile,
 } from "@/lib/afiliados.functions";
+import { CommunityPhotoField } from "@/components/CommunityPhotoField";
 import { ACCESS_KEY_PATTERN } from "@/lib/affiliate-access";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
 const STORAGE_KEY = "pt365_afiliado_v1";
 
 export const Route = createFileRoute("/afiliados")({
+  validateSearch:(search:Record<string,unknown>):{modo?:"embaixador"}=>search.modo==="embaixador"?{modo:"embaixador"}:{},
   head: () => ({
     meta: [
       { title: "Afiliados & Embaixadores — Portugal365 (PT365)" },
@@ -67,6 +70,7 @@ type ContributionItem = {
   tipo: string;
 };
 function AfiliadosPage() {
+  const isAmbassador=Route.useSearch().modo==="embaixador";
   const registerFn = useServerFn(registerAfiliado);
   const lookupFn = useServerFn(lookupAfiliado);
   const progressFn = useServerFn(getAffiliateProgress);
@@ -104,6 +108,8 @@ function AfiliadosPage() {
   const [contribLocal, setContribLocal] = useState("");
   const [contribDesc, setContribDesc] = useState("");
   const [contribFoto, setContribFoto] = useState("");
+  const [originalPhoto,setOriginalPhoto]=useState("");
+  const [photoDeclared,setPhotoDeclared]=useState(false);
   const [contribSending, setContribSending] = useState(false);
   const [contribFeedback, setContribFeedback] = useState<string | null>(null);
 
@@ -222,6 +228,7 @@ function AfiliadosPage() {
   const handleContributionSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!unlockedCode || !contribTitulo.trim() || !contribLocal.trim()) return;
+    if ((originalPhoto && !photoDeclared) || (contribTipo==="foto_real" && !originalPhoto)) {setContribFeedback("Seleciona a fotografia e confirma que és o autor.");return;}
     setContribFeedback(null);
     setContribSending(true);
     try {
@@ -234,12 +241,13 @@ function AfiliadosPage() {
           localidade: contribLocal.trim(),
           descricao: contribDesc.trim(),
           fotoUrl: contribFoto.trim(),
+          originalPhoto, photoDeclared,
         },
       });
       if (res.ok) {
         setContribTitulo("");
         setContribDesc("");
-        setContribFoto("");
+        setContribFoto("");setOriginalPhoto("");setPhotoDeclared(false);
         setContribFeedback("✓ Submetido para curadoria! Assim que for aprovado conta para o teu selo de Embaixador.");
         void loadProgress(unlockedCode, accessKey);
       } else {
@@ -332,33 +340,34 @@ function AfiliadosPage() {
         <div className="max-w-3xl space-y-3">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-free/15 px-3 py-1 text-xs font-bold text-free uppercase">
             <TrendingUp className="h-3.5 w-3.5" />
-            Aberto a Particulares, Parceiros & Promotores
+            {isAmbassador?"Comunidade Portugal365 · Aberta a todos":"Programa de afiliados · Part-time ou full-time"}
           </div>
           <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">
-            Ajuda a construir o guia de Portugal e ganha com isso
+            {isAmbassador?"Partilha o Portugal que conheces":"Promove Portugal e gera rendimentos"}
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            O <strong>Portugal365</strong> é um projeto vivo feito com a comunidade. <strong>Qualquer pessoa</strong> — particular, anfitrião de alojamento, comerciante ou promotor — pode ativar gratuitamente o seu painel abaixo para <strong>submeter locais e fotos reais</strong> (conquistando a sua página pública de <strong>Embaixador Oficial</strong>) e ainda ganhar <strong>comissões desde 10%</strong> ao recomendar negócios locais.
+            {isAmbassador?"O Portugal365 é de todos. Partilha locais, tradições, património e fotografias originais da tua terra. Qualquer pessoa pode sugerir gratuitamente; com cinco contribuições aprovadas, desbloqueias o perfil público de Embaixador.":"Recomenda o Portugal365 a negócios locais, ao teu ritmo, em part-time ou full-time. Ganha comissões sobre subscrições pagas e acompanha as adesões no painel. O rendimento depende das adesões efetivas."}
           </p>
         </div>
 
+        <div className="mt-4 flex flex-wrap gap-3"><a href={isAmbassador?"/afiliados":"/afiliados?modo=embaixador"} className="text-sm font-bold text-primary underline">{isAmbassador?"Conhecer o programa de afiliados":"Conhecer os embaixadores"}</a>{isAmbassador&&<a href="/sugerir" className="text-sm font-bold text-primary underline">Sugerir um local sem registo</a>}</div>
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card p-6">
             <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-primary uppercase">
               <HeartHandshake className="h-4 w-4" />
-              Duas formas de participar (100% Grátis)
+              {isAmbassador?"Participa na comunidade (100% grátis)":"Programa de afiliados (100% grátis)"}
             </div>
             <ul className="space-y-2.5 text-sm text-foreground/90">
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Comunidade & Embaixador:</strong> Qualquer particular ou parceiro pode enviar 5 fichas grátis ou fotos reais e desbloquear a sua página pública personalizada com foto, país e selo oficial.
+                  {isAmbassador?<><strong>Partilha o teu Portugal:</strong> Sugere locais, cultura e fotografias originais. Com cinco contribuições aprovadas, desbloqueias o perfil público de Embaixador.</>:<><strong>Afiliados:</strong> Recomenda o Portugal365 a negócios locais e acompanha as adesões no teu painel.</>}
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                 <span>
-                  <strong>Rendimento Extra (10% a 20%):</strong> Partilha o teu link ou Cartaz QR com cafés, alojamentos, mobilidade e operadores (que aderem com 0% de comissões por cliente).
+                  {isAmbassador?<><strong>Valoriza as tuas raízes:</strong> Ajuda a dar visibilidade a praias, aldeias, tradições e património da tua região.</>:<><strong>Comissões (10% a 20%):</strong> Partilha o teu link ou QR com negócios locais. O rendimento depende das adesões pagas.</>}
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -382,25 +391,25 @@ function AfiliadosPage() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">2</span>
-                <span><strong>Contribui ou partilha:</strong> Envia fotos/locais da tua região para desbloquear o perfil de Embaixador ou partilha o teu link com negócios locais.</span>
+                <span>{isAmbassador?<><strong>Sugere um local:</strong> No painel, envia os dados do lugar e uma fotografia original, se tiveres.</>:<><strong>Partilha o teu link:</strong> Recomenda o guia a negócios locais.</>}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">3</span>
-                <span><strong>Acompanha tudo no painel:</strong> Vê as tuas contribuições aprovadas, o progresso para Embaixador e as adesões registadas.</span>
+                <span>{isAmbassador?<><strong>Acompanha a curadoria:</strong> Consulta as contribuições aprovadas e o teu progresso.</>:<><strong>Acompanha o painel:</strong> Consulta as adesões registadas e as comissões.</>}</span>
               </li>
             </ul>
           </div>
         </div>
 
         {!unlockedCode ? (
-          <section className="mt-8 rounded-2xl border-2 border-primary/30 bg-card p-6 shadow-xs sm:p-8">
+          <section id="aderir" className="scroll-mt-24 mt-8 rounded-2xl border-2 border-primary/30 bg-card p-6 shadow-xs sm:p-8">
             <div className="flex flex-wrap gap-2 border-b border-border pb-4">
               <button
                 type="button"
                 onClick={() => { setTab("novo"); setErrorMsg(null); }}
                 className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "novo" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
-                Ativar Acesso Gratuito (Particular / Parceiro / Afiliado)
+                {isAmbassador?"Aderir como Embaixador":"Aderir como Afiliado"}
               </button>
               <button
                 type="button"
@@ -461,14 +470,14 @@ function AfiliadosPage() {
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
                   <Unlock className="h-3.5 w-3.5" />
-                  Painel de Afiliado & Embaixador
+                  {isAmbassador?"Painel de Embaixador":"Painel de Afiliado"}
                 </div>
                 <h2 className="font-display text-2xl font-bold">
                   Bem-vindo, {unlockedName}! O teu código é <span className="text-primary">{unlockedCode}</span>
                 </h2>
                 {emailSentBanner ? (
                   <p className="text-xs font-semibold text-free">✓ Enviámos um email de confirmação com o teu código.</p>
-                ) : null}
+                ) : newAccessKey ? <p className="text-xs text-muted-foreground">Se não recebeste o email de confirmação, guarda o código e a chave de acesso apresentados aqui.</p> : null}
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button asChild variant="outline" className="gap-2 rounded-full">
@@ -491,6 +500,7 @@ function AfiliadosPage() {
               </div>
             </div>
 
+            {isAmbassador&&<a href="#sugerir-local" className="inline-flex rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Sugerir um local ou fotografia</a>}
             {newAccessKey ? <div className="space-y-2 rounded-xl border border-primary/40 bg-card p-4">
               <p className="font-bold text-sm">Guarda a tua chave privada agora</p>
               <p className="text-xs text-muted-foreground">Só é mostrada neste registo. Não partilhes esta chave; o teu código de recomendação continua público. Vais precisar dela para voltar a entrar.</p>
@@ -536,6 +546,7 @@ function AfiliadosPage() {
                   : `Submete ${Math.max(0, goal - approvedCount)} ficha(s) grátis ou foto(s) real(is) aprovada(s) para desbloqueares o teu Perfil Público de Embaixador (foto, nome, país e link próprio).`}
               </p>
 
+              <h3 id="sugerir-local" className="font-display text-xl font-bold">Sugerir um local ou fotografia</h3>
               <form onSubmit={handleContributionSubmit} className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-sand/40 p-4 sm:grid-cols-12">
                 <div className="sm:col-span-4">
                   <Label htmlFor="contrib-tipo" className="text-xs font-semibold">Tipo de Contribuição</Label>
@@ -561,26 +572,15 @@ function AfiliadosPage() {
                   />
                 </div>
                 <div className="sm:col-span-4">
-                  <Label htmlFor="contrib-local" className="text-xs font-semibold">Concelho / Freguesia *</Label>
-                  <Input
-                    id="contrib-local"
-                    required
-                    placeholder="Ex: Porches, Lagoa"
-                    value={contribLocal}
-                    onChange={(e) => setContribLocal(e.target.value)}
-                    className="mt-1"
-                  />
+                  <Label htmlFor="contrib-local" className="text-xs font-semibold">Concelho *</Label>
+                  <select id="contrib-local" required value={contribLocal} onChange={e=>setContribLocal(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm">
+                    <option value="">Escolhe o concelho</option>
+                    {NATIONAL_DISTRICTS.map(d=><optgroup key={d.id} label={d.label.pt}>{d.municipalities.map(m=><option key={m} value={m}>{m}</option>)}</optgroup>)}
+                  </select>
                 </div>
                 <div className="sm:col-span-6">
-                  <Label htmlFor="contrib-foto" className="text-xs font-semibold">Link Direto da Foto Real</Label>
-                  <Input
-                    id="contrib-foto"
-                    required={contribTipo === "foto_real"}
-                    placeholder="Ex: https://... (.jpg ou .png)"
-                    value={contribFoto}
-                    onChange={(e) => setContribFoto(e.target.value)}
-                    className="mt-1"
-                  />
+                  <CommunityPhotoField id="contrib-foto" photo={originalPhoto} declared={photoDeclared} required={contribTipo==="foto_real"} onChange={(value,consent)=>{setOriginalPhoto(value);setPhotoDeclared(consent);}}/>
+
                 </div>
                 <div className="sm:col-span-6">
                   <Label htmlFor="contrib-desc" className="text-xs font-semibold">Notas / Coordenadas / Dica</Label>
@@ -593,7 +593,7 @@ function AfiliadosPage() {
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-12">
-                  <Button type="submit" size="sm" disabled={contribSending} className="gap-1.5 rounded-full px-5 font-bold">
+                  <Button type="submit" size="sm" disabled={contribSending || Boolean(originalPhoto&&!photoDeclared) || (contribTipo==="foto_real"&&!originalPhoto)} className="gap-1.5 rounded-full px-5 font-bold">
                     {contribTipo === "foto_real" ? <Camera className="h-3.5 w-3.5" /> : <MapPinPlus className="h-3.5 w-3.5" />}
                     {contribSending ? "A enviar..." : "Submeter para Curadoria"}
                   </Button>
@@ -729,7 +729,7 @@ function AfiliadosPage() {
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
                     <span>
-                      <strong>Patamar Embaixador (15+ adesões):</strong> 20% sobre cada subscrição paga.
+                      <strong>Patamar Avançado (15+ adesões):</strong> 20% sobre cada subscrição paga.
                     </span>
                   </li>
                   <li className="flex items-start gap-2">

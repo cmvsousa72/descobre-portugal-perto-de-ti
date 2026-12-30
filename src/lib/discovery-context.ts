@@ -6,6 +6,14 @@ export const DISCOVERY_AREAS: DiscoveryArea[] = NATIONAL_DISTRICTS.flatMap((dist
 export function normalizeArea(value: string) { return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," "); }
 export function areaKey(area: DiscoveryArea): string { return `${area.district}|${area.municipality}`; }
 
+export function municipalityPagePath(area: DiscoveryArea): string {
+  const slug = (name: string) => normalizeArea(name.replace(/\s*\([^)]*\)$/, "")).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const name = slug(area.municipality);
+  const shared = DISCOVERY_AREAS.filter(item => slug(item.municipality) === name).length > 1;
+  const district = NATIONAL_DISTRICTS.find(item => item.id === area.district);
+  return "/concelho/" + name + (shared ? "-" + slug(district?.label.pt ?? area.district) : "");
+}
+
 export function areaByKey(key: string): DiscoveryArea | null {
   return DISCOVERY_AREAS.find((area) => areaKey(area) === key) ?? null;
 }

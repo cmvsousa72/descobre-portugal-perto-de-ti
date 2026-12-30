@@ -275,7 +275,7 @@ export async function fetchConcelhoPage(slug: string): Promise<ConcelhoPageData 
       if (!slug.endsWith(`-${district.slug}`)) continue;
       const base = slug.slice(0, -district.slug.length - 1);
       const found = toSeoConcelhos(await seoRows(SEO_CONCELHOS_VIEW, [["concelho_slug", base]], "distrito"));
-      matches = found.filter((row) => row.districtSlug === district.slug);
+      matches = found.filter((row) => row.districtSlug === district.slug).map(row=>({...row,slug}));
       if (matches.length > 0) break;
     }
   }

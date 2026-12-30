@@ -271,10 +271,9 @@
   color: var(--free-foreground);
 }
 
-.descobre-pin-culture {
-  background: var(--culture);
-  color: var(--culture-foreground);
-}
+.descobre-pin-culture { background: #b35b25; color: white; }
+.descobre-pin-activities { background: #23649b; color: white; }
+.descobre-pin-commerce { background: #79523c; color: white; }
 
 .descobre-pin-partner {
   background: var(--paid);

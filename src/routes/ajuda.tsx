@@ -49,6 +49,8 @@ const TEMAS = [
   { id: "todos", label: "Todos os Temas", icon: HelpCircle },
   { id: "cultura", label: "Projeto & Cultura", icon: Compass },
   { id: "adesoes", label: "Adesões & Destaques", icon: Store },
+  { id: "embaixadores", label: "Embaixadores", icon: Compass },
+  { id: "municipios", label: "Municípios", icon: Compass },
   { id: "afiliados", label: "Afiliados", icon: TrendingUp },
   { id: "visitantes", label: "Visitantes", icon: Sparkles },
   { id: "privacidade", label: "Curadoria & Privacidade", icon: ShieldCheck },
@@ -59,12 +61,12 @@ const GLOSSARIO_VISITANTE = [
   {
     termo: "1.ª Página 100% GRÁTIS",
     descricao:
-      "Mais de 2.100 tesouros públicos de acesso livre (praias, miradouros, trilhos, aldeias históricas, monumentos e feiras) sem anúncios misturados.",
+      "Tesouros públicos de acesso livre (praias, miradouros, trilhos, aldeias históricas, monumentos e feiras) sem anúncios misturados.",
   },
   {
     termo: "Perto de Mim (GPS)",
     descricao:
-      "Ordena automaticamente os locais gratuitos e pontos de interesse à tua volta pela distância exata em tempo real.",
+      "Ordena os locais pela distância à tua localização. As experiências com apenas uma localização de concelho apresentam distância aproximada.",
   },
   {
     termo: "Estive Aqui & Nível de Explorador",
@@ -79,10 +81,10 @@ const GLOSSARIO_VISITANTE = [
   {
     termo: "Mapa Interativo (Continente & Ilhas)",
     descricao:
-      "Explora Portugal de norte a sul, incluindo botões de enquadramento rápido para a Madeira e os Açores.",
+      "Explora Portugal de norte a sul, incluindo Madeira e Açores. Carrega na legenda para mostrar ou ocultar Grátis, Cultura e Património Pago, Experiências e Atividades, Gastronomia e Comércio Local.",
   },
   {
-    termo: "Rotação Justa & 0% Comissões",
+    termo: "Rotação Justa & Contacto Direto",
     descricao:
       "Os negócios locais e operadores turísticos surgem de forma equilibrada e falam diretamente contigo por telefone, WhatsApp ou site, sem intermediários.",
   },
@@ -98,6 +100,13 @@ const GLOSSARIO_VISITANTE = [
   },
 ] as const;
 const FAQ_ITEMS: FaqItem[] = [
+  {tema:"embaixadores",pergunta:"Quem pode ser Embaixador Portugal365?",resposta:"Todos podem participar gratuitamente: moradores, visitantes e portugueses em qualquer parte do mundo. Partilha locais, tradições, património e imagens originais. Com cinco contribuições aprovadas no teu painel desbloqueias o perfil público de Embaixador."},
+  {tema:"embaixadores",pergunta:"Como sugiro um local depois de aderir?",resposta:"Na página Embaixadores, entra com código e chave privada. No painel seleciona Sugerir um local ou Fotografia original, preenche o nome, concelho e descrição e envia. As contribuições passam pela curadoria. Também podes sugerir sem registo, mas essas sugestões não contam para o selo pessoal."},
+  {tema:"embaixadores",pergunta:"Como verificam as fotografias e os direitos de utilização?",resposta:"Envia um ficheiro JPEG, PNG ou WebP até 2 MB, tirado por ti, e confirma a declaração de autoria e autorização. O ficheiro fica privado. O Portugal365 verifica ficheiros idênticos e revê manualmente a localização, a imagem e a origem. Não há deteção infalível de imagens copiadas, pelo que podemos pedir comprovativos. Aprovar uma contribuição não publica automaticamente a fotografia."},
+  {tema:"municipios",pergunta:"Como experimento o guia do meu concelho?",resposta:"Na página Municípios, seleciona o concelho e carrega em Ver descobertas. Abre o guia daquele território com as fichas locais. Podes abrir o mapa, sugerir um local ou experimentar o QR Grátis já associado à zona."},
+  {tema:"visitantes",pergunta:"Como encontro experiências pagas ou comércio local?",resposta:"O guia começa sempre com a seleção Grátis. Escolhe Todos ou usa a legenda interativa do mapa para pesquisar as categorias, incluindo Cultura e Património Pago, Experiências e Atividades e Gastronomia e Comércio Local. Os filtros de zona e proximidade são aplicados também a essas fichas."},
+  {tema:"qr",pergunta:"O meu QR Grátis também cria uma ficha de pré-adesão?",resposta:"Se criares um QR para um estabelecimento e consentires a publicação, os dados fornecidos podem aparecer numa ficha gratuita por 30 dias. Não implica adesão paga nem renovação automática."},
+
   {
     tema: "cultura",
     pergunta: "O que é o Portugal365 (PT365) e qual é a nossa cultura?",
@@ -108,7 +117,7 @@ const FAQ_ITEMS: FaqItem[] = [
     tema: "cultura",
     pergunta: "Porque é que o Portugal365 cobra 0% de comissões?",
     resposta:
-      "Acreditamos numa economia local justa e sustentável. Ao eliminar comissões sobre reservas ou contactos (0%), garantimos que o valor gerado pelo turismo fica diretamente nos comerciantes, alojamentos, motoristas e operadores locais da região.",
+      "Acreditamos numa economia local justa e sustentável. Os negócios aderentes com contacto direto não pagam comissão por reserva ao Portugal365. Nas experiências reservadas através de plataformas externas podem existir condições e comissões de afiliação próprias.",
   },
   {
     tema: "qr",
@@ -138,7 +147,7 @@ const FAQ_ITEMS: FaqItem[] = [
     tema: "afiliados",
     pergunta: "Porquê ser nosso afiliado e como funciona?",
     resposta:
-      "Ao tornares-te afiliado, ajudas a divulgar a cultura local e os tesouros GRÁTIS da tua região junto de negócios locais que beneficiam de 0% comissões, enquanto geras um rendimento extra com comissões desde 10%. Basta ativares o teu registo na secção de Afiliados para desbloqueares imediatamente o teu link de recomendação, o cartaz QR e todas as condições.",
+      "Podes recomendar o Portugal365 a negócios locais em part-time ou full-time, ao teu ritmo. As comissões de 10% a 20% dependem das adesões pagas e do patamar atingido; não existe rendimento garantido. O registo é gratuito e dá acesso ao código, link e QR de recomendação.",
   },
   {
     tema: "visitantes",
@@ -150,7 +159,7 @@ const FAQ_ITEMS: FaqItem[] = [
     tema: "privacidade",
     pergunta: "A minha localização GPS fica guardada e como posso sugerir locais?",
     resposta:
-      "As coordenadas GPS são usadas apenas em tempo real no teu dispositivo para ordenar os locais mais próximos e nunca ficam gravadas nos nossos servidores. Para sugerires um local gratuito ou falares connosco, usa o botão 'Sugerir um Local' ou escreve para geral@portugal365.pt.",
+      "Com a tua autorização, as coordenadas são usadas para encontrar e ordenar os resultados próximos, sem necessidade de conta. Para sugerires um local gratuito ou falares connosco, usa o botão 'Sugerir um Local' ou escreve para geral@portugal365.pt.",
   },
 ];
 

@@ -4,7 +4,7 @@ import {
   Route as RouteIcon,
   QrCode,
   Building2,
-  HeartHandshake,
+  HeartHandshake, Award, TrendingUp, ArrowRight,
   Compass,
   LocateFixed,
   Map as MapIcon,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import heroPortugal from "@/assets/hero-portugal.webp";
 import { HomeHero } from "@/components/HomeHero";
 import { GygWidget } from "@/components/GygWidget";
 import { DiscoveryMiniCard } from "@/components/DiscoveryMiniCard";
@@ -48,7 +49,7 @@ import {
 import { cmsActionConfig, localizeHomeText } from "@/lib/cms-home";
 import { useCmsContent } from "@/lib/cms-context";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, sortByProximity, type Coordinates } from "@/lib/place-meta";
+import { DISCOVERY_KINDS, NEARBY_RADIUS_KM, distanceKm, getLocalSlug, sortByProximity, type Coordinates, type DiscoveryKind } from "@/lib/place-meta";
 import { mergeNearbyByProximity } from "@/lib/proximity";
 import {
   DEFAULT_FILTERS,
@@ -145,7 +146,9 @@ function HomePage() {
   const initial = rawInitial ?? EMPTY_HOME_START;
   const heroContent = useCmsContent();
   const qrAction = cmsActionConfig(heroContent.site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
-  const affiliateAction = cmsActionConfig(heroContent.site, "footerAffiliates", lang, pt ? "Embaixadores e afiliados" : "Ambassadors & affiliates", "/afiliados");
+  const affiliateAction = cmsActionConfig(heroContent.site, "footerAffiliates", lang, pt ? "Afiliados" : "Affiliates", "/afiliados");
+  const ambassadorAction = cmsActionConfig(heroContent.site, "footerAmbassadors", lang, pt?"Embaixadores":"Ambassadors", "/afiliados");
+  const commerceAction = cmsActionConfig(heroContent.site, "footerCommerce", lang, pt?"Gastronomia e Comércio Local":"Food & local businesses", "/empresas");
   const municipalAction = cmsActionConfig(heroContent.site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
   const [seed, setSeed] = useState(initial.seed ?? 0);
   const [nationalFreeTotal, setNationalFreeTotal] = useState(initial.page.total);
@@ -177,7 +180,8 @@ function HomePage() {
     const {area,fromQr}=readDiscoveryContext(params);
     if(area) {
       setFilters((state)=>({...state,district:area.district,municipality:area.municipality,parish:"all",intent:"free"}));
-      setHostLocal(area.municipality);
+      if (fromQr) setHostLocal(area.municipality);
+      if (window.location.hash === "#explorador") requestAnimationFrame(() => document.getElementById("explorador")?.scrollIntoView());
     }
     const category = params.get("categoria");
     if (category) {
@@ -230,6 +234,7 @@ function HomePage() {
     filters.municipality !== "all" ||
     filters.parish !== "all" ||
     filters.intent !== "free" ||
+    Boolean(filters.kinds?.length) ||
     filters.theme !== "all" ||
     filters.context !== null;
   const nationalDefault = !hasActiveFilters && userCoords === null;
@@ -311,6 +316,7 @@ function HomePage() {
   };
 
   const handleSelectPlace = (place: Place) => {
+    if (place.id.startsWith("gyg:")) { void navigate({to:"/experiencias/$slug",params:{slug:place.id.slice(4)}}); return; }
     if (place.id.startsWith("empresa:")) {
       const slug = place.id.replace("empresa:", "");
       void navigate({ to: "/empresas/$slug", params: { slug } });
@@ -325,14 +331,22 @@ function HomePage() {
   };
 
   const currentArea = resolveDiscoveryArea(filters.municipality, filters.district === "all" ? null : filters.district);
+  const selectedKinds: readonly DiscoveryKind[] = filters.kinds ?? (filters.intent === "free" ? ["free"] : filters.theme === "atividades" ? ["activities"] : filters.theme === "comercio" ? ["commerce"] : DISCOVERY_KINDS);
+  const toggleMapKind = (kind: DiscoveryKind) => setFilters(prev=>{
+    const active = selectedKinds.includes(kind);
+    const next = active ? selectedKinds.filter(item=>item!==kind) : [...selectedKinds,kind];
+    if (!next.length || (next.length===1 && next[0]==="free")) return {...prev,intent:"free",theme:"all",kinds:undefined};
+    return {...prev,intent:"all",theme:"all",kinds:next.length===4?undefined:next,context:null};
+  });
   const toggleTheme = (theme: ThemeId) =>
     setFilters((prev) => {
       const nextTheme = prev.theme === theme ? "all" : theme;
       return {
         ...prev,
         theme: nextTheme,
+        kinds: undefined,
         query: "",
-        intent: nextTheme === "all" ? "free" : "partners",
+        intent: "all",
       };
     });
 
@@ -459,7 +473,7 @@ function HomePage() {
       <section aria-label={pt ? "Filtros" : "Filters"} className="bg-background py-3">
         <div className="mx-auto max-w-7xl space-y-3 px-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-2">
-            {INTENTS.map((intent) => {
+            {INTENTS.filter(intent=>intent.id!=="partners").map((intent) => {
               const active = filters.intent === intent.id;
               return (
                 <button
@@ -470,6 +484,7 @@ function HomePage() {
                     setFilters((prev) => ({
                       ...prev,
                       intent: intent.id,
+                      kinds: undefined,
                       // Grátis and Todos start clean: a service button left on would hide almost everything.
                       ...(intent.id === "partners"
                         ? {}
@@ -515,7 +530,7 @@ function HomePage() {
                       setFilters((prev) => ({
                         ...prev,
                         theme: "all",
-                        intent: isSame ? "free" : "partners",
+                        intent: "all", kinds: undefined,
                         query: isSame ? "" : pill.query,
                       }));
                     }
@@ -633,7 +648,7 @@ function HomePage() {
         ) : viewMode === "split" ? (
           <div data-testid="home-split" className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
             <section aria-label={pt ? "Mapa interativo de Portugal" : "Interactive map of Portugal"} className="hidden min-h-[540px] min-w-0 lg:block">
-              {feed.mapPending ? <MapPlaceholder fill label={t(UI_COPY.mapLoading)} /> : <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} fill /></Suspense></ClientOnly>}
+              {feed.mapPending ? <MapPlaceholder fill label={t(UI_COPY.mapLoading)} /> : <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKinds={selectedKinds} onToggleKind={toggleMapKind} fill /></Suspense></ClientOnly>}
             </section>
             <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
               <div className="grid grid-cols-2 gap-3" aria-busy={feed.updating}>
@@ -734,7 +749,7 @@ function HomePage() {
             ) : (
               <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
                 <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} />
+                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKinds={selectedKinds} onToggleKind={toggleMapKind} />
                 </Suspense>
               </ClientOnly>
             )}
@@ -745,14 +760,16 @@ function HomePage() {
           <div className="min-w-0 flex-1"><h2 className="font-display text-xl font-bold text-primary sm:text-2xl">{pt ? "O que fazer hoje?" : "What to do today?"}</h2><p className="mt-1 text-sm text-muted-foreground">{pt ? "Cria um roteiro à tua medida, com lugares reais e opções gratuitas." : "Build a personal itinerary with real places and free options."}</p></div>
           <Button onClick={() => openTodayPlanner(currentArea)} className="w-full gap-2 rounded-lg sm:w-auto"><RouteIcon className="h-4 w-4"/>{pt ? "Criar roteiro" : "Build itinerary"}</Button>
         </section>
-        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={pt ? "Participar no Portugal365" : "Join Portugal365"}>
+        <section className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5" aria-label={pt ? "Participar no Portugal365" : "Join Portugal365"}>
           {([
-            {to:qrAction.href,visible:qrAction.visible,icon:QrCode,title:qrAction.label,text:pt?"Oferece o guia aos teus visitantes.":"Share the guide with your guests."},
-            {to:affiliateAction.href,visible:affiliateAction.visible,icon:HeartHandshake,title:affiliateAction.label,text:pt?"Promove Portugal e participa.":"Promote Portugal and contribute."},
-            {to:"/empresas",visible:true,icon:Store,title:pt?"Comércio e parceiros":"Local businesses & partners",text:pt?"Dá visibilidade ao teu negócio.":"Showcase your business."},
-            {to:municipalAction.href,visible:municipalAction.visible,icon:Building2,title:municipalAction.label,text:pt?"Valoriza o teu território.":"Showcase your region."},
-          ] as const).filter(action => action.visible).map(({to,icon:Icon,title,text}) => <Link key={title} to={to} className="flex min-w-0 flex-col gap-2 rounded-xl border bg-sand/40 p-3 transition hover:border-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-start sm:gap-3 sm:p-4"><Icon className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true"/><div><h3 className="font-display text-base font-bold leading-tight text-primary">{title}</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p></div></Link>)}
+            {to:qrAction.href,visible:qrAction.visible,icon:QrCode,title:qrAction.label,text:pt?"Descobre e partilha Portugal com um QR.":"Discover and share with a QR.",tone:"#103d51",image:heroPortugal},
+            {to:ambassadorAction.href==="/afiliados"?"/afiliados?modo=embaixador":ambassadorAction.href,visible:ambassadorAction.visible,icon:Award,title:ambassadorAction.label,text:pt?"Partilha as tuas raízes. Portugal é de todos.":"Share your roots. Portugal is for everyone.",tone:"#214c23",image:initial.page.items.find(p=>p.theme==="natureza")?.image??heroPortugal},
+            {to:affiliateAction.href,visible:affiliateAction.visible,icon:TrendingUp,title:affiliateAction.label,text:pt?"Promove Portugal e gera rendimento.":"Promote Portugal and earn income.",tone:"#153b58",image:initial.page.items.find(p=>p.category==="miradouros")?.image??heroPortugal},
+            {to:commerceAction.href,visible:commerceAction.visible,icon:Store,title:commerceAction.label,text:pt?"Dá visibilidade ao teu negócio.":"Showcase your business.",tone:"#6c3e19",image:initial.page.items.find(p=>p.theme==="mercados")?.image??heroPortugal},
+            {to:municipalAction.href,visible:municipalAction.visible,icon:Building2,title:municipalAction.label,text:pt?"Valoriza o teu território.":"Showcase your region.",tone:"#294f60",image:initial.page.items.find(p=>p.category==="monumentos")?.image??heroPortugal},
+          ] as const).filter(action => action.visible).map(({to,icon:Icon,title,text,tone,image}) => <a key={title} href={to} className="group relative isolate flex min-h-32 min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 p-3.5 text-white shadow-xs transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring sm:p-4" style={{backgroundColor:tone}}>{image&&<img src={image} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-65 transition group-hover:scale-105"/>}<span className="absolute inset-0 -z-10" style={{background:`linear-gradient(100deg,${tone} 0%,${tone}e8 40%,${tone}66 100%)`}}/><Icon className="mb-1.5 h-6 w-6 shrink-0 text-[#f9e3a8]" strokeWidth={1.8} aria-hidden="true"/><h3 className="font-display text-base font-bold leading-tight">{title}</h3><p className="mt-1 flex-1 text-xs leading-relaxed text-white/95">{text}</p><span className="mt-2 inline-flex items-center gap-1 text-xs font-bold">{pt?"Saber mais":"Learn more"}<ArrowRight className="h-3.5 w-3.5"/></span></a>)}
         </section>
+        <a href="/sugerir" className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm text-primary hover:bg-sand"><span><strong>{pt?"Sugerir um local":"Suggest a place"}</strong><span className="ml-2 hidden text-muted-foreground sm:inline">{pt?"Ajuda os Embaixadores a dar a conhecer Portugal.":"Help our ambassadors share Portugal."}</span></span><ArrowRight className="h-4 w-4 shrink-0"/></a>
         <QrPartnerDirectory compact territory={currentArea}/>
         {showGygTop ? (
           <section

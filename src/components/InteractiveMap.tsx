@@ -6,7 +6,7 @@ import { getDistrictLabel, type Place } from "@/data/places";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { coverSources } from "@/lib/place-cover";
-import { getOwnerClaimSearch, getPinKind, getPriceBadge } from "@/lib/place-meta";
+import { DISCOVERY_KINDS, getOwnerClaimSearch, getDiscoveryKind, getPriceBadge, type DiscoveryKind } from "@/lib/place-meta";
 import { publishedOnly } from "@/lib/recursos-turisticos";
 
 interface InteractiveMapProps {
@@ -15,6 +15,8 @@ interface InteractiveMapProps {
   /** Archipelago chosen in the region filter: the map frames it instead of fitting the pins. */
   frame?: MapFrameId | null;
   fill?: boolean;
+  selectedKinds?: readonly DiscoveryKind[];
+  onToggleKind?: (kind: DiscoveryKind) => void;
 }
 
 function frameBounds(id: MapFrameId): L.LatLngBounds {
@@ -31,7 +33,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "'");
 }
 
-export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false }: InteractiveMapProps) {
+export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false, selectedKinds = DISCOVERY_KINDS, onToggleKind }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -106,10 +108,10 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
 
     for (const place of places) {
       if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) continue;
-      const pinKind = getPinKind(place);
+      const pinKind = getDiscoveryKind(place);
       const pinClass = `descobre-pin-${pinKind}`;
       const pinText =
-        pinKind === "free" ? (lang === "pt" ? "0€" : "€0") : place.type === "paid" && place.priceFrom ? `${place.priceFrom}€` : pinKind === "partner" ? "★" : "€";
+        pinKind === "free" ? (lang === "pt" ? "0€" : "€0") : place.type === "paid" && place.priceFrom ? `${place.priceFrom}€` : pinKind === "commerce" ? "★" : "€";
       const icon = L.divIcon({
         className: "descobre-pin",
         html: `<div class="descobre-pin-dot ${pinClass}" role="button" tabindex="0" aria-label="${escapeHtml(t(place.name))}">${escapeHtml(pinText)}</div>`,
@@ -136,10 +138,10 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
           .join(" · ");
         const openDetailLabel = t(UI_COPY.mapOpenDetail);
         const badgeText = getPriceBadge(place, lang).text;
-        const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "partner" ? "var(--paid)" : "var(--culture)";
-        const badgeFg = pinKind === "free" ? "var(--free-foreground)" : pinKind === "partner" ? "var(--paid-foreground)" : "var(--culture-foreground)";
+        const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "culture" ? "#b35b25" : pinKind === "commerce" ? "#79523c" : "#23649b";
+        const badgeFg = "white";
         const photo = coverSources(place.image, 960)[0] ?? "";
-        const detailHref = `/locais/${encodeURIComponent(place.id)}`;
+        const detailHref = place.id.startsWith("gyg:") ? "/experiencias/"+encodeURIComponent(place.id.slice(4)) : `/locais/${encodeURIComponent(place.id)}`;
         const popupEl = document.createElement("div");
         L.DomEvent.disableClickPropagation(popupEl);
         L.DomEvent.disableScrollPropagation(popupEl);
@@ -153,7 +155,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
               </div>
               <p style="font-family:var(--font-display);font-size:15px;font-weight:700;margin:0 0 4px;color:var(--foreground);line-height:1.25;">${escapeHtml(placeName)}</p>
               ${schedule ? `<p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(schedule)}</p>` : ""}
-              <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(t(place.address))}<br /><a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${escapeHtml(t(UI_COPY.viewOnGoogleMaps))} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a></p>
+              <p style="font-size:11px;color:var(--muted-foreground);margin:0 0 6px;">${escapeHtml(t(place.address))}<br />${place.id.startsWith("gyg:") ? (pt?"Área aproximada — confirmar encontro":"Approximate area — confirm meeting point") : `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${escapeHtml(t(UI_COPY.viewOnGoogleMaps))} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})</a>`}</p>
               <p style="font-size:11px;margin:0 0 10px;">${extraLinks}</p>
               ${place.editorial ? `<p style="font-size:11px;margin:0 0 10px;"><a href="/empresas?${escapeHtml(claim)}" style="color:var(--paid-ink);font-weight:700;">${pt ? "É o proprietário? Ative a sua ficha" : "Are you the owner? Activate your listing"}</a></p>` : ""}
               <a href="${escapeHtml(detailHref)}" data-open-place style="display:block;text-align:center;text-decoration:none;width:100%;background:var(--primary);color:var(--primary-foreground);border:0;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(openDetailLabel)}</a>
@@ -171,7 +173,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
         return popupEl;
       };
 
-      const zIndexOffset = pinKind === "partner" ? 300 : 0;
+      const zIndexOffset = pinKind === "free" ? 100 : 0;
       const marker = L.marker([place.lat, place.lng], { icon, zIndexOffset, interactive: true, keyboard: true });
       marker.bindPopup(buildPopup, { maxWidth: 270, closeOnClick: false });
       marker.on("click", () => {
@@ -200,11 +202,13 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
         className="absolute inset-0 isolate h-full w-full"
         aria-label={t(UI_COPY.mapView)}
       />
-      <div className="pointer-events-none absolute right-3 top-3 z-10 max-w-[calc(100%-5rem)] rounded-lg border bg-card/95 px-2.5 py-2 text-[10px] font-medium text-foreground shadow-sm sm:text-xs">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-free" />{t(UI_COPY.mapLegendFree)}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-culture" />{lang === "pt" ? "Cultura paga" : "Paid culture"}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-paid" />{lang === "pt" ? "Parceiros" : "Partners"}</span>
+      <div role="group" aria-label={lang==="pt"?"Filtrar mapa e fichas":"Filter map and listings"} className="absolute right-3 top-3 z-[1000] max-w-[calc(100%-5rem)] rounded-lg border bg-card/95 p-2 text-[10px] font-medium text-foreground shadow-sm sm:text-xs">
+        <div className="flex flex-wrap gap-1">
+          {DISCOVERY_KINDS.map(kind=>{
+            const labels={free:["Grátis","Free"],culture:["Cultura e património pago","Paid heritage"],activities:["Experiências e atividades","Experiences"],commerce:["Gastronomia e comércio local","Food & local trade"]};
+            const active=selectedKinds.includes(kind);
+            return <button type="button" key={kind} aria-pressed={active} onClick={()=>onToggleKind?.(kind)} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left ${active?"border-primary bg-sand font-bold":"border-transparent opacity-70 hover:border-border"}`}><span className={`h-2.5 w-2.5 shrink-0 rounded-full descobre-pin-${kind}`}/>{labels[kind][lang==="pt"?0:1]}</button>;
+          })}
         </div>
       </div>
       <div role="group" aria-label={lang === "pt" ? "Enquadrar o mapa" : "Frame the map"} className="absolute bottom-8 left-3 z-10 flex flex-wrap gap-1.5">

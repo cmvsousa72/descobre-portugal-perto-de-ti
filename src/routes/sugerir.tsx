@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { resolveDiscoveryArea } from "@/lib/discovery-context";
 import { Award, ArrowRight } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -13,6 +14,7 @@ const DESCRIPTION =
   "Conheces um miradouro, jardim, museu ou passeio que falta no Portugal365? Sugere o local em menos de um minuto: a equipa confirma e publica.";
 
 export const Route = createFileRoute("/sugerir")({
+  validateSearch: (search:Record<string,unknown>):{concelho?:string;distrito?:string}=>({...(typeof search.concelho==="string"?{concelho:search.concelho}:{}),...(typeof search.distrito==="string"?{distrito:search.distrito}:{})}),
   head: () => ({
     meta: [
       { title: TITLE },
@@ -31,12 +33,14 @@ export const Route = createFileRoute("/sugerir")({
 function SugerirPage() {
   const { lang } = useLanguage();
   const pt = lang === "pt";
+  const search=Route.useSearch();
+  const area=resolveDiscoveryArea(search.concelho,search.distrito);
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/locais" />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <h1 className="font-display text-3xl leading-tight font-bold text-foreground sm:text-4xl">
-          {pt ? "Sugerir um Local" : "Suggest a Place"}
+          {pt ? "Sugerir um local · Embaixadores" : "Suggest a Place · Ambassadors"}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
           {pt
@@ -45,7 +49,7 @@ function SugerirPage() {
         </p>
 
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8">
-          <SuggestPlaceForm />
+          <SuggestPlaceForm key={area?.municipality??"any"} municipality={area?.municipality??""}/>
         </div>
 
         <aside className="mt-8 rounded-2xl border border-primary/25 bg-gradient-to-br from-white via-[#FAF7F0] to-free/5 p-6 shadow-xs">
@@ -65,10 +69,10 @@ function SugerirPage() {
           </p>
           <div className="mt-4">
             <Button asChild variant="outline" size="sm" className="gap-1.5 rounded-full border-primary/40 font-bold text-primary">
-              <Link to="/afiliados">
+              <a href="/afiliados?modo=embaixador#aderir">
                 <span>{pt ? "Ativar o Meu Perfil de Embaixador" : "Activate My Ambassador Profile"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              </a>
             </Button>
           </div>
         </aside>

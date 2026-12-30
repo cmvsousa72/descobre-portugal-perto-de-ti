@@ -13,6 +13,8 @@ export interface CommunitySuggestion {
   mapsLink: string;
   authorName: string;
   authorEmail: string;
+  photo?: string;
+  photoDeclared?: boolean;
 }
 
 /** Latitude and longitude found in a Google Maps link, when it carries them. */
@@ -37,14 +39,15 @@ export function buildSuggestionRow(input: CommunitySuggestion) {
     nome_local: input.name.trim(),
     distrito: input.district.trim(),
     concelho: input.municipality.trim(),
-    categoria_sugerida: input.category.trim() || null,
-    descricao: input.description.trim() || null,
+    categoria_sugerida: input.category.trim() || "A confirmar",
+    descricao: input.description.trim(),
     gratuito: input.free,
     link_google_maps: link || null,
     latitude: coords?.lat ?? null,
     longitude: coords?.lng ?? null,
     nome_autor: input.authorName.trim() || null,
     email_autor: input.authorEmail.trim() || null,
+    ...(input.photo ? {foto_original: input.photo, foto_declaracao: input.photoDeclared===true} : {}),
   };
 }
 

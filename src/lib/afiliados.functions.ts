@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isCommunityPhoto, MAX_COMMUNITY_PHOTO_DATA } from "@/lib/community-photo";
 import { z } from "zod";
 import { getNationalDistrictForMunicipality } from "@/data/distritos";
 import {
@@ -37,7 +38,9 @@ const contributionInput = z.object({
   localidade: z.string().min(2).max(100),
   descricao: z.string().max(600).optional(),
   fotoUrl: z.string().max(500).optional(),
-});
+  originalPhoto: z.string().max(MAX_COMMUNITY_PHOTO_DATA).optional(),
+  photoDeclared: z.boolean().optional(),
+}).refine(data=>!data.originalPhoto || (data.photoDeclared && isCommunityPhoto(data.originalPhoto)), "Confirma a autoria e o ficheiro da fotografia.");
 
 const ambassadorProfileInput = z.object({
   accessKey: z.string().regex(ACCESS_KEY_PATTERN),
@@ -63,7 +66,7 @@ function generateUniqueRefCode(name: string): string {
 }
 async function sendAffiliateEmail(to: string, subject: string, html: string): Promise<boolean> {
   const apiKey = process.env["RESEND_API_KEY"];
-  if (!apiKey) return false;
+  if (!apiKey) { console.warn("[afiliados] RESEND_API_KEY ausente; confirmação não enviada."); return false; }
   try {
     const endpoint = new URL("/emails", ["https", "://api.resend.", "com"].join("")).toString();
     const res = await fetch(endpoint, {
@@ -79,6 +82,7 @@ async function sendAffiliateEmail(to: string, subject: string, html: string): Pr
         html,
       }),
     });
+    if(!res.ok)console.warn("[afiliados] Confirmação não aceite pelo Resend:",res.status);
     return res.ok;
   } catch {
     return false;
@@ -118,8 +122,9 @@ export const registerAfiliado = createServerFn({ method: "POST" })
 
     const emailSent = await sendAffiliateEmail(cleanEmail, `O teu Código de Afiliado Portugal365: ${code}`, affiliateHtml);
 
+    let adminEmailSent=false;
     try {
-      await sendToInbox(
+      adminEmailSent=await sendToInbox(
         `Novo Afiliado Registado: ${cleanName} (${code})`,
         `<p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p>`,
       );
@@ -127,7 +132,8 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       // Ignora falha de notificação interna
     }
 
-    return { ok: true as const, code, accessKey, nome: cleanName, localidade: cleanLocal, emailSent };
+    if(!adminEmailSent) console.warn("[afiliados] Notificação interna não enviada; registo disponível na curadoria.");
+    return { ok: true as const, code, accessKey, nome: cleanName, localidade: cleanLocal, emailSent, adminEmailSent };
   });
 
 export const lookupAfiliado = createServerFn({ method: "POST" })
@@ -168,13 +174,16 @@ export const submitAffiliateContribution = createServerFn({ method: "POST" })
     const titulo = data.titulo.trim();
     const localidade = data.localidade.trim();
     const cleanPhoto = (data.fotoUrl ?? "").trim();
-    if (data.categoria === "foto_real" && !cleanPhoto) return { ok: false as const, message: "Indica o link HTTPS da fotografia." };
-    const { data: saved, error } = await supabase.rpc("pt365_afiliado_contribuir", {
+    if (data.categoria === "foto_real" && !data.originalPhoto) return { ok: false as const, message: "Seleciona uma fotografia original." };
+    const district=getNationalDistrictForMunicipality(localidade);
+    if(!district)return {ok:false as const,message:"Seleciona um concelho válido."};
+    const args = {
       p_code: code, p_chave: data.accessKey, p_titulo: titulo, p_local: localidade,
-      p_distrito: getNationalDistrictForMunicipality(localidade) ?? "faro", p_tipo: data.categoria === "foto_real" ? "afiliado_foto" : "afiliado_ficha",
-      p_desc: (data.descricao ?? "").trim(), p_imagem: cleanPhoto,
-    });
-    if (error || saved !== true) return { ok: false as const, message: "Não foi possível registar a contribuição. Confirma a chave e os dados (foto HTTPS)." };
+      p_distrito: district, p_tipo: data.categoria === "foto_real" ? "afiliado_foto" : "afiliado_ficha",
+      p_desc: (data.descricao ?? "").trim(), p_imagem: "",
+    };
+    const {data:saved,error}=data.originalPhoto ? await supabase.rpc("pt365_afiliado_contribuir_foto",{...args,p_foto:data.originalPhoto,p_declaracao:data.photoDeclared===true}) : await supabase.rpc("pt365_afiliado_contribuir",args);
+    if (error || saved !== true) return { ok: false as const, message: "Não foi possível registar a contribuição. Confirma a chave, os dados e o ficheiro da fotografia." };
     try {
       await sendToInbox(
         `Nova Contribuição de Afiliado (${code}): ${titulo}`,

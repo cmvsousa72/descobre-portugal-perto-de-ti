@@ -9,6 +9,8 @@ import { Logo } from "@/components/Logo";
 import { DISCOVERY_CATEGORIES, discoveryHref } from "@/lib/home-discovery-design";
 
 const HELP_TOPICS = [
+  { key: "helpCulture", tema: "embaixadores", pt: "Embaixadores", en: "Ambassadors" },
+  { key: "helpCulture", tema: "municipios", pt: "Municípios", en: "Municipalities" },
   { key: "helpCulture", tema: "cultura", pt: "O Projeto e a Nossa Cultura", en: "Project & Our Culture" },
   { key: "helpMembership", tema: "adesoes", pt: "Adesões Comerciais e Destaques", en: "Memberships & Highlights" },
   { key: "helpAffiliates", tema: "afiliados", pt: "Programa de Afiliados", en: "Affiliate Program" },
@@ -27,7 +29,9 @@ export function SiteFooter() {
   const suggest = cmsActionConfig(site, "footerSuggest", lang, pt ? "Sugerir um Local" : "Suggest a Place", "/sugerir");
   const qr = cmsActionConfig(site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
   const municipalities = cmsActionConfig(site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
-  const affiliates = cmsActionConfig(site, "footerAffiliates", lang, pt ? "Embaixadores e afiliados" : "Ambassadors & affiliates", "/afiliados");
+  const ambassadors=cmsActionConfig(site,"footerAmbassadors",lang,pt?"Embaixadores":"Ambassadors","/afiliados");
+  const commerce=cmsActionConfig(site,"footerCommerce",lang,pt?"Gastronomia e Comércio Local":"Food & local businesses","/empresas");
+  const affiliates = cmsActionConfig(site, "footerAffiliates", lang, pt ? "Afiliados" : "Affiliates", "/afiliados");
 
   return (
     <footer className="pt365-footer border-t border-white/10 bg-[#0b3023] text-[#eeeae0]">
@@ -47,8 +51,9 @@ export function SiteFooter() {
             <h2 className={heading}>{pt ? "Participar" : "Participate"}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {qr.visible && <li><Link to={qr.href} className={footerLink}>{qr.label}</Link></li>}
+              {ambassadors.visible&&<li><a href={ambassadors.href==="/afiliados"?"/afiliados?modo=embaixador":ambassadors.href} className={footerLink}>{ambassadors.label}</a></li>}
               {affiliates.visible && <li><Link to={affiliates.href} className={footerLink}>{affiliates.label}</Link></li>}
-              <li><Link to="/empresas" className={footerLink}>{pt ? "Comércio e parceiros" : "Local businesses & partners"}</Link></li>
+              {commerce.visible&&<li><Link to={commerce.href} className={footerLink}>{commerce.label}</Link></li>}
               {municipalities.visible && <li><Link to={municipalities.href} className={footerLink}>{municipalities.label}</Link></li>}
               {suggest.visible && <li><Link to={suggest.href} className={footerLink}>{suggest.label}</Link></li>}
               <li><Link to="/experiencias" className={footerLink}>{pt ? "Experiências e atividades" : "Experiences & activities"}</Link></li>
@@ -72,7 +77,7 @@ export function SiteFooter() {
           </details>
           <details>
             <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-white focus-visible:underline [&::-webkit-details-marker]:hidden">{cmsText(site, "helpHeading", lang, pt ? "Temas & Perguntas Frequentes" : "Topics & Frequently Asked Questions")}<ChevronDown className="h-4 w-4"/></summary>
-            <ul className="flex flex-wrap gap-x-5 gap-y-2 pb-3 text-sm">{HELP_TOPICS.map(item => <li key={item.tema}><Link to="/ajuda" search={{ tema: item.tema }} className={footerLink}>{cmsText(site, item.key, lang, pt ? item.pt : item.en)}</Link></li>)}</ul>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 pb-3 text-sm">{HELP_TOPICS.map(item => <li key={item.tema}><Link to="/ajuda" search={{ tema: item.tema }} className={footerLink}>{item.tema==="embaixadores"||item.tema==="municipios"?(pt?item.pt:item.en):cmsText(site, item.key, lang, pt ? item.pt : item.en)}</Link></li>)}</ul>
           </details>
         </div>
       </div>

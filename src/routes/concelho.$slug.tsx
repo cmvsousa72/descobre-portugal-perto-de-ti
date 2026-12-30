@@ -3,6 +3,7 @@ import { MunicipalAgenda } from "@/components/MunicipalAgenda";
 import { AreaError, AreaNotFound, AreaPlaceList, AreaShell, AreaStats } from "@/components/AreaPage";
 import { buildConcelhoSeo, fetchConcelhoPage } from "@/lib/areas";
 import { getConcelhoPage } from "@/lib/areas.functions";
+import { resolveDiscoveryArea, setDiscoveryParams } from "@/lib/discovery-context";
 import { useLanguage } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/plan-generator";
 
@@ -86,6 +87,8 @@ function ConcelhoPage() {
     );
   }
 
+  const selectedArea = resolveDiscoveryArea(area.name, area.districtSlug.replaceAll("-", "_"));
+  const areaParams = setDiscoveryParams(new URLSearchParams(), selectedArea);
   return (
     <AreaShell crumbs={[{ label: area.district, districtSlug: area.districtSlug }, { label: area.name }]}>
       <header className="mt-4">
@@ -105,6 +108,11 @@ function ConcelhoPage() {
         />
       </header>
 
+      <div className="mt-5 flex flex-wrap gap-2">
+        <a href={"/?" + areaParams.toString() + "#explorador"} className="rounded-full border bg-card px-4 py-2 text-sm font-semibold text-primary">{pt?"Explorar no mapa":"Explore on the map"}</a>
+        <a href={"/kit-qr?" + areaParams.toString() + "&local=" + encodeURIComponent(area.name)} className="rounded-full border bg-card px-4 py-2 text-sm font-semibold text-primary">{pt?"Experimentar QR Grátis":"Try Free QR"}</a>
+        <a href={"/sugerir?" + areaParams.toString()} className="rounded-full border bg-card px-4 py-2 text-sm font-semibold text-primary">{pt?"Sugerir um local · Embaixadores":"Suggest a place · Ambassadors"}</a>
+      </div>
       <MunicipalAgenda district={area.districtSlug} municipality={area.name}/>
       <section aria-labelledby="locais-heading" className="mt-8">
         <h2 id="locais-heading" className="font-display text-xl font-bold text-foreground">

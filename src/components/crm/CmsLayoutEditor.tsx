@@ -14,7 +14,9 @@ const headerActions: ActionDefinition[] = [
 const footerActions: ActionDefinition[] = [
   { key: "footerSuggest", name: "Sugerir local", pt: "Sugerir um Local", en: "Suggest a Place", href: "/sugerir" },
   { key: "footerQr", name: "QR gratuito", pt: "QR Grátis", en: "Free QR", href: "/kit-qr" },
-  { key: "footerAffiliates", name: "Embaixadores e afiliados", pt: "Embaixadores e afiliados", en: "Ambassadors & affiliates", href: "/afiliados" },
+  { key: "footerAffiliates", name: "Afiliados", pt: "Afiliados", en: "Affiliates", href: "/afiliados" },
+  { key: "footerAmbassadors", name: "Embaixadores", pt: "Embaixadores", en: "Ambassadors", href: "/afiliados" },
+  { key: "footerCommerce", name: "Gastronomia e Comércio Local", pt: "Gastronomia e Comércio Local", en: "Food & local businesses", href: "/empresas" },
   { key: "footerMunicipalities", name: "Municípios", pt: "Municípios", en: "Municipalities", href: "/municipios" },
 ];
 const headerTexts: TextDefinition[] = [

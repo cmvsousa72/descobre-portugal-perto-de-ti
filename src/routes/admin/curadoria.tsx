@@ -18,6 +18,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { CrmCommunityTab } from "@/components/crm/CrmCommunityTab";
 import { CrmAffiliatesTab } from "@/components/crm/CrmAffiliatesTab";
 import { CrmQrPartnersTab } from "@/components/crm/CrmQrPartnersTab";
 import { CrmCommercialTab } from "@/components/crm/CrmCommercialTab";
@@ -331,6 +332,7 @@ function CuradoriaCrmPage() {
             {activeTab === "qr-partners" ? <CrmQrPartnersTab empresas={empresas} production={production}/> : null}
             {activeTab === "agenda" ? <CrmMunicipalAgenda /> : null}
             {activeTab === "marketing" ? <CrmMarketingStudio places={places} /> : null}
+            {activeTab === "sugestoes" && <fieldset disabled={!production}><CrmCommunityTab onRefresh={loadAllData}/></fieldset>}
             {activeTab === "afiliados" || activeTab === "sugestoes" ? (
               <fieldset disabled={!production}><CrmAffiliatesTab mode={activeTab} sugestoes={sugestoes} marketingPosts={marketingPosts} onRefresh={loadAllData} /></fieldset>
             ) : null}

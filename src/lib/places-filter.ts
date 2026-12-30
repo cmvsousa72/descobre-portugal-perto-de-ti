@@ -7,6 +7,8 @@ import {
 } from "@/data/places";
 import { getNationalDistrictForMunicipality, NATIONAL_DISTRICTS } from "@/data/distritos";
 import {
+  getDiscoveryKind,
+  type DiscoveryKind,
   isFreeAccess,
   isPartner,
   matchesContext,
@@ -24,6 +26,7 @@ export interface PlaceFilterState {
   intent: IntentFilter;
   theme: ThemeId | "all";
   context: ContextChip | null;
+  kinds?: readonly DiscoveryKind[] | undefined;
 }
 
 export const DEFAULT_FILTERS: PlaceFilterState = {
@@ -92,6 +95,7 @@ export function filterPlaces(
     if (filters.parish !== "all" && placeParish !== filters.parish) return false;
     if (filters.intent === "free" && !isFreeAccess(place)) return false;
     if (filters.intent === "partners" && !isPartner(place)) return false;
+    if (filters.kinds && !filters.kinds.includes(getDiscoveryKind(place))) return false;
     if (filters.theme !== "all" && getPlaceTheme(place) !== filters.theme) return false;
     if (filters.context !== null && !matchesContext(place, filters.context, now)) return false;
     return matchesQuery(place, filters.query);

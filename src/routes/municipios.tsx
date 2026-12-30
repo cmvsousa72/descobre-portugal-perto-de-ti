@@ -4,7 +4,7 @@ import { Building2, BarChart3, Map, QrCode, CalendarDays, Route as RouteIcon, He
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
-import { areaByKey, areaKey, DISCOVERY_AREAS, setDiscoveryParams } from "@/lib/discovery-context";
+import { areaByKey, areaKey, DISCOVERY_AREAS, municipalityPagePath } from "@/lib/discovery-context";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { recordMetric } from "@/lib/pt365-metrics";
 import { useLanguage } from "@/lib/i18n";
@@ -18,7 +18,7 @@ function MunicipalitiesPage(){
   const {lang}=useLanguage();const pt=lang==="pt";
   const [selected,setSelected]=useState("");
   const area=areaByKey(selected);
-  const localUrl="/?"+setDiscoveryParams(new URLSearchParams(),area).toString();
+  const localUrl=area ? municipalityPagePath(area) : "";
   const subject=pt?"Portugal365 — informação sobre parceria municipal":"Portugal365 — municipal partnership information";
   const mail=`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(area?area.municipality+" — ":"")}`;
   return <div className="flex min-h-screen flex-col bg-background">
@@ -46,7 +46,7 @@ function MunicipalitiesPage(){
       <section className="space-y-4 rounded-2xl border bg-sand p-6">
         <h2 className="font-display text-2xl font-bold">{pt?"Experimenta com o teu concelho":"Try your municipality"}</h2>
         <label className="block max-w-lg space-y-1 text-sm font-semibold">{pt?"Escolher concelho":"Choose municipality"}<select value={selected} onChange={e=>setSelected(e.target.value)} className="block h-11 w-full rounded-md border bg-background px-3"><option value="">{pt?"Selecionar…":"Select…"}</option>{DISCOVERY_AREAS.map(a=><option key={areaKey(a)} value={areaKey(a)}>{a.municipality} · {a.district.replaceAll("_"," ")}</option>)}</select></label>
-        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><a href={localUrl}>{pt?"Ver descobertas do território":"Explore the region"}</a></Button><Button asChild variant="outline"><Link to="/kit-qr" search={area?{local:area.municipality,distrito:area.district,concelho:area.municipality}:{}}>{pt?"Experimentar QR grátis":"Try a free QR"}</Link></Button><Button asChild><a href={mail} onClick={()=>recordMetric("municipal_interest",area)}>{pt?"Conversar sobre um piloto":"Discuss a pilot"}</a></Button></div>
+        <div className="flex flex-wrap gap-2">{area ? <Button asChild variant="outline"><a href={localUrl}>{pt?"Ver descobertas do concelho":"Explore the municipality"}</a></Button> : <Button disabled variant="outline">{pt?"Ver descobertas do concelho":"Explore the municipality"}</Button>}<Button asChild variant="outline"><Link to="/kit-qr" search={area?{local:area.municipality,distrito:area.district,concelho:area.municipality}:{}}>{pt?"Experimentar QR grátis":"Try a free QR"}</Link></Button><Button asChild variant="outline"><a href={area ? "/sugerir?"+new URLSearchParams({concelho:area.municipality,distrito:area.district}) : "/sugerir"}>{pt?"Sugerir um local · Embaixadores":"Suggest a place · Ambassadors"}</a></Button><Button asChild><a href={mail} onClick={()=>recordMetric("municipal_interest",area)}>{pt?"Conversar sobre um piloto":"Discuss a pilot"}</a></Button></div>
         <p className="text-xs text-muted-foreground">{pt?"O guia é independente. Esta página é uma proposta de colaboração, não afirma a adesão de qualquer autarquia.":"The guide is independent. This is a collaboration proposal, not a claim of endorsement by a council."}</p>
       </section>
     </main>

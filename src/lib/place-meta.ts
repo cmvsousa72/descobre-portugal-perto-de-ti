@@ -63,6 +63,16 @@ export function getSubtypeLabel(place: Pick<Place, "category" | "subtype">, lang
   return SUBTYPE_LABELS[place.category][place.subtype]?.[lang] ?? null;
 }
 
+export const DISCOVERY_KINDS = ["free", "culture", "activities", "commerce"] as const;
+export type DiscoveryKind = typeof DISCOVERY_KINDS[number];
+/** Partner is a listing status, not a discovery category. */
+export function getDiscoveryKind(place: Place): DiscoveryKind {
+  if (isFreeAccess(place)) return "free";
+  const theme = getPlaceTheme(place);
+  if (theme === "comercio") return "commerce";
+  if (theme === "atividades" || place.id.startsWith("gyg:")) return "activities";
+  return "culture";
+}
 export type PinKind = "free" | "culture" | "partner";
 
 /** Map pin colour: green free, terracotta operators and local commerce, blue paid culture. */

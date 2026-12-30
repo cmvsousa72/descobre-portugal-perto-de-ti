@@ -72,6 +72,9 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     setBusyId(item.id);
     setMsg(null);
     try {
+      const {data:photoReview,error:reviewError}=await supabase.from("sugestoes_comunidade").select("estado").eq("contribuicao_slug",item.slug).maybeSingle();
+      if(reviewError) throw new Error("Não foi possível verificar a fotografia.");
+      if(photoReview) throw new Error("Trata esta contribuição em Sugestões da comunidade, onde podes rever a fotografia original.");
       const {error}=await supabase.rpc("pt365_aprovar_contribuicao",{p_id:item.id,p_criar_rascunho:alsoPublishPlace});
       if(error)throw new Error(error.message);
       setMsg(alsoPublishPlace ? "Contribuição aprovada e rascunho criado. Revê os dados e a fotografia antes de publicar." : "Contribuição aprovada; conta no progresso do embaixador.");

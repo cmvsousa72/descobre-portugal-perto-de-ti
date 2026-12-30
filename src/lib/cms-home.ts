@@ -10,7 +10,7 @@ const localized = (max: number) => z.object({
   de: z.string().trim().max(max).optional(),
 });
 export const CMS_TEXT_KEYS = ["back", "suggestShort", "districts", "helpHeading", "helpAll", "helpCulture", "helpMembership", "helpAffiliates", "helpVisitors", "helpPrivacy", "helpQr", "tagline", "contact"] as const;
-export const CMS_ACTION_KEYS = ["headerQr", "headerJoin", "navExperiences", "navSuggest", "footerSuggest", "footerQr", "footerAffiliates", "footerMunicipalities"] as const;
+export const CMS_ACTION_KEYS = ["headerQr", "headerJoin", "navExperiences", "navSuggest", "footerSuggest", "footerQr", "footerAffiliates", "footerAmbassadors", "footerCommerce", "footerMunicipalities"] as const;
 export const CMS_LINKS = ["/", "/empresas", "/aderir", "/experiencias", "/sugerir", "/kit-qr", "/afiliados", "/ajuda", "/roteiro", "/municipios"] as const;
 export type CmsTextKey = typeof CMS_TEXT_KEYS[number];
 export type CmsActionKey = typeof CMS_ACTION_KEYS[number];
@@ -59,7 +59,9 @@ export function cmsText(site: SiteLayout | undefined, key: CmsTextKey, lang: Lan
 }
 export function cmsActionConfig(site: SiteLayout | undefined, key: CmsActionKey, lang: Language, original: string, href: CmsLink) {
   const action = site?.actions?.[key];
-  return { label: action?.label?.[lang]?.trim() || original, href: action?.href ?? href, visible: !action?.hidden };
+  const label=action?.label?.[lang]?.trim();
+  const legacyCombined=key==="footerAffiliates" && /embaixadores|ambassadors/i.test(label??"");
+  return { label: !legacyCombined && label ? label : original, href: action?.href ?? href, visible: !action?.hidden };
 }
 export function publicationFits(content: HomeContent): boolean {
   // Leave space for PostgreSQL JSONB formatting and UTF-8 accents.

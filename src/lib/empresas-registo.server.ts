@@ -18,16 +18,15 @@ export function escapeHtml(value: string): string {
 }
 
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env["LOVABLE_API_KEY"] && process.env["RESEND_API_KEY"]);
+  return Boolean(process.env["RESEND_API_KEY"]);
 }
 
-/** Sends to the Portugal365 inbox, falling back to Resend's test sender. Never throws. */
+/** Sends to the Portugal365 inbox, using the verified sender. Never throws. */
 export async function sendToInbox(subject: string, html: string): Promise<boolean> {
-  if (!isEmailConfigured()) return false;
+  if (!isEmailConfigured()) { console.warn("[email] RESEND_API_KEY ausente; aviso guardado no CRM, email não enviado."); return false; }
   try {
     const status = await sendViaResend(`Portugal365 <${CONTACT_EMAIL}>`, subject, html);
-    if (status < 300) return true;
-    return (await sendViaResend("Portugal365 <onboarding@resend.dev>", subject, html)) < 300;
+    return status < 300;
   } catch (error) {
     console.error("[email] Resend inacessível:", error);
     return false;
@@ -35,24 +34,23 @@ export async function sendToInbox(subject: string, html: string): Promise<boolea
 }
 
 async function sendViaResend(from: string, subject: string, html: string): Promise<number> {
-  const response = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
+  const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env["LOVABLE_API_KEY"] ?? ""}`,
-      "X-Connection-Api-Key": process.env["RESEND_API_KEY"] ?? "",
+      Authorization: `Bearer ${process.env["RESEND_API_KEY"] ?? ""}`,
     },
     body: JSON.stringify({ from, to: [CONTACT_EMAIL], subject, html }),
   });
   if (!response.ok) {
-    console.error(`[registo] Resend falhou [${response.status}]: ${await response.text()}`);
+    console.error(`[registo] Resend falhou [${response.status}]: Envio não aceite. Confirma o remetente e a chave.`);
   }
   return response.status;
 }
 
 /** Alerts the Portugal365 inbox about a pending listing. Never throws: the listing is already saved. */
 async function sendApprovalEmail(record: EmpresaInsert, origin: string, canApprove: boolean): Promise<boolean> {
-  if (!process.env["LOVABLE_API_KEY"] || !process.env["RESEND_API_KEY"]) {
+  if (!isEmailConfigured()) {
     console.error("[registo] Resend não está ligado: alerta de nova ficha não enviado.");
     return false;
   }
