@@ -4,7 +4,11 @@ export const READ_ONLY_RECORD_FIELDS: readonly string[] = ["id", "created_at", "
 export type RecordFieldKind = "boolean" | "number" | "json" | "text";
 export type RecordDraft = Record<string, string | boolean>;
 
-export function getFieldKind(value: unknown): RecordFieldKind {
+const NUMBER_FIELDS = new Set(["latitude","longitude","altitude_metros","extensao_km","valor"]);
+const BOOLEAN_FIELDS = new Set(["verificado","acessivel_carrinhos","casas_de_banho","estacionamento","destaque"]);
+export function getFieldKind(value: unknown, key?: string): RecordFieldKind {
+  if (value == null && key && NUMBER_FIELDS.has(key)) return "number";
+  if (value == null && key && BOOLEAN_FIELDS.has(key) && key !== "estacionamento") return "boolean";
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "number") return "number";
   if (value !== null && typeof value === "object") return "json";
@@ -32,7 +36,7 @@ export function buildRecordPatch(original: Record<string, unknown>, draft: Recor
     if (READ_ONLY_RECORD_FIELDS.includes(key)) continue;
     const next = draft[key];
     if (next === undefined || next === toDraftValue(original[key])) continue;
-    const kind = getFieldKind(original[key]);
+    const kind = getFieldKind(original[key], key);
     if (kind === "boolean") {
       patch[key] = next === true;
       continue;
@@ -42,7 +46,7 @@ export function buildRecordPatch(original: Record<string, unknown>, draft: Recor
       patch[key] = null;
     } else if (kind === "number") {
       const parsed = Number(text.replace(",", "."));
-      if (!Number.isFinite(parsed)) return { ok: false, message: `O campo "${key}" tem de ser um número.` };
+      if (!Number.isFinite(parsed) || (key === "latitude" && Math.abs(parsed)>90) || (key === "longitude" && Math.abs(parsed)>180)) return { ok: false, message: `O campo "${key}" tem de ser um número.` };
       patch[key] = parsed;
     } else if (kind === "json") {
       try {

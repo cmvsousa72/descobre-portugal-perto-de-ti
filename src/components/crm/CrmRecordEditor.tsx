@@ -13,6 +13,7 @@ import {
   type RecordDraft,
 } from "@/lib/crm-record";
 import { supabase } from "@/lib/supabase";
+import { isPhotoProductionHost, isPhotoTable } from "@/lib/crm-photos";
 
 export interface CrmRecordTarget {
   table: string;
@@ -32,18 +33,20 @@ interface CrmRecordEditorProps {
   actions?: CrmRecordAction[];
   onClose: () => void;
   onSaved: () => Promise<void>;
+  onReviewPhoto?: (target: CrmRecordTarget) => void;
 }
 
 const LONG_TEXT = /^(descricao|bio|conteudo|horarios|acessibilidade|texto)/;
 const PHOTO_FIELD = /^(imagem_url|foto_capa|foto_url)$/;
 
 /** Opens one database record with every column editable, and saves only what changed. */
-export function CrmRecordEditor({ target, actions = [], onClose, onSaved }: CrmRecordEditorProps) {
+export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onReviewPhoto }: CrmRecordEditorProps) {
   const [row, setRow] = useState<Record<string, unknown> | null>(null);
   const [draft, setDraft] = useState<RecordDraft>({});
   const [match, setMatch] = useState<{ column: "id" | "slug"; value: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const test = typeof window === "undefined" || !isPhotoProductionHost(window.location.hostname);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -51,26 +54,27 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved }: CrmR
     let cancelled = false;
     const client = supabase;
     setRow(null);
+    setMatch(null);
     setMsg(null);
     setLoading(true);
     void (async () => {
       const cleanId = target.id.includes(":") ? (target.id.split(":")[1] ?? "") : target.id;
       const attempts: Array<{ column: "id" | "slug"; value: string }> = [];
       if (cleanId) attempts.push({ column: "id", value: cleanId });
-      if (target.slug) attempts.push({ column: "slug", value: target.slug });
+      if (!cleanId && target.slug) attempts.push({ column: "slug", value: target.slug });
       let lastError = "";
       for (const attempt of attempts) {
-        const { data, error } = await client.from(target.table).select("*").eq(attempt.column, attempt.value).limit(1);
+        const { data, error } = await client.from(target.table).select("*").eq(attempt.column, attempt.value).limit(2);
         if (cancelled) return;
         if (error) {
           lastError = error.message;
           continue;
         }
-        const found = (data?.[0] ?? null) as Record<string, unknown> | null;
+        const found = (data?.length === 1 ? data[0] : null) as Record<string, unknown> | null;
         if (found) {
           setRow(found);
           setDraft(Object.fromEntries(Object.entries(found).map(([key, value]) => [key, toDraftValue(value)])));
-          setMatch(attempt);
+          setMatch(typeof found.id === "string" ? {column:"id",value:found.id} : attempt);
           setLoading(false);
           return;
         }
@@ -92,17 +96,24 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved }: CrmR
       return;
     }
     const patch = { ...result.patch, ...extra };
+    if (isPhotoTable(target.table)) delete patch.imagem_url;
+    if (test) {
+      setMsg({ok:true,text:"Simulação: nenhuma ficha foi alterada."});
+      return;
+    }
     if (Object.keys(patch).length === 0) {
       setMsg({ ok: true, text: "Não há alterações por guardar." });
       return;
     }
     setSaving(true);
     try {
-      const { data, error } = await supabase.from(target.table).update(patch).eq(match.column, match.value).select("*");
+      let update = supabase.from(target.table).update(patch).eq(match.column, match.value);
+      if (typeof row.updated_at === "string") update=update.eq("updated_at",row.updated_at);
+      const { data, error } = await update.select("*");
       if (error) throw new Error(error.message);
-      const updated = (data?.[0] ?? null) as Record<string, unknown> | null;
+      const updated = (data?.length === 1 ? data[0] : null) as Record<string, unknown> | null;
       if (!updated) {
-        throw new Error("A base de dados não aceitou a alteração. Confirma a sessão de administrador e as permissões desta tabela.");
+        throw new Error("A base de dados não aceitou a alteração. Sincroniza a ficha e confirma a sessão de administrador e as permissões desta tabela.");
       }
       setRow(updated);
       setDraft(Object.fromEntries(Object.entries(updated).map(([key, value]) => [key, toDraftValue(value)])));
@@ -117,7 +128,7 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved }: CrmR
   };
 
   return (
-    <Dialog open={target !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+    <Dialog open={target !== null} onOpenChange={(open) => (open || saving ? undefined : onClose())}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display">Ficha completa — {target?.title}</DialogTitle>
@@ -153,9 +164,12 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved }: CrmR
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {Object.keys(row).map((key) => {
-                const kind = getFieldKind(row[key]);
+                const kind = getFieldKind(row[key], key);
                 const value = draft[key];
                 const fieldId = `crm-field-${key}`;
+                if (key === "imagem_url" && target && isPhotoTable(target.table)) {
+                  return <div key={key} className="space-y-2 sm:col-span-2 rounded-lg border p-3"><Label>Fotografia da ficha</Label><p className="text-xs text-muted-foreground">A decisão e a substituição são feitas na curadoria de fotografias, com histórico.</p>{typeof row[key]==="string" && row[key].startsWith("https://") && <img src={row[key]} alt={target.title} className="h-40 w-full rounded-lg object-contain"/>}{onReviewPhoto && <Button type="button" variant="outline" onClick={()=>onReviewPhoto(target)}>Rever fotografia</Button>}</div>;
+                }
                 if (READ_ONLY_RECORD_FIELDS.includes(key)) {
                   return (
                     <div key={key} className="space-y-1">

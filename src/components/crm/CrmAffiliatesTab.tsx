@@ -57,32 +57,9 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     setBusyId(item.id);
     setMsg(null);
     try {
-      const { error } = await supabase
-        .from("comercio_local_sugestoes")
-        .update({ estado: "aprovado" })
-        .eq("id", item.id);
-      if (error) throw new Error(error.message);
-
-      if (alsoPublishPlace) {
-        const cleanSlug = item.slug.replace(/^contrib-/, "") || `local-${Date.now().toString(36)}`;
-        await supabase.from("recursos_turisticos").insert({
-          slug: cleanSlug,
-          nome: item.nome,
-          categoria: "culture",
-          distrito: item.distrito || "faro",
-          concelho: item.concelho || "Portugal",
-          descricao_pt: item.descricao_pt || null,
-          imagem_url: item.imagem_url || null,
-          fonte_oficial: `Comunidade Portugal365 (${item.fonte.replace(AFFILIATE_CONTRIBUTION_PREFIX, "")})`,
-          ativo: true,
-        });
-      }
-
-      setMsg(
-        alsoPublishPlace
-          ? `"${item.nome}" aprovada (conta no 0/5 -> 5/5) e publicada no guia!`
-          : `"${item.nome}" aprovada! Já conta no progresso do Embaixador.`,
-      );
+      const {error}=await supabase.rpc("pt365_aprovar_contribuicao",{p_id:item.id,p_criar_rascunho:alsoPublishPlace});
+      if(error)throw new Error(error.message);
+      setMsg(alsoPublishPlace ? "Contribuição aprovada e rascunho criado. Revê os dados e a fotografia antes de publicar." : "Contribuição aprovada; conta no progresso do embaixador.");
       await onRefresh();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Erro ao aprovar contribuição.");
@@ -94,9 +71,10 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     if (!supabase) return;
     setBusyId(id);
     try {
-      await supabase.from("comercio_local_sugestoes").update({ estado }).eq("id", id);
-      await onRefresh();
-    } finally {
+      const {data,error}=await supabase.from("comercio_local_sugestoes").update({ estado }).eq("id", id).select("id");
+      if(error||data?.length!==1)throw new Error(error?.message||"Alteração não confirmada.");
+      setMsg("Estado atualizado.");await onRefresh();
+    } catch(e){setMsg(e instanceof Error?e.message:"Erro ao atualizar estado.");} finally {
       setBusyId(null);
     }
   };
@@ -106,7 +84,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     if (!editingSug || !supabase) return;
     setBusyId(editingSug.id);
     try {
-      await supabase
+      const {data,error}=await supabase
         .from("comercio_local_sugestoes")
         .update({
           nome: editingSug.nome.trim(),
@@ -118,10 +96,11 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
           descricao_pt: editingSug.descricao_pt.trim() || null,
           estado: editingSug.estado.trim() || "ativo",
         })
-        .eq("id", editingSug.id);
+        .eq("id", editingSug.id).select("id");
+      if(error||data?.length!==1)throw new Error(error?.message||"Alteração não confirmada.");
       setMsg("Registo atualizado com sucesso!");
       await onRefresh();
-    } finally {
+    } catch(e){setMsg(e instanceof Error?e.message:"Erro ao guardar.");} finally {
       setBusyId(null);
     }
   };
@@ -336,11 +315,11 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
                       type="button"
                       size="sm"
                       variant="outline"
-                      disabled={busyId === item.id}
+                      disabled={busyId === item.id || item.tipo !== "afiliado_ficha"}
                       onClick={() => handleApproveContribution(item, true)}
                       className="gap-1 rounded-full"
                     >
-                      Aprovar + Publicar Local
+                      Aprovar + Criar rascunho
                     </Button>
                     <Button
                       type="button"

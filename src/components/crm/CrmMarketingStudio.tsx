@@ -21,7 +21,7 @@ export function CrmMarketingStudio({places}:{places:CrmPlaceRecord[]}){
     setReady(!installed.error);
   }finally{setBusy(false);}}
   useEffect(()=>{void load();},[]);
-  const candidates=useMemo(()=>places.filter(p=>p.slug&&validPhotoAddress(p.imagem_url)&&[p.nome,p.concelho,p.distrito].join(" ").toLowerCase().includes(query.toLowerCase())).slice(0,30),[places,query]);
+  const candidates=useMemo(()=>places.filter(p=>p.estado_funcionamento==="ativo"&&p.slug&&validPhotoAddress(p.imagem_url)&&[p.nome,p.concelho,p.distrito].join(" ").toLowerCase().includes(query.toLowerCase())).slice(0,30),[places,query]);
   const patch=(p:Partial<Post>)=>setDraft(old=>old?{...old,...p}:old);
   async function save(status:Status){
     if(!draft||!draft.legendas["pt"]?.trim()||!validPhotoAddress(draft.imagem_url)||!draft.plataformas.length){setMessage("Escolhe uma ficha real, uma legenda PT, uma imagem válida e pelo menos uma plataforma.");return;}

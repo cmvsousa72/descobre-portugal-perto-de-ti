@@ -42,6 +42,7 @@ export interface CrmPlaceRecord {
   contactos: string;
   fonte_oficial: string;
   verificado: boolean;
+  estado_funcionamento?: string;
   tabela: "recursos_turisticos" | "monumentos" | "miradouros";
 }
 
@@ -168,6 +169,7 @@ export function mapRowToCrmPlace(row: Record<string, unknown>): CrmPlaceRecord {
     contactos: String(row["contactos"] ?? row["telefone"] ?? ""),
     fonte_oficial: String(row["fonte_oficial"] ?? row["fonte"] ?? "").trim(),
     verificado: row["verificado"] === undefined ? true : Boolean(row["verificado"]),
+    estado_funcionamento: String(row["estado_funcionamento"] ?? "ativo"),
     tabela,
   };
 }
