@@ -190,7 +190,8 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
   const pages = feed.data?.pages;
   const { places, total } = useMemo(() => {
     const loaded = (pages ?? []).flatMap((page) => page.items);
-    const baseVisible = mergeDuplicatePlaces(loaded);
+    const deduplicated = mergeDuplicatePlaces(loaded);
+    const baseVisible = coords ? sortByProximity(deduplicated, coords) : deduplicated;
     const matching = (pages?.at(-1)?.total ?? 0) - (loaded.length - baseVisible.length);
     const baseTotal = Math.max(baseVisible.length, matching);
 
@@ -227,7 +228,7 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
       }
     }
 
-    return { places: mixed, total: baseTotal + gygList.length };
+    return { places: coords ? sortByProximity(mixed, coords) : mixed, total: baseTotal + gygList.length };
   }, [pages, allowGyg, gygQuery.data, filters.intent, filters.theme, filters.district, filters.municipality, query, coords]);
 
   const hasMore = feed.hasNextPage;
@@ -236,11 +237,11 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
   const excludeIds = places.filter((p) => !p.id.startsWith("gyg:")).map((place) => place.id);
 
   const nearby = useQuery({
-    queryKey: ["home-nearby", request.filters, clock, excludeIds],
+    queryKey: ["home-nearby", request.filters, coords, clock, excludeIds],
     enabled: sparse,
     staleTime: FRESH_FOR,
     queryFn: async (): Promise<NearbyPlace[]> => {
-      const input = { filters: request.filters, seed, now: clock, excludeIds };
+      const input = { filters: request.filters, seed, now: clock, coords, excludeIds };
       try {
         return await callNearby({ data: input });
       } catch {

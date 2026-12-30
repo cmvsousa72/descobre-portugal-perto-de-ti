@@ -7,7 +7,7 @@ import { getRecursoLocalizedText } from "@/lib/recursos-turisticos";
 import { useLanguage } from "@/lib/i18n";
 import type { Place } from "@/data/places";
 
-export function DiscoveryMiniCard({ place, onUnavailable }: { place: Place; onUnavailable: (id: string) => void }) {
+export function DiscoveryMiniCard({ place, onUnavailable, distanceFromUserKm = null }: { place: Place; onUnavailable: (id: string) => void; distanceFromUserKm?: number | null }) {
   const {lang,t}=useLanguage();
   const title=getRecursoLocalizedText(place.inventory,"nome",lang) ?? t(place.name);
   const badge=getPriceBadge(place,lang);
@@ -21,7 +21,7 @@ export function DiscoveryMiniCard({ place, onUnavailable }: { place: Place; onUn
         <span className={`absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-lg px-2 py-1 text-[10px] font-bold shadow-sm ${BADGE_TONE_CLASS[badge.tone]}`} title={badge.text}>{badge.text}</span>
         <div className="relative z-10 flex min-h-[130px] flex-col justify-end px-3 pb-2.5 pt-10 text-white sm:min-h-[148px] lg:h-full">
           <h3 className="line-clamp-2 font-display text-sm font-bold leading-tight drop-shadow-sm sm:text-base" title={title}>{title}</h3>
-          <p className="mt-1 flex items-center gap-1 truncate text-xs text-white/95"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{place.municipality}</p>
+          <p className="mt-1 flex items-center gap-1 truncate text-xs text-white/95"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{place.municipality}{distanceFromUserKm !== null && Number.isFinite(distanceFromUserKm) ? ` • ${distanceFromUserKm.toLocaleString(lang === "pt" ? "pt-PT" : "en-GB", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km` : ""}</p>
         </div>
       </PlaceDetailLink>
     </article>

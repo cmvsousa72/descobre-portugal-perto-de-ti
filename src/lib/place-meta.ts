@@ -5,10 +5,8 @@ import type { Language } from "@/lib/i18n";
 import { getOpenStatus, type OpenStatus } from "@/lib/opening-hours";
 import { formatRecursoPrice } from "@/lib/recursos-turisticos";
 
-export interface Coordinates {
-  lat: number;
-  lng: number;
-}
+import { distanceKm, sortByProximity, rankWithinRadius, NEARBY_RADIUS_KM, type Coordinates } from "@/lib/proximity";
+export { distanceKm, sortByProximity, NEARBY_RADIUS_KM, type Coordinates } from "@/lib/proximity";
 
 /** Operators, tour partners and local commerce listings. */
 export function isPartner(place: Place): boolean {
@@ -152,19 +150,6 @@ export function matchesQuery(place: Place, query: string): boolean {
   return words.every((word) => haystack.includes(word.replace(/s$/, "")) || haystack.includes(word));
 }
 
-export function distanceKm(from: Coordinates, to: Coordinates): number {
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = rad(to.lat - from.lat);
-  const dLng = rad(to.lng - from.lng);
-  const a =
-    Math.sin(dLat / 2) ** 2 + Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(a));
-}
-
-export function sortByProximity<T extends Coordinates>(places: readonly T[], from: Coordinates): T[] {
-  return [...places].sort((a, b) => distanceKm(from, a) - distanceKm(from, b));
-}
-
 function hash(value: string): number {
   let result = 2166136261;
   for (let index = 0; index < value.length; index += 1) {
@@ -273,7 +258,6 @@ export function getOwnerClaimSearch(place: Pick<Place, "name" | "municipality">)
   return { negocio: place.name.pt, concelho: place.municipality, plano: "comercio_local", periodo: "anual" };
 }
 
-export const NEARBY_RADIUS_KM = 25;
 /** A municipality with fewer results than this also shows what is around it. */
 export const SPARSE_RESULTS = 4;
 
@@ -290,12 +274,7 @@ export function getPlacesWithinRadius(
   radiusKm = NEARBY_RADIUS_KM,
   limit = 12,
 ): NearbyPlace[] {
-  return candidates
-    .filter((place) => !excludeIds.has(place.id))
-    .map((place) => ({ place, km: distanceKm(origin, place) }))
-    .filter((item) => item.km <= radiusKm)
-    .sort((a, b) => a.km - b.km)
-    .slice(0, limit);
+  return rankWithinRadius(candidates, origin, excludeIds, radiusKm, limit);
 }
 
 /** Entry cost per person: 0 when free, null when no price is published. */
