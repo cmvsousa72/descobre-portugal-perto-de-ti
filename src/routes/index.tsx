@@ -179,7 +179,7 @@ function HomePage() {
     if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
     const {area,fromQr}=readDiscoveryContext(params);
     if(area) {
-      setFilters((state)=>({...state,district:area.district,municipality:area.municipality,parish:"all",intent:"free"}));
+      setFilters((state)=>({...state,district:area.district,municipality:area.municipality,parish:"all",intent:"free",kinds:undefined}));
       if (fromQr) setHostLocal(area.municipality);
       if (window.location.hash === "#explorador") requestAnimationFrame(() => document.getElementById("explorador")?.scrollIntoView());
     }
@@ -393,9 +393,10 @@ function HomePage() {
             <div className="sm:col-span-3">
               <Select
                 value={filters.district}
-                onValueChange={(value) =>
-                  setFilters((prev) => ({ ...prev, district: value as NationalDistrictId | "all", municipality: "all", parish: "all" }))
-                }
+                onValueChange={(value) => {
+                  if(value !== "all" && !NATIONAL_DISTRICTS.some(d=>d.id===value)) return;
+                  setFilters((prev) => prev.district===value?prev:({ ...prev, district: value as NationalDistrictId | "all", municipality: "all", parish: "all" }));
+                }}
               >
                 <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-11 rounded-lg bg-background text-xs font-medium sm:text-sm">
                   <SelectValue>
@@ -416,7 +417,10 @@ function HomePage() {
             <div className="sm:col-span-3">
               <Select
                 value={filters.municipality}
-                onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
+                onValueChange={(municipality) => {
+                  if(municipality!=="all"&&!municipalities.includes(municipality))return;
+                  setFilters((prev)=>prev.municipality===municipality?prev:({...prev,municipality,parish:"all"}));
+                }}
               >
                 <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-11 rounded-lg bg-background text-xs font-medium sm:text-sm">
                   <SelectValue>
@@ -435,7 +439,10 @@ function HomePage() {
             </div>
 
             <div className="sm:col-span-3">
-              <Select value={filters.parish} onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}>
+              <Select value={filters.parish} onValueChange={(parish) => {
+                if(parish!=="all"&&!parishes.includes(parish))return;
+                setFilters(prev=>prev.parish===parish?prev:({...prev,parish}));
+              }}>
                 <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-11 rounded-lg bg-background text-xs font-medium sm:text-sm">
                   <SelectValue>{filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}</SelectValue>
                 </SelectTrigger>

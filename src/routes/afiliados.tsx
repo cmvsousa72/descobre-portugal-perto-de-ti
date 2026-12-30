@@ -417,7 +417,7 @@ function AfiliadosPage() {
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "existente" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                Já tenho código e chave privada
+                Já tenho acesso
               </button>
             </div>
 
@@ -453,12 +453,12 @@ function AfiliadosPage() {
                   <Input id="af-lookup" required placeholder="Ex: maria@exemplo.pt ou maria-santos-482" value={lookupQuery} onChange={(e) => setLookupQuery(e.target.value)} />
                 </div>
                 <div className="flex-1 space-y-1.5">
-                  <Label htmlFor="af-access-key">Chave privada *</Label>
+                  <Label htmlFor="af-access-key">Chave de acesso *</Label>
                   <Input id="af-access-key" type="password" autoComplete="off" required value={accessKey} onChange={(e) => setAccessKey(e.target.value)} placeholder="Chave de 64 caracteres" />
-                  <a className="text-xs underline text-primary" href={`mailto:${CONTACT_EMAIL}?subject=Recupera%C3%A7%C3%A3o%20do%20acesso%20Portugal365`}>Não tens a chave? Pedir recuperação.</a>
+                  <a className="text-xs underline text-primary" href={`mailto:${CONTACT_EMAIL}?subject=Recupera%C3%A7%C3%A3o%20do%20acesso%20Portugal365`}>Não consegues entrar? Pedir recuperação.</a>
                 </div>
                 <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
-                  {submitting ? "A procurar..." : "Desbloquear Painel"}
+                  {submitting ? "A procurar..." : "Entrar no painel"}
                   <Unlock className="h-4 w-4" />
                 </Button>
               </form>

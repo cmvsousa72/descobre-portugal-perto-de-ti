@@ -109,20 +109,20 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
   });
 
   return {
-    places: feed.data ? places : NO_PLACES,
-    total: hasMore ? total : places.length,
+    places: feed.data && !feed.isPlaceholderData ? places : NO_PLACES,
+    total: feed.isPlaceholderData ? 0 : hasMore ? total : places.length,
     hasMore,
     loadMore: () => void feed.fetchNextPage(),
     loadingMore: feed.isFetchingNextPage,
-    pending: feed.isPending,
+    pending: feed.isPending || feed.isPlaceholderData,
     updating: feed.isPlaceholderData,
     nationalFreeReady: settled && !filters.kinds && coords === null && (Object.keys(DEFAULT_FILTERS) as Array<keyof PlaceFilterState>).every(key => request.filters[key] === (key === "intent" ? "free" : DEFAULT_FILTERS[key])),
     failed: feed.isError,
     retry: () => void feed.refetch(),
     sparse,
     nearby: sparse ? (nearby.data ?? NO_NEARBY) : NO_NEARBY,
-    mapPlaces: map.data?.items ?? NO_PLACES,
-    mapPending: mapOpen && map.isPending,
+    mapPlaces: map.isPlaceholderData ? NO_PLACES : map.data?.items ?? NO_PLACES,
+    mapPending: mapOpen && (map.isPending || map.isPlaceholderData),
     mapSettled: mapOpen && map.isSuccess && !map.isPlaceholderData,
   };
 }
