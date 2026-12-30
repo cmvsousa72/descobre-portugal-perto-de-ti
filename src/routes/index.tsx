@@ -133,7 +133,8 @@ function HomePage() {
   const [filters, setFilters] = useState<PlaceFilterState>({ ...DEFAULT_FILTERS, intent: "free" });
   const [parishes, setParishes] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<"list" | "map" | "split">("split");
-  useEffect(() => { if (!window.matchMedia("(min-width: 1024px)").matches) setViewMode("list"); }, []);
+  const [viewportReady, setViewportReady] = useState(false);
+  useEffect(() => { if (!window.matchMedia("(min-width: 1024px)").matches) setViewMode("list"); setViewportReady(true); }, []);
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
   const [hostName, setHostName] = useState<string | null>(null);
@@ -161,7 +162,7 @@ function HomePage() {
     [brokenPhotos],
   );
 
-  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode !== "list" });
+  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewportReady && viewMode !== "list" });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

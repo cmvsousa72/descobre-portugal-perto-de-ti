@@ -38,6 +38,8 @@ const FONTS_CSS_HREF = `${PROTO}${FONTS_API_HOST}/css2?family=Fraunces:opsz,wght
 
 const TRACKING_OR_QR_PARAMS = [
   "qr",
+  "parceiro_qr",
+  "pre_qr",
   "negocio",
   "distrito",
   "concelho",
@@ -174,8 +176,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: ({ matches }) => {
     const currentMatch = matches[matches.length - 1];
     const pathname = currentMatch?.pathname ?? "/";
-    const searchStr =
-      typeof window !== "undefined" ? window.location.search : "";
+    const searchStr = typeof window !== "undefined" ? window.location.search :
+      new URLSearchParams(Object.entries((currentMatch?.search ?? {}) as Record<string, unknown>)
+        .filter(([,value])=>value!==undefined&&value!==null&&value!=="")
+        .map(([key,value])=>[key,String(value)])).toString();
     const canonicalHref = getCanonicalUrl(pathname);
     const isVariantUrl = hasPersonalizationParams(searchStr);
 

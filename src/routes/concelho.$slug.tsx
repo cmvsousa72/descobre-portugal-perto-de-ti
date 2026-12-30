@@ -27,6 +27,7 @@ export const Route = createFileRoute("/concelho/$slug")({
       meta: [
         { title: seo.title },
         { name: "description", content: seo.description },
+        ...(area.total === 0 ? [{ name: "robots", content: "noindex, follow" }] : []),
         { property: "og:title", content: seo.title },
         { property: "og:description", content: seo.description },
         { property: "og:type", content: "website" },
@@ -109,7 +110,10 @@ function ConcelhoPage() {
         <h2 id="locais-heading" className="font-display text-xl font-bold text-foreground">
           {pt ? `Locais em ${area.name}` : `Places in ${area.name}`}
         </h2>
-        <AreaPlaceList key={area.slug} district={area.district} municipality={area.name} first={page} />
+        {page.total === 0 ? <div className="mt-4 rounded-xl border bg-card p-5 space-y-3">
+          <p className="text-sm text-muted-foreground">{pt ? "Ainda estamos a completar as fichas deste concelho. Conheces um local que vale a pena visitar?" : "We are still completing listings for this municipality. Know a place worth visiting?"}</p>
+          <div className="flex flex-wrap gap-3"><Link to="/sugerir" className="font-semibold text-primary underline">{pt ? "Sugerir um local" : "Suggest a place"}</Link><Link to="/distrito/$slug" params={{slug:area.districtSlug}} className="font-semibold text-primary underline">{pt ? "Explorar o distrito" : "Explore the district"}</Link></div>
+        </div> : <AreaPlaceList key={area.slug} district={area.district} municipality={area.name} first={page} />}
       </section>
     </AreaShell>
   );

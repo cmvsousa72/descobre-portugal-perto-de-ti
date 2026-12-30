@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2, Check, Copy, Download, Heart, ImagePlus, Printer, Share2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import heroPortugal from "@/assets/hero-portugal.jpg";
+import heroPortugal from "@/assets/hero-portugal.webp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
@@ -97,7 +97,7 @@ function KitQrPage() {
   const [registering,setRegistering]=useState(false);
   const [registrationMessage,setRegistrationMessage]=useState("");
   const signature=JSON.stringify([hostName.trim(),businessType.trim(),selectedArea?areaKey(selectedArea):""]);
-  const activePartner=mode==="business" && partner?.signature===signature ? partner.registration : null;
+  const activePartner=mode==="business" && partner?.signature===signature && Date.parse(partner.registration.expira_em)>Date.now() ? partner.registration : null;
 
   const shareUrl = useMemo(() => {
     const url = new URL("/", shareOrigin);
@@ -152,7 +152,7 @@ function KitQrPage() {
   };
   const preparePartner = async () => {
     if(mode!=="business"||!publishConsent) return {url:shareUrl,registration:activePartner,created:false};
-    if(activePartner)return {url:shareUrl,registration:activePartner,created:false};
+    if(activePartner && Date.parse(activePartner.expira_em)>Date.now())return {url:shareUrl,registration:activePartner,created:false};
     const invalid=qrPartnerInputError(hostName,businessType,selectedArea);
     if(invalid){setRegistrationMessage(invalid);return null;}
     setRegistering(true);setRegistrationMessage("");

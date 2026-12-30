@@ -8,7 +8,7 @@ import { areaByKey, areaKey, DISCOVERY_AREAS, setDiscoveryParams } from "@/lib/d
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { recordMetric } from "@/lib/pt365-metrics";
 import { useLanguage } from "@/lib/i18n";
-import heroPortugal from "@/assets/hero-portugal.jpg";
+import heroPortugal from "@/assets/hero-portugal.webp";
 
 export const Route=createFileRoute("/municipios")({
   head:()=>({meta:[{title:"Municípios Portugal365 — Valorizar o território"},{name:"description",content:"Proposta de divulgação digital do território, património gratuito, roteiros e comércio local para municípios portugueses."}]}),

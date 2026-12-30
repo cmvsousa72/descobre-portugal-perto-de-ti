@@ -5,6 +5,8 @@ import {
 } from "lucide-react";
 import { coverSources, getCoverTone, type CoverIconKey, type CoverTone } from "@/lib/place-cover";
 
+import { photoCredit } from "@/lib/photo-credit";
+
 const ICONS: Record<CoverIconKey, LucideIcon> = {
   museus: Landmark,
   miradouros: Mountain,
@@ -100,11 +102,12 @@ export function PlaceCover({
   }, [current, onUnavailable]);
 
   if (!current) return <IconCover icon={icon} alt={alt} compact={compact} />;
-  return (
+  const credit = photoCredit(src);
+  const image = (
     <img
       ref={ref}
       src={current}
-      alt={alt}
+      alt={credit ? `${alt} · ${credit.author} · ${credit.license}` : alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       referrerPolicy="no-referrer"
@@ -112,4 +115,6 @@ export function PlaceCover({
       className={`h-full w-full object-cover ${imageClassName}`}
     />
   );
+  if (!credit || compact || !credit.licenseUrl) return image;
+  return <div className="relative h-full w-full">{image}<span className="absolute bottom-0 right-0 max-w-full bg-black/75 px-1.5 py-0.5 text-[10px] leading-tight text-white">© {credit.author} · {credit.license}</span></div>;
 }
