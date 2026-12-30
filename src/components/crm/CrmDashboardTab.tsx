@@ -143,7 +143,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
             <MapPin className="h-4 w-4 text-primary" />
           </div>
           <p className="mt-2 font-display text-3xl font-bold text-primary tabular-nums">{totalPlaces}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{placesWithPhoto} com foto ({photoCoveragePct}%) • {placesMissingPhoto} sem foto</p>
+          <p className="mt-1 text-xs text-muted-foreground">{placesWithPhoto} com URL ({photoCoveragePct}%) • {placesMissingPhoto} sem URL · inventário administrativo</p>
         </button>
 
         <button type="button" onClick={() => onNavigateTab("empresas")} className="rounded-2xl border border-border bg-card p-5 text-left transition hover:border-primary/40">

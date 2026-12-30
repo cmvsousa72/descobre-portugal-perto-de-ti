@@ -42,9 +42,9 @@ function emptyEmpresa(): CrmEmpresaRecord {
     descricao: "",
     plano: "comercio_local",
     periodo: "anual",
-    estado: "ativo",
+    estado: "pendente",
     codigo_fundador: "",
-    origem: "crm_manual",
+    origem: "pre_carregada",
     destaque: false,
     created_at: new Date().toISOString(),
   };
@@ -73,7 +73,9 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
     if (!supabase) return;
     setSaving(true);
     try {
-      await supabase.from("empresas").update({ estado: "ativo" }).eq("id", emp.id);
+      if (!window.confirm(`Ativar a ficha de "${emp.nome}"? Nenhum pagamento será efetuado.`)) return;
+      const {data,error}=await supabase.from("empresas").update({estado:"ativo"}).eq("id",emp.id).eq("estado","pendente").select("id");
+      if(error||data?.length!==1)throw new Error(error?.message||"Ativação não confirmada; sincroniza a ficha.");
       setMsg(`"${emp.nome}" aprovada e ativada!`);
       if (emp.email) {
         const subject = encodeURIComponent(`Bem-vindo ao Portugal365 — ${emp.nome} já está ativo!`);
@@ -83,7 +85,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
         window.open(`mailto:${emp.email}?subject=${subject}&body=${body}`, "_blank");
       }
       await onRefresh();
-    } finally {
+    } catch(e){setMsg(e instanceof Error?e.message:"Erro ao ativar.");} finally {
       setSaving(false);
     }
   };
@@ -91,15 +93,18 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
   const handleMarkCommissionPaid = async (emp: CrmEmpresaRecord) => {
     if (!supabase) return;
     const { refCode } = extractAffiliateRefFromEmpresa(emp);
-    if (!refCode) return;
+    if (!refCode || !window.confirm("Confirmas que esta comissão já foi paga? Esta ação só regista o pagamento.")) return;
     setSaving(true);
     try {
       const updatedCode = `${refCode} [PAGO]`;
-      await supabase.from("empresas").update({ codigo_fundador: updatedCode }).eq("id", emp.id);
+      let update=supabase.from("empresas").update({codigo_fundador:updatedCode}).eq("id",emp.id);
+      if(emp.codigo_fundador)update=update.eq("codigo_fundador",emp.codigo_fundador);
+      const {data,error}=await update.select("id");
+      if(error||data?.length!==1)throw new Error(error?.message||"Comissão não confirmada.");
       if (editing?.id === emp.id) setEditing({ ...editing, codigo_fundador: updatedCode });
       setMsg(`Comissão do afiliado "${refCode}" marcada como PAGA!`);
       await onRefresh();
-    } finally {
+    } catch(e){setMsg(e instanceof Error?e.message:"Erro ao registar comissão.");} finally {
       setSaving(false);
     }
   };
@@ -138,13 +143,14 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
       };
 
       if (isCreating) {
-        const { error } = await supabase.from("empresas").insert({ ...payload, origem: "crm_manual" });
-        if (error) throw new Error(error.message);
+        const { data,error } = await supabase.from("empresas").insert({ ...payload, origem: "pre_carregada" }).select("id");
+        if (error || data?.length!==1) throw new Error(error?.message||"Criação não confirmada.");
+        setEditing({...editing,id:String(data[0].id),slug});
         setIsCreating(false);
         setMsg("Nova empresa criada com sucesso!");
       } else {
-        const { error } = await supabase.from("empresas").update(payload).eq("id", editing.id);
-        if (error) throw new Error(error.message);
+        const { data,error } = await supabase.from("empresas").update(payload).eq("id", editing.id).select("id");
+        if (error||data?.length!==1) throw new Error(error?.message||"Alteração não confirmada.");
         setMsg("Dados da empresa atualizados com sucesso!");
       }
       await onRefresh();
@@ -156,13 +162,15 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
   };
   const handleDelete = async () => {
     if (!editing || isCreating || !supabase) return;
-    if (!window.confirm(`Eliminar a empresa "${editing.nome}"?`)) return;
+    if (!window.confirm(`Desativar a empresa "${editing.nome}"? O seu registo e histórico são conservados.`)) return;
     setSaving(true);
     try {
-      await supabase.from("empresas").delete().eq("id", editing.id);
+      const {data,error}=await supabase.from("empresas").update({estado:"expirado"}).eq("id",editing.id).select("id");
+      if(error||data?.length!==1)throw new Error(error?.message||"Desativação não confirmada.");
+      setMsg("Empresa desativada.");
       setEditing(null);
       await onRefresh();
-    } finally {
+    } catch(e){setMsg(e instanceof Error?e.message:"Erro ao desativar.");} finally {
       setSaving(false);
     }
   };
@@ -171,7 +179,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap gap-2">
-          {(["todos", "pendente", "ativo", "expirado", "rejeitado"] as const).map((st) => (
+          {(["todos", "pendente", "ativo", "expirado"] as const).map((st) => (
             <button
               key={st}
               type="button"
@@ -281,7 +289,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
                 {!isCreating ? (
                   <Button type="button" variant="destructive" size="sm" onClick={handleDelete} className="gap-1 rounded-full">
                     <Trash2 className="h-3.5 w-3.5" />
-                    Eliminar
+                    Desativar
                   </Button>
                 ) : null}
               </div>
@@ -332,8 +340,8 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
                   <Input value={editing.website} onChange={(e) => setEditing({ ...editing, website: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Estado (pendente / ativo / expirado / rejeitado)</Label>
-                  <Input value={editing.estado} onChange={(e) => setEditing({ ...editing, estado: e.target.value })} />
+                  <Label className="text-xs">Estado</Label>
+                  <select className="h-10 w-full rounded-md border bg-background px-2" value={editing.estado} onChange={(e) => setEditing({ ...editing, estado: e.target.value })}>{["pendente","ativo","expirado"].map(v=><option key={v}>{v}</option>)}</select>
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label className="text-xs">Código Afiliado / Fundador (ex: joao-silva-123 ou joao-silva-123 [PAGO])</Label>

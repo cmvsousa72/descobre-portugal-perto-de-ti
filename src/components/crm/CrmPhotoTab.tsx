@@ -1,40 +1,51 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ImageOff, RefreshCw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CrmPhotoLibrary } from "@/components/crm/CrmPhotoLibrary";
 import { coverSources } from "@/lib/place-cover";
 import { PHOTO_BUCKET, PHOTO_PAGE_SIZE, PHOTO_TABLES, isPhotoProductionHost, optimizePhoto, photoCounts, photoStoragePath, recordKey, validPhotoAddress, type PhotoRecord, type PhotoTable } from "@/lib/crm-photos";
+import { canValidatePhoto, editorialState, latestPhotoReviews, normalizePhotoSearch, type PhotoReview, type PhotoReviewAction } from "@/lib/crm-photo-review";
 import { supabase } from "@/lib/supabase";
 
 const TABLE_LABELS: Record<PhotoTable, string> = { recursos_turisticos: "Recursos turísticos", monumentos: "Monumentos", miradouros: "Miradouros" };
 type Check = "loaded" | "failed";
-type Filter = "all" | "missing" | "invalid" | "repeated" | "failed";
+type Filter = "pending" | "all" | "missing" | "invalid" | "repeated" | "failed" | "wrong" | "approved";
+const actionLabels: Record<PhotoReviewAction, string> = { validar:"Validada", incorreta:"Incorreta", reabrir:"Reaberta", substituir:"Substituída", repor:"Reposta" };
 
-/** Try the same Wikimedia candidates as public cards. Only visible thumbnails are requested. */
-function PhotoPreview({ value, alt, onResult }: { value: string; alt: string; onResult?: (status: Check) => void }) {
+/** A technical test, never a visual or licence decision. */
+function PhotoPreview({ value, alt, onResult, eager = false, contain = false }: { value: string; alt: string; onResult?: (status: Check) => void; eager?: boolean; contain?: boolean }) {
   const sources = useMemo(() => coverSources(validPhotoAddress(value), 960), [value]);
   const [attempt, setAttempt] = useState(0);
   const current = sources[attempt];
-  return current ? <img src={current} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-lg object-cover" onLoad={() => onResult?.("loaded")} onError={() => {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (image.current?.complete && image.current.naturalWidth > 0) onResult?.("loaded");
+  }, [current, onResult]);
+  return current ? <img ref={image} src={current} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" className={"aspect-[4/3] w-full rounded-lg bg-muted " + (contain?"object-contain":"object-cover")} onLoad={() => onResult?.("loaded")} onError={() => {
     if (attempt + 1 >= sources.length) onResult?.("failed");
     setAttempt((n) => n + 1);
   }} /> : <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg border border-dashed bg-muted"><ImageOff className="h-6 w-6 text-muted-foreground" /></div>;
 }
 
-function PhotoReplacement({ row, onSaved, onClose }: { row: PhotoRecord; onSaved: (row: PhotoRecord) => void; onClose: () => void }) {
+function PhotoReplacement({ row, history, available, onSaved, onClose }: { row: PhotoRecord; history: PhotoReview[]; available: boolean; onSaved: (review: PhotoReview) => void; onClose: () => void }) {
   const [address, setAddress] = useState(row.imagem_url ?? "");
   const [blob, setBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [originalSize, setOriginalSize] = useState(0);
   const [rights, setRights] = useState(false);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
-  const [previous, setPrevious] = useState<string | null>(null);
-  const [canRestore, setCanRestore] = useState(false);
+  const [currentCheck, setCurrentCheck] = useState<Check>();
+  const [candidateCheck, setCandidateCheck] = useState<Check>();
   const test = typeof window === "undefined" || !isPhotoProductionHost(window.location.hostname);
+  const currentState = editorialState(row.imagem_url, history[0]);
+  const changed = Boolean(blob) || validPhotoAddress(address) !== validPhotoAddress(row.imagem_url);
+  const candidateValid = canValidatePhoto(candidateCheck === "loaded", rights, Boolean(blob || validPhotoAddress(address)));
+  const restore = history.find(h => (h.acao === "substituir" || h.acao === "repor") && h.imagem_url === row.imagem_url && h.anterior_url !== row.imagem_url);
   useEffect(() => {
     if (!blob) { setPreviewUrl(""); return; }
     const url = URL.createObjectURL(blob);
@@ -43,33 +54,37 @@ function PhotoReplacement({ row, onSaved, onClose }: { row: PhotoRecord; onSaved
   }, [blob]);
 
   function chooseUrl(url: string) {
-    setAddress(url); setBlob(null); setRights(false); setLibrary(false); setMessage("");
+    setAddress(url); setBlob(null); setRights(false); setCandidateCheck(undefined); setLibrary(false); setMessage("");
   }
 
   async function pick(file: File) {
     setBusy(true); setFailed(false); setMessage("");
     try {
       const optimized = await optimizePhoto(file);
-      setBlob(optimized); setOriginalSize(file.size); setRights(false);
-      setMessage("Fotografia otimizada. Confirma o local e os direitos de utilização antes de publicar.");
+      setBlob(optimized); setOriginalSize(file.size); setRights(false); setCandidateCheck(undefined);
+      setMessage("Fotografia otimizada. Confirma o local e os direitos de utilização.");
     } catch (e) { setFailed(true); setMessage(e instanceof Error ? e.message : "Não foi possível preparar a imagem."); }
     finally { setBusy(false); }
   }
 
-  async function publish() {
-    if (!supabase || busy || !rights) return;
-    if (!blob && !validPhotoAddress(address)) { setFailed(true); setMessage("Seleciona uma fotografia HTTPS válida."); return; }
-    const confirmation = test ? "Simular a associação da fotografia? Nenhum ficheiro ou registo será alterado." : `Publicar a nova fotografia de "${row.nome}"? A imagem anterior não será apagada.`;
-    if (!window.confirm(confirmation)) return;
-    if (test) { setMessage("Simulação concluída. A fotografia está apenas nesta sessão de teste; nada foi enviado para a base de dados."); setFailed(false); return; }
+  async function save(action: PhotoReviewAction) {
+    if (busy || !available) return;
+    if (action === "validar" && (!canValidatePhoto(currentCheck === "loaded", rights, Boolean(validPhotoAddress(row.imagem_url))) || changed)) return;
+    if (action === "substituir" && (!changed || !candidateValid)) return;
+    if (action === "repor" && !restore) return;
+    if (action === "incorreta" && !note.trim()) { setFailed(true); setMessage("Regista o motivo da rejeição (ex.: pertence a outro concelho)."); return; }
+    let next = action === "repor" ? restore!.anterior_url : action === "substituir" ? validPhotoAddress(address) : row.imagem_url;
+    if ((action === "substituir" || action === "repor") && !window.confirm(action === "repor" ? "Repor a associação anterior? A fotografia volta a ficar por rever." : "Publicar esta fotografia nesta ficha? O ficheiro anterior e o histórico são preservados.")) return;
+    if (test) {
+      if (action === "substituir" && blob) { setMessage("Simulação concluída: ficheiro preparado, não enviado para o Supabase."); setFailed(false); return; }
+      onSaved({id:crypto.randomUUID(),tabela:row.table,local_id:row.id,imagem_url:next,anterior_url:row.imagem_url,estado:action==="validar"||action==="substituir"?"validada":action==="incorreta"?"incorreta":"por_rever",acao:action,nota:note,criado_em:new Date().toISOString()});
+      setMessage("Simulação guardada apenas nesta sessão."); setFailed(false); setRights(false); return;
+    }
+    if (!supabase) return;
     setBusy(true); setMessage(""); setFailed(false);
-    let next = validPhotoAddress(address);
     let uploaded = false;
     try {
-      // Verify the exact original table and primary key and prevent overwriting a concurrent change.
-      const current = await supabase.from(row.table).select("imagem_url").eq("id", row.id).single();
-      if (current.error || current.data?.imagem_url !== row.imagem_url) throw new Error("A fotografia original mudou. Fecha a ficha e sincroniza antes de continuar.");
-      if (blob) {
+      if (action === "substituir" && blob) {
         const path = photoStoragePath(row.table, row.slug || row.nome, crypto.randomUUID(), blob.type);
         const bucket = supabase.storage.from(PHOTO_BUCKET);
         const result = await bucket.upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: "31536000" });
@@ -78,57 +93,74 @@ function PhotoReplacement({ row, onSaved, onClose }: { row: PhotoRecord; onSaved
         uploaded = true;
         setAddress(next); setBlob(null);
       }
-      const update = supabase.from(row.table).update({ imagem_url: next }).eq("id", row.id);
-      const constrained = row.imagem_url === null ? update.is("imagem_url", null) : update.eq("imagem_url", row.imagem_url);
-      const result = await constrained.select("id,imagem_url");
-      if (result.error || result.data?.length !== 1 || result.data[0]?.imagem_url !== next) throw new Error(result.error?.message || "A ficha não foi atualizada; verifica a sessão e sincroniza.");
-      setPrevious(row.imagem_url); setCanRestore(Boolean(validPhotoAddress(row.imagem_url)));
-      onSaved({ ...row, imagem_url: next }); setRights(false);
-      setMessage("Fotografia publicada. A imagem anterior não foi eliminada.");
+      const result = await supabase.rpc("pt365_rever_foto", {p_tabela:row.table,p_local_id:row.id,p_atual:row.imagem_url,p_nova:next,p_acao:action,p_nota:note.trim()});
+      if (result.error || !result.data) throw new Error(result.error?.message || "A alteração não foi confirmada.");
+      const record = (Array.isArray(result.data) ? result.data[0] : result.data) as PhotoReview;
+      if (!record?.id || record.local_id !== row.id || record.tabela !== row.table || record.imagem_url !== next) throw new Error("A alteração não foi confirmada. Sincroniza antes de continuar.");
+      onSaved(record); setAddress(next ?? ""); setBlob(null); setRights(false); setNote(""); if(next!==row.imagem_url)setCurrentCheck(undefined); setCandidateCheck(undefined);
+      setMessage(action === "substituir" || action === "repor" ? "Fotografia atualizada e registada no histórico." : "Decisão guardada no histórico. A fotografia pública não foi alterada.");
     } catch (e) {
       setFailed(true);
-      setMessage((e instanceof Error ? e.message : "Falha ao publicar.") + (uploaded ? " O novo ficheiro ficou no armazenamento, mas não foi possível confirmar a associação; o endereço foi mantido no editor." : ""));
+      setMessage((e instanceof Error ? e.message : "Falha ao guardar.") + (uploaded ? " O ficheiro foi enviado mas a associação não foi confirmada; o endereço foi mantido." : ""));
     } finally { setBusy(false); }
   }
 
-  return <section id="crm-photo-editor-top" className="scroll-mt-32 space-y-4 rounded-2xl border bg-card p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-display text-xl font-bold">{row.nome}</h3><p className="text-sm text-muted-foreground">{row.concelho} · {TABLE_LABELS[row.table]}</p></div><Button variant="outline" type="button" disabled={busy} onClick={onClose}>Fechar</Button></div>
+  return <section id="crm-photo-editor-top" className="scroll-mt-24 space-y-4 rounded-2xl border-2 border-primary/30 bg-card p-4">
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-display text-xl font-bold">{row.nome}</h3><p className="text-sm text-muted-foreground">{row.concelho} · {TABLE_LABELS[row.table]} · {currentState.replace("_"," ")}</p></div><Button variant="outline" type="button" disabled={busy} onClick={onClose}>Fechar ficha</Button></div>
     <div className="grid gap-3 sm:grid-cols-2">
-      <div className="space-y-1"><h4 className="text-sm font-semibold">Fotografia atual</h4><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} />{row.imagem_url && <a className="block truncate text-xs text-primary hover:underline" href={validPhotoAddress(row.imagem_url) || undefined} target="_blank" rel="noreferrer">Ver endereço original</a>}</div>
-      <div className="space-y-1"><h4 className="text-sm font-semibold">Pré-visualização da alteração</h4>{previewUrl ? <img src={previewUrl} className="aspect-[4/3] w-full rounded-lg object-cover" alt="Nova fotografia" /> : <PhotoPreview key={address} value={address} alt="Nova fotografia" />}
+      <div className="space-y-1"><h4 className="text-sm font-semibold">1. Fotografia atual</h4><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} eager contain onResult={setCurrentCheck}/><p className="text-xs text-muted-foreground">{currentCheck==="loaded"?"Carrega corretamente":currentCheck==="failed"?"Falhou neste navegador":validPhotoAddress(row.imagem_url)?"A testar...":"Sem endereço válido"}</p>{validPhotoAddress(row.imagem_url) && <a className="block truncate text-xs text-primary hover:underline" href={validPhotoAddress(row.imagem_url)} target="_blank" rel="noreferrer">Abrir fotografia original</a>}</div>
+      <div className="space-y-1"><h4 className="text-sm font-semibold">2. Substituição (opcional)</h4>{previewUrl ? <img src={previewUrl} onLoad={()=>setCandidateCheck("loaded")} onError={()=>setCandidateCheck("failed")} className="aspect-[4/3] w-full rounded-lg bg-muted object-contain" alt="Nova fotografia" /> : changed ? <PhotoPreview key={address} value={address} alt="Nova fotografia" eager contain onResult={setCandidateCheck}/> : <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Nenhuma alteração preparada</div>}
         {blob && <p className="text-xs text-muted-foreground">{Math.round(originalSize / 1024)} KB → {Math.round(blob.size / 1024)} KB após otimização</p>}
+        {changed && <p className="text-xs text-muted-foreground">{candidateCheck==="loaded"?"Pré-visualização disponível":candidateCheck==="failed"?"A imagem não carregou":"A aguardar pré-visualização"}</p>}
       </div>
     </div>
     <div className="flex flex-wrap items-center gap-2">
       <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><Upload className="h-4 w-4" />Carregar fotografia<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => {const file = e.target.files?.[0]; if (file) void pick(file); e.target.value = "";}} /></label>
       <Button type="button" variant="outline" disabled={busy} onClick={() => setLibrary((x) => !x)}>{library ? "Fechar biblioteca" : "Escolher da biblioteca"}</Button>
-      {canRestore && previous && <Button type="button" variant="outline" disabled={busy} onClick={() => chooseUrl(previous)}>Preparar reposição anterior</Button>}
+      <Button type="button" variant="outline" disabled={busy} asChild><a href={"https://commons.wikimedia.org/w/index.php?search="+encodeURIComponent(row.nome+" "+row.concelho)+"&title=Special:MediaSearch&type=image"} target="_blank" rel="noreferrer">Procurar no Commons</a></Button>
     </div>
-    <label className="block space-y-1 text-sm font-medium">Ou introduz o endereço da fotografia<Input disabled={busy} value={blob ? "" : address} placeholder="https://..." onChange={(e) => chooseUrl(e.target.value)} /></label>
-    {library && <CrmPhotoLibrary onSelect={chooseUrl} initialFolder={row.table} />}
-    <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rights} disabled={busy} onChange={(e) => setRights(e.target.checked)} />Confirmo que esta fotografia corresponde ao local e que tenho autorização ou licença para a utilizar.</label>
-    <p className="text-xs text-muted-foreground">Só é alterado o campo da fotografia. O ficheiro anterior é preservado. O rascunho é local e não persiste ao fechar esta sessão.</p>
+    <label className="block space-y-1 text-sm font-medium">Endereço direto HTTPS da nova imagem<Input disabled={busy} value={blob ? "" : address} placeholder="https://..." onChange={(e) => chooseUrl(e.target.value)} /></label>
+    {library && <CrmPhotoLibrary onSelect={chooseUrl} initialFolder={row.table}/>}
+    <div className="space-y-2 rounded-lg border p-3">
+      <h4 className="font-semibold">3. Decisão editorial</h4>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rights} disabled={busy} onChange={(e) => setRights(e.target.checked)} />Confirmo visualmente o local e tenho autorização/licença (incluindo os requisitos de atribuição, se aplicáveis).</label>
+      <label className="block space-y-1 text-sm">Nota / fonte / autor / licença (obrigatório se incorreta)<Input maxLength={1000} disabled={busy} value={note} onChange={e=>setNote(e.target.value)} placeholder="Ex.: corresponde à igreja; autor e licença CC BY-SA"/></label>
+      {!available && <p role="alert" className="text-sm text-destructive">Histórico indisponível. Escrita bloqueada; sincroniza ou verifica a instalação da base de dados.</p>}
+      <div className="flex flex-wrap gap-2">
+        {changed ? <Button type="button" disabled={busy||!available||!candidateValid} onClick={()=>void save("substituir")}>{test?"Simular substituição":"Publicar substituição"}</Button> : <Button type="button" disabled={busy||!available||!canValidatePhoto(currentCheck==="loaded",rights,Boolean(validPhotoAddress(row.imagem_url)))} onClick={()=>void save("validar")}>Validar fotografia atual</Button>}
+        <Button type="button" variant="outline" disabled={busy||!available||!row.imagem_url||!note.trim()} onClick={()=>void save("incorreta")}>Marcar incorreta</Button>
+        <Button type="button" variant="outline" disabled={busy||!available||currentState==="por_rever"} onClick={()=>void save("reabrir")}>Voltar a rever</Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={()=>{chooseUrl(row.imagem_url??"");setNote("");setFailed(false);setMessage("Alterações descartadas.");}}>Descartar</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Marcar incorreta não apaga nem oculta automaticamente a fotografia. Só a substituição ou reposição altera a imagem pública.</p>
+    </div>
     {message && <p role="status" className={failed ? "rounded-lg bg-destructive/10 p-3 text-sm text-destructive" : "rounded-lg bg-muted p-3 text-sm"}>{message}</p>}
-    <div className="flex flex-wrap gap-2"><Button type="button" disabled={busy || !rights || (!blob && !validPhotoAddress(address))} onClick={() => void publish()}>{busy ? "A processar..." : test ? "Simular publicação" : "Publicar fotografia"}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => {chooseUrl(row.imagem_url ?? ""); setFailed(false); setMessage("Alterações descartadas.");}}>Descartar</Button></div>
+    <div className="space-y-2 border-t pt-3"><h4 className="font-semibold">Histórico da fotografia</h4>{history.length===0?<p className="text-sm text-muted-foreground">Ainda sem decisões registadas.</p>:history.slice(0,8).map(h=><div key={h.id} className="text-xs border-l-2 pl-2"><strong>{actionLabels[h.acao]}</strong> · {new Date(h.criado_em).toLocaleString("pt-PT")}{h.nota&&<p>{h.nota}</p>}</div>)}
+      {restore && <Button type="button" size="sm" variant="outline" disabled={busy||!available} onClick={()=>void save("repor")}>Repor fotografia anterior</Button>}
+    </div>
   </section>;
 }
 
-export function CrmPhotoTab() {
+export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: string | null; onChanged?: () => void} = {}) {
   const [rows, setRows] = useState<PhotoRecord[]>([]);
+  const [reviews, setReviews] = useState<PhotoReview[]>([]);
+  const [reviewReady, setReviewReady] = useState(false);
   const [query, setQuery] = useState("");
   const [tableFilter, setTableFilter] = useState<PhotoTable | "all">("all");
-  const [filter, setFilter] = useState<Filter>("missing");
+  const [filter, setFilter] = useState<Filter>("pending");
   const [mode, setMode] = useState<"audit" | "library">("audit");
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [testPage,setTestPage]=useState("");
+  const [selected, setSelected] = useState<string | null>(initialSelected ?? null);
   const [busy, setBusy] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
+  const run = useRef(0);
 
   async function load() {
     if (!supabase) { setErrors(["Supabase indisponível."]); setBusy(false); return; }
-    const client = supabase;
-    setBusy(true); setErrors([]); setChecks({}); setSelected(null); setPage(0);
+    const client = supabase, version = ++run.current;
+    setBusy(true); setErrors([]); setChecks({}); setPage(0); setTestPage(""); setReviewReady(false);
     const results = await Promise.all(PHOTO_TABLES.map(async (table) => {
       const records: PhotoRecord[] = [];
       try {
@@ -141,52 +173,82 @@ export function CrmPhotoTab() {
         return { records, error: "" };
       } catch (e) { return { records, error: TABLE_LABELS[table] + ": " + (e instanceof Error ? e.message : "erro na leitura") }; }
     }));
-    setRows(results.flatMap((r) => r.records)); setErrors(results.map((r) => r.error).filter(Boolean)); setBusy(false);
+    const history: PhotoReview[] = [];
+    let reviewError = "";
+    try {
+      for (let offset = 0; ; offset += 500) {
+        const {data,error} = await client.from("pt365_foto_revisoes").select("id,tabela,local_id,imagem_url,anterior_url,estado,acao,nota,criado_em").order("criado_em",{ascending:false}).order("id",{ascending:false}).range(offset,offset+499);
+        if (error) throw new Error(error.message);
+        history.push(...(data??[]) as PhotoReview[]);
+        if ((data?.length??0)<500) break;
+      }
+    } catch (e) { reviewError="Histórico: "+(e instanceof Error?e.message:"erro na leitura"); }
+    if (version !== run.current) return;
+    setRows(results.flatMap((r) => r.records)); setReviews(history); setReviewReady(!reviewError);
+    setErrors([...results.map(r=>r.error),reviewError].filter(Boolean)); setBusy(false);
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); return ()=>{run.current++}; }, []);
 
   const summary = useMemo(() => photoCounts(rows), [rows]);
+  const latest = useMemo(()=>latestPhotoReviews(reviews),[reviews]);
+  const stateOf = (row:PhotoRecord)=>editorialState(row.imagem_url, latest.get(recordKey(row)));
   const failedCount = Object.values(checks).filter((value) => value === "failed").length;
   const checkedCount = Object.keys(checks).length;
+  const approved = rows.filter(r=>stateOf(r)==="validada").length;
+  const wrong = rows.filter(r=>stateOf(r)==="incorreta").length;
+  const pending = rows.length-approved-wrong;
   const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase("pt");
+    const term = normalizePhotoSearch(query);
     return rows.filter((row) => {
-      const url = validPhotoAddress(row.imagem_url);
+      const url = validPhotoAddress(row.imagem_url), state=editorialState(row.imagem_url, latest.get(recordKey(row)));
       if (tableFilter !== "all" && row.table !== tableFilter) return false;
-      if (term && ![row.nome, row.slug, row.distrito, row.concelho].some((text) => text.toLocaleLowerCase("pt").includes(term))) return false;
+      if (term && ![row.nome, row.slug, row.distrito, row.concelho].some((text) => normalizePhotoSearch(text).includes(term))) return false;
       if (filter === "missing") return !row.imagem_url?.trim();
       if (filter === "invalid") return !!row.imagem_url?.trim() && !url;
       if (filter === "repeated") return summary.repeated.has(url);
       if (filter === "failed") return checks[recordKey(row)] === "failed";
+      if (filter === "pending") return state==="por_rever";
+      if (filter === "approved") return state==="validada";
+      if (filter === "wrong") return state==="incorreta";
       return true;
     }).sort((a,b) => a.nome.localeCompare(b.nome,"pt"));
-  }, [rows, query, filter, tableFilter, summary, checks]);
+  }, [rows, query, filter, tableFilter, summary, checks, latest]);
   const maxPage = Math.max(0, Math.ceil(filtered.length / PHOTO_PAGE_SIZE) - 1);
   const currentPage = Math.min(page, maxPage);
+  const pageKey=JSON.stringify([currentPage,query,filter,tableFilter]);
+  const pageRows=filtered.slice(currentPage*PHOTO_PAGE_SIZE,(currentPage+1)*PHOTO_PAGE_SIZE);
   const active = rows.find((row) => recordKey(row) === selected);
   const test = typeof window === "undefined" || !isPhotoProductionHost(window.location.hostname);
 
   return <section className="space-y-4">
-    <div className="flex flex-wrap justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">Fotografias</h2><p className="text-sm text-muted-foreground">Auditoria, biblioteca oficial e substituição manual de imagens.</p></div><Button variant="outline" type="button" disabled={busy} onClick={() => void load()}><RefreshCw className="h-4 w-4" /> Sincronizar</Button></div>
-    {test && <p className="rounded-lg border bg-muted p-3 text-sm">Versão de teste: as substituições são simulações e nenhum novo ficheiro é enviado para o Supabase.</p>}
+    <div className="flex flex-wrap justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">Curadoria de fotografias</h2><p className="text-sm text-muted-foreground">Verifica o local, a imagem e a licença; guarda cada decisão separadamente.</p></div><Button variant="outline" type="button" disabled={busy} onClick={() => void load()}><RefreshCw className="h-4 w-4" /> Sincronizar</Button></div>
+    {test && <p className="rounded-lg border bg-muted p-3 text-sm">Versão de teste: as decisões e substituições são simulações, sem escrever no Supabase.</p>}
     {errors.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">Inventário incompleto: {errors.join("; ")}</div>}
-    <div className="flex flex-wrap gap-2"><Button variant={mode === "audit" ? "default" : "outline"} onClick={() => setMode("audit")}>Auditoria das fichas</Button><Button variant={mode === "library" ? "default" : "outline"} onClick={() => setMode("library")}>Biblioteca de fotografias</Button></div>
+    <div className="flex flex-wrap gap-2"><Button variant={mode === "audit" ? "default" : "outline"} onClick={() => setMode("audit")}>Fila de revisão</Button><Button variant={mode === "library" ? "default" : "outline"} onClick={() => setMode("library")}>Biblioteca de fotografias</Button></div>
     {mode === "library" ? <CrmPhotoLibrary /> : <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[["Fichas", rows.length], ["Sem fotografia", summary.missing], ["URL repetido", summary.matched], ["Falha nesta sessão", failedCount]].map(([label, count]) => <div key={label} className="rounded-xl border bg-card p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-2xl font-bold">{busy ? "…" : count}</p></div>)}
+        {([["Por rever",pending,"pending"],["Validadas",approved,"approved"],["Incorretas",wrong,"wrong"],["Sem fotografia",summary.missing,"missing"]] as const).map(([label,count,id])=><button type="button" key={id} onClick={()=>{setFilter(id);setPage(0);}} className={"rounded-xl border bg-card p-3 text-left "+(filter===id?"border-primary ring-1 ring-primary":"")}><p className="text-xs text-muted-foreground">{label}</p><p className="text-2xl font-bold">{busy || (!reviewReady&&id!=="missing") ? "…" : count}</p></button>)}
       </div>
+      <p className="text-xs text-muted-foreground">{rows.length} fichas no inventário · A validação editorial é manual. Imagens visíveis são testadas no navegador; carregar não significa corresponder ao local.</p>
       <div className="flex flex-wrap gap-2">
-        {([["missing","Sem fotografia"],["all","Todas"],["invalid",`URL inválido (${summary.invalid})`],["repeated","URL repetido"],["failed","Falha de carregamento"]] as const).map(([id,label]) => <Button size="sm" key={id} variant={filter === id ? "default" : "outline"} onClick={() => {setFilter(id);setPage(0);}}>{label}</Button>)}
+        {([["all","Todas"],["invalid",`URL inválido (${summary.invalid})`],["repeated",`URL repetido (${summary.matched})`],["failed",`Falha técnica (${failedCount})`]] as const).map(([id,label]) => <Button size="sm" key={id} variant={filter === id ? "default" : "outline"} onClick={() => {setFilter(id);setPage(0);}}>{label}</Button>)}
       </div>
       <div className="flex flex-wrap gap-2"><Input aria-label="Pesquisar fichas" className="min-w-[220px] flex-1" placeholder="Pesquisar nome, distrito ou concelho" value={query} onChange={(e) => {setQuery(e.target.value); setPage(0);}} /><select aria-label="Tipo de ficha" value={tableFilter} className="rounded-md border bg-background px-3 text-sm" onChange={(e) => {setTableFilter(e.target.value as PhotoTable | "all"); setPage(0);}}><option value="all">Todos os tipos</option>{PHOTO_TABLES.map((table) => <option key={table} value={table}>{TABLE_LABELS[table]}</option>)}</select></div>
-      <p className="text-xs text-muted-foreground">{filtered.length} fichas neste filtro · {checkedCount} imagens verificadas pelo navegador nesta sessão. Uma falha de carregamento não prova que a fotografia esteja errada.</p>
-      {busy && <p role="status" className="text-sm text-muted-foreground">A consultar o inventário original...</p>}
-      {active && <PhotoReplacement key={recordKey(active)} row={active} onClose={() => setSelected(null)} onSaved={(updated) => { setRows((current) => current.map((row) => recordKey(row) === recordKey(updated) ? updated : row)); setChecks((current) => { const next = { ...current }; delete next[recordKey(updated)]; return next; }); }} />}
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{filtered.length} fichas neste filtro · {checkedCount} testes técnicos nesta sessão. Uma falha pode resultar da ligação à Internet.</p><Button size="sm" variant="outline" type="button" disabled={busy||!pageRows.length||testPage===pageKey} onClick={()=>setTestPage(pageKey)}>{testPage===pageKey?"Teste desta página solicitado":`Testar imagens desta página (${pageRows.length})`}</Button></div>
+      {busy && <p role="status" className="text-sm text-muted-foreground">A consultar o inventário e o histórico...</p>}
+      {active && <PhotoReplacement key={recordKey(active)} row={active} available={reviewReady&&!busy} history={reviews.filter(r=>r.tabela===active.table&&r.local_id===active.id).sort((a,b)=>b.criado_em.localeCompare(a.criado_em)||b.id.localeCompare(a.id))} onClose={() => setSelected(null)} onSaved={(review) => {
+        setReviews(previous=>[review,...previous]);
+        if (review.imagem_url!==active.imagem_url) {
+          setRows(current=>current.map(row=>recordKey(row)===recordKey(active)?{...row,imagem_url:review.imagem_url}:row));
+          setChecks(current=>{const next={...current};delete next[recordKey(active)];return next;});
+          if(!test) onChanged?.();
+        }
+      }} />}
       {!busy && !filtered.length && <p className="rounded-lg border p-4 text-sm text-muted-foreground">Não existem fichas neste filtro.</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {filtered.slice(currentPage * PHOTO_PAGE_SIZE, (currentPage + 1) * PHOTO_PAGE_SIZE).map((row) => {
-          const key = recordKey(row); const status = checks[key];
-          return <article className="space-y-2 rounded-xl border bg-card p-2" key={key}><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} onResult={(result) => setChecks((current) => current[key] === result ? current : { ...current, [key]: result })} /><p className="line-clamp-2 min-h-9 text-sm font-semibold">{row.nome}</p><p className="truncate text-xs text-muted-foreground">{row.concelho} · {TABLE_LABELS[row.table]}</p><p className="text-xs text-muted-foreground">{status === "loaded" ? "Carregou no navegador" : status === "failed" ? "Falhou nesta sessão" : row.imagem_url ? "Por verificar" : "Sem fotografia"}</p><Button size="sm" variant="outline" className="w-full" onClick={() => {setSelected(key); requestAnimationFrame(() => document.getElementById("crm-photo-editor-top")?.scrollIntoView({block:"start"}));}}>Rever fotografia</Button></article>;
+        {pageRows.map((row) => {
+          const key = recordKey(row); const status = checks[key], state=stateOf(row);
+          return <article className="space-y-2 rounded-xl border bg-card p-2" key={key}><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} eager={testPage===pageKey} onResult={(result) => setChecks((current) => current[key] === result ? current : { ...current, [key]: result })} /><p className="line-clamp-2 min-h-9 text-sm font-semibold">{row.nome}</p><p className="truncate text-xs text-muted-foreground">{row.concelho} · {TABLE_LABELS[row.table]}</p><p className={"text-xs font-semibold "+(state==="validada"?"text-green-700":state==="incorreta"?"text-destructive":"text-muted-foreground")}>{state==="validada"?"Validada":state==="incorreta"?"Incorreta":"Por rever"}</p><p className="text-xs text-muted-foreground">{status === "loaded" ? "Teste: carregou" : status === "failed" ? "Teste: falhou" : !row.imagem_url ? "Sem fotografia" : !validPhotoAddress(row.imagem_url)?"URL inválido":"Sem teste técnico"}</p><Button size="sm" variant="outline" className="w-full" onClick={() => {setSelected(key); requestAnimationFrame(() => document.getElementById("crm-photo-editor-top")?.scrollIntoView({block:"start"}));}}>Rever fotografia</Button></article>;
         })}
       </div>
       <div className="flex items-center justify-between gap-3"><Button size="sm" variant="outline" disabled={currentPage === 0 || busy} onClick={() => setPage(currentPage - 1)}>Anterior</Button><span className="text-xs text-muted-foreground">Página {currentPage + 1} de {maxPage + 1}</span><Button size="sm" variant="outline" disabled={currentPage >= maxPage || busy} onClick={() => setPage(currentPage + 1)}>Seguinte</Button></div>

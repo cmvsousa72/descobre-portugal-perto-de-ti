@@ -41,9 +41,8 @@ import {
   type CrmPlaceRecord,
   type CrmSugestaoRecord,
 } from "@/lib/crm-curadoria";
-import { isPhotoProductionHost } from "@/lib/crm-photos";
+import { PHOTO_TABLES, isPhotoProductionHost } from "@/lib/crm-photos";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { PONTOS_VIEW } from "@/lib/pontos-interesse";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin/curadoria")({
@@ -83,6 +82,8 @@ function CuradoriaCrmPage() {
   const [production,setProduction]=useState(false);
   useEffect(()=>setProduction(isPhotoProductionHost(window.location.hostname)),[]);
   const [activeTab, setActiveTab] = useState<CrmTabId>("dashboard");
+  const [photoTarget,setPhotoTarget]=useState<string|null>(null);
+  function openPhoto(key:string){setPhotoTarget(key);setActiveTab("fotografias");}
   const [loadingAll, setLoadingAll] = useState(false);
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
 
@@ -98,13 +99,16 @@ function CuradoriaCrmPage() {
       const [placeResult, eResult, sResult] = await Promise.all([
         (async () => {
           if (!supabase) return { rows: [] as Array<Record<string, unknown>>, error: "Supabase indisponível." };
-          const rows: Array<Record<string, unknown>> = [];
-          for (let offset = 0; ; offset += 500) {
-            const { data, error } = await supabase.from(PONTOS_VIEW).select("*").order("id").range(offset, offset + 499);
-            if (error) return { rows, error: error.message };
-            rows.push(...((data ?? []) as Array<Record<string, unknown>>));
-            if ((data?.length ?? 0) < 500) return { rows, error: null };
-          }
+          const sourceResults = await Promise.all(PHOTO_TABLES.map(async tabela=>{
+            const rows: Array<Record<string, unknown>>=[];
+            for(let offset=0;;offset+=500){
+              const {data,error}=await supabase!.from(tabela).select("*").order("id").range(offset,offset+499);
+              if(error)return {rows,error:tabela+": "+error.message};
+              rows.push(...((data??[]) as Array<Record<string,unknown>>).map(row=>({...row,origem_tabela:tabela,categoria:tabela==="recursos_turisticos"?row.categoria:tabela,subtipo:row.subtipo??row.tipo})));
+              if((data?.length??0)<500)return {rows,error:null};
+            }
+          }));
+          return {rows:sourceResults.flatMap(r=>r.rows),error:sourceResults.map(r=>r.error).filter(Boolean).join("; ")||null};
         })(),
         supabase.from("empresas").select("*").order("criado_em", { ascending: false }).limit(1000),
         supabase.from("comercio_local_sugestoes").select("*").order("created_at", { ascending: false }).limit(1000),
@@ -224,8 +228,8 @@ function CuradoriaCrmPage() {
 
   const tabs: Array<{ id: CrmTabId; label: string; badge?: number; icon: typeof BarChart3 }> = [
     { id: "dashboard", label: "Relatórios & Gráficos", icon: BarChart3 },
-    { id: "locais", label: "Locais & Fotos", badge: places.length, icon: MapPin },
-    { id: "fotografias", label: "Biblioteca de fotografias", icon: Images },
+    { id: "locais", label: "Fichas do guia", badge: places.length, icon: MapPin },
+    { id: "fotografias", label: "Curadoria de fotografias", icon: Images },
     { id: "indicadores", label: "Impacto & Qualidade", icon: ChartColumnIncreasing },
     { id: "agenda", label: "Agenda municipal", icon: CalendarDays },
     { id: "comercial", label: "CRM Comercial", icon: BriefcaseBusiness },
@@ -297,7 +301,7 @@ function CuradoriaCrmPage() {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {setPhotoTarget(null);setActiveTab(tab.id);}}
                     className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition ${
                       active ? "bg-primary text-primary-foreground shadow-xs" : "border border-border bg-card text-foreground/80 hover:bg-muted"
                     }`}
@@ -317,13 +321,13 @@ function CuradoriaCrmPage() {
             {activeTab === "dashboard" ? (
               <CrmDashboardTab places={places} empresas={empresas} sugestoes={sugestoes} onNavigateTab={(t) => setActiveTab(t as CrmTabId)} />
             ) : null}
-            {!production && ["comercial","locais","empresas","afiliados","sugestoes"].includes(activeTab) && <p className="rounded-lg border bg-muted p-3 text-sm">Nesta pré-visualização, os módulos antigos ficam em leitura para proteger os dados reais. Os novos editores permitem simulações.</p>}
+            {!production && ["comercial","empresas","afiliados","sugestoes"].includes(activeTab) && <p className="rounded-lg border bg-muted p-3 text-sm">Nesta pré-visualização, os módulos antigos ficam em leitura para proteger os dados reais. Os novos editores permitem simulações.</p>}
             {activeTab === "comercial" ? <fieldset disabled={!production}><CrmCommercialTab /></fieldset> : null}
             {activeTab === "editor" ? <CrmSiteEditorTab /> : null}
-            {activeTab === "fotografias" ? <CrmPhotoTab /> : null}
-            {activeTab === "locais" ? <fieldset disabled={!production}><CrmPlacesTab places={places} onRefresh={loadAllData} /></fieldset> : null}
+            {activeTab === "fotografias" ? <CrmPhotoTab initialSelected={photoTarget} onChanged={()=>void loadAllData()}/> : null}
+            {activeTab === "locais" ? <CrmPlacesTab places={places} onRefresh={loadAllData} onReviewPhoto={openPhoto}/> : null}
             {activeTab === "empresas" ? <fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} onRefresh={loadAllData} /></fieldset> : null}
-            {activeTab === "indicadores" ? <CrmIndicatorsTab /> : null}
+            {activeTab === "indicadores" ? <CrmIndicatorsTab onReviewPhoto={openPhoto}/> : null}
             {activeTab === "qr-partners" ? <CrmQrPartnersTab empresas={empresas} production={production}/> : null}
             {activeTab === "agenda" ? <CrmMunicipalAgenda /> : null}
             {activeTab === "marketing" ? <CrmMarketingStudio places={places} /> : null}
