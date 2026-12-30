@@ -8,6 +8,8 @@ import {
   PencilRuler,
   Loader2,
   Images,
+  CalendarDays,
+  ChartColumnIncreasing,
   Lock,
   LogOut,
   MapPin,
@@ -21,6 +23,9 @@ import { CrmCommercialTab } from "@/components/crm/CrmCommercialTab";
 import { CrmSiteEditorTab } from "@/components/crm/CrmSiteEditorTab";
 import { CrmBusinessesTab } from "@/components/crm/CrmBusinessesTab";
 import { CrmDashboardTab } from "@/components/crm/CrmDashboardTab";
+import { CrmMarketingStudio } from "@/components/crm/CrmMarketingStudio";
+import { CrmIndicatorsTab } from "@/components/crm/CrmIndicatorsTab";
+import { CrmMunicipalAgenda } from "@/components/crm/CrmMunicipalAgenda";
 import { CrmPhotoTab } from "@/components/crm/CrmPhotoTab";
 import { CrmPlacesTab } from "@/components/crm/CrmPlacesTab";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -35,6 +40,7 @@ import {
   type CrmPlaceRecord,
   type CrmSugestaoRecord,
 } from "@/lib/crm-curadoria";
+import { isPhotoProductionHost } from "@/lib/crm-photos";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { PONTOS_VIEW } from "@/lib/pontos-interesse";
 import { supabase } from "@/lib/supabase";
@@ -49,7 +55,7 @@ export const Route = createFileRoute("/admin/curadoria")({
   component: CuradoriaCrmPage,
 });
 
-type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor" | "fotografias";
+type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor" | "fotografias" | "indicadores" | "agenda";
 
 /** Before the optional external SQL is installed, preserve access for the existing verified owner only.
  * New modules are always protected by database RLS; their controls are disabled when their tables are absent.
@@ -73,6 +79,8 @@ function CuradoriaCrmPage() {
   const [loggingIn, setLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  const [production,setProduction]=useState(false);
+  useEffect(()=>setProduction(isPhotoProductionHost(window.location.hostname)),[]);
   const [activeTab, setActiveTab] = useState<CrmTabId>("dashboard");
   const [loadingAll, setLoadingAll] = useState(false);
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
@@ -86,7 +94,7 @@ function CuradoriaCrmPage() {
     if (!supabase) return;
     setLoadingAll(true);
     try {
-      const [placeResult, eResult, sResult, mResult] = await Promise.all([
+      const [placeResult, eResult, sResult] = await Promise.all([
         (async () => {
           if (!supabase) return { rows: [] as Array<Record<string, unknown>>, error: "Supabase indisponível." };
           const rows: Array<Record<string, unknown>> = [];
@@ -99,18 +107,15 @@ function CuradoriaCrmPage() {
         })(),
         supabase.from("empresas").select("*").order("criado_em", { ascending: false }).limit(1000),
         supabase.from("comercio_local_sugestoes").select("*").order("created_at", { ascending: false }).limit(1000),
-        supabase.from("marketing_posts").select("*").order("created_at", { ascending: false }).limit(200),
       ]);
       setLoadErrors([
         placeResult.error ? "Locais: " + placeResult.error : "",
         eResult.error ? "Empresas: " + eResult.error.message : "",
         sResult.error ? "Sugestões: " + sResult.error.message : "",
-        mResult.error ? "Marketing: " + mResult.error.message : "",
       ].filter(Boolean));
       const allPlaceRows = placeResult.rows;
       const eRows = eResult.data;
       const sRows = sResult.data;
-      const mRows = mResult.data;
       setPlaces(allPlaceRows.map(mapRowToCrmPlace));
 
       setEmpresas(
@@ -156,16 +161,7 @@ function CuradoriaCrmPage() {
         })),
       );
 
-      setMarketingPosts(
-        ((mRows ?? []) as Array<Record<string, unknown>>).map((r) => ({
-          id: String(r["id"] ?? ""),
-          titulo: String(r["titulo"] ?? ""),
-          canal: String(r["canal"] ?? ""),
-          conteudo: String(r["conteudo"] ?? ""),
-          estado: String(r["estado"] ?? ""),
-          created_at: String(r["created_at"] ?? ""),
-        })),
-      );
+      setMarketingPosts([]);
     } catch (error) {
       setLoadErrors([error instanceof Error ? error.message : "Não foi possível carregar os dados."]);
     } finally {
@@ -229,6 +225,8 @@ function CuradoriaCrmPage() {
     { id: "dashboard", label: "Relatórios & Gráficos", icon: BarChart3 },
     { id: "locais", label: "Locais & Fotos", badge: places.length, icon: MapPin },
     { id: "fotografias", label: "Biblioteca de fotografias", icon: Images },
+    { id: "indicadores", label: "Impacto & Qualidade", icon: ChartColumnIncreasing },
+    { id: "agenda", label: "Agenda municipal", icon: CalendarDays },
     { id: "comercial", label: "CRM Comercial", icon: BriefcaseBusiness },
     { id: "editor", label: "Editor do site", icon: PencilRuler },
     { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
@@ -317,13 +315,17 @@ function CuradoriaCrmPage() {
             {activeTab === "dashboard" ? (
               <CrmDashboardTab places={places} empresas={empresas} sugestoes={sugestoes} onNavigateTab={(t) => setActiveTab(t as CrmTabId)} />
             ) : null}
-            {activeTab === "comercial" ? <CrmCommercialTab /> : null}
+            {!production && ["comercial","locais","empresas","afiliados","sugestoes"].includes(activeTab) && <p className="rounded-lg border bg-muted p-3 text-sm">Nesta pré-visualização, os módulos antigos ficam em leitura para proteger os dados reais. Os novos editores permitem simulações.</p>}
+            {activeTab === "comercial" ? <fieldset disabled={!production}><CrmCommercialTab /></fieldset> : null}
             {activeTab === "editor" ? <CrmSiteEditorTab /> : null}
             {activeTab === "fotografias" ? <CrmPhotoTab /> : null}
-            {activeTab === "locais" ? <CrmPlacesTab places={places} onRefresh={loadAllData} /> : null}
-            {activeTab === "empresas" ? <CrmBusinessesTab empresas={empresas} onRefresh={loadAllData} /> : null}
-            {activeTab === "afiliados" || activeTab === "sugestoes" || activeTab === "marketing" ? (
-              <CrmAffiliatesTab mode={activeTab} sugestoes={sugestoes} marketingPosts={marketingPosts} onRefresh={loadAllData} />
+            {activeTab === "locais" ? <fieldset disabled={!production}><CrmPlacesTab places={places} onRefresh={loadAllData} /></fieldset> : null}
+            {activeTab === "empresas" ? <fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} onRefresh={loadAllData} /></fieldset> : null}
+            {activeTab === "indicadores" ? <CrmIndicatorsTab /> : null}
+            {activeTab === "agenda" ? <CrmMunicipalAgenda /> : null}
+            {activeTab === "marketing" ? <CrmMarketingStudio places={places} /> : null}
+            {activeTab === "afiliados" || activeTab === "sugestoes" ? (
+              <fieldset disabled={!production}><CrmAffiliatesTab mode={activeTab} sugestoes={sugestoes} marketingPosts={marketingPosts} onRefresh={loadAllData} /></fieldset>
             ) : null}
           </div>
         )}

@@ -37,6 +37,10 @@ const FONTS_STATIC_HOST = ["fonts", "gstatic", "com"].join(".");
 const FONTS_CSS_HREF = `${PROTO}${FONTS_API_HOST}/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap`;
 
 const TRACKING_OR_QR_PARAMS = [
+  "qr",
+  "negocio",
+  "distrito",
+  "concelho",
   "anfitriao",
   "local",
   "msg",

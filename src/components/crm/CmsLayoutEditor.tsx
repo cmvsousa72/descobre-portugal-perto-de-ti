@@ -15,6 +15,7 @@ const footerActions: ActionDefinition[] = [
   { key: "footerSuggest", name: "Sugerir local", pt: "Sugerir um Local", en: "Suggest a Place", href: "/sugerir" },
   { key: "footerQr", name: "QR gratuito", pt: "QR Grátis", en: "Free QR", href: "/kit-qr" },
   { key: "footerAffiliates", name: "Afiliados", pt: "Afiliados", en: "Affiliates", href: "/afiliados" },
+  { key: "footerMunicipalities", name: "Municípios", pt: "Municípios", en: "Municipalities", href: "/municipios" },
 ];
 const headerTexts: TextDefinition[] = [
   { key: "back", name: "Voltar ao guia (nas empresas)", ...UI_COPY.backToGuide },

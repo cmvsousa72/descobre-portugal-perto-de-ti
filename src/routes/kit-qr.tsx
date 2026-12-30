@@ -7,8 +7,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getNationalDistrictForMunicipality } from "@/data/distritos";
-import { supabase } from "@/lib/supabase";
+import { DISCOVERY_AREAS, areaByKey, areaKey, resolveDiscoveryArea, setDiscoveryParams } from "@/lib/discovery-context";
+import { recordMetric } from "@/lib/pt365-metrics";
 
 const SITE_URL = "https://portugal365.pt";
 
@@ -29,6 +29,8 @@ interface KitQrSearch {
   anfitriao?: string;
   negocio?: string;
   local?: string;
+  distrito?: string;
+  concelho?: string;
   ref?: string;
 }
 
@@ -39,6 +41,8 @@ export const Route = createFileRoute("/kit-qr")({
       ...(typeof ref === "string" && ref.trim() ? { ref: ref.trim().slice(0, 80) } : {}),
       ...(typeof search["anfitriao"] === "string" ? { anfitriao: search["anfitriao"].slice(0, 60) } : {}),
       ...(typeof search["negocio"] === "string" ? { negocio: search["negocio"].slice(0, 60) } : {}),
+      ...(typeof search["distrito"] === "string" ? { distrito: search["distrito"].slice(0,40) } : {}),
+      ...(typeof search["concelho"] === "string" ? { concelho: search["concelho"].slice(0,80) } : {}),
       ...(typeof search["local"] === "string" ? { local: search["local"].slice(0, 60) } : {}),
     };
   },
@@ -71,6 +75,12 @@ function KitQrPage() {
   const [hostName, setHostName] = useState(search.anfitriao ?? "");
   const [businessType, setBusinessType] = useState(isSocialFromUrl ? "" : (search.negocio ?? ""));
   const [locationLabel, setLocationLabel] = useState(search.local ?? "");
+  const [areaSelection, setAreaSelection] = useState(() => { const area = resolveDiscoveryArea(search.concelho ?? search.local, search.distrito); return area ? areaKey(area) : ""; });
+  const selectedArea = areaByKey(areaSelection) ?? resolveDiscoveryArea(locationLabel);
+  const [shareOrigin,setShareOrigin] = useState(SITE_URL);
+  useEffect(() => {
+    if (!["portugal365.pt","www.portugal365.pt"].includes(window.location.hostname)) setShareOrigin(window.location.origin);
+  },[]);
   const [socialMsg, setSocialMsg] = useState(SOCIAL_MESSAGES[0] ?? "Vamos descobrir Portugal?");
   const [photoUrl, setPhotoUrl] = useState<string>(heroPortugal);
   const [format, setFormat] = useState<"a5" | "a6" | "a7">("a5");
@@ -81,7 +91,8 @@ function KitQrPage() {
   const refCode = search.ref ?? "";
 
   const shareUrl = useMemo(() => {
-    const url = new URL("/", SITE_URL);
+    const url = new URL("/", shareOrigin);
+    url.searchParams.set("qr","1");
     if (refCode) url.searchParams.set("ref", refCode);
     const cleanHost = hostName.trim();
     if (cleanHost) url.searchParams.set("anfitriao", cleanHost.slice(0, 60));
@@ -90,12 +101,13 @@ function KitQrPage() {
       if (cleanType) url.searchParams.set("negocio", cleanType.slice(0, 60));
       const cleanLoc = locationLabel.trim();
       if (cleanLoc) url.searchParams.set("local", cleanLoc.slice(0, 60));
+      setDiscoveryParams(url.searchParams, selectedArea);
     } else {
       const cleanMsg = socialMsg.trim();
       if (cleanMsg) url.searchParams.set("msg", cleanMsg.slice(0, 90));
     }
     return url.toString();
-  }, [refCode, hostName, businessType, locationLabel, socialMsg, mode]);
+  }, [refCode, hostName, businessType, locationLabel, socialMsg, mode, shareOrigin, selectedArea]);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +115,7 @@ function KitQrPage() {
     setQrError(false);
 
     void import("qrcode")
-      .then(({ toDataURL }) => toDataURL(shareUrl, { errorCorrectionLevel: "M", margin: 0, width: 512 }))
+      .then(({ toDataURL }) => toDataURL(shareUrl, { errorCorrectionLevel: "M", margin: 4, width: 512 }))
       .then((dataUrl) => {
         if (!cancelled) setQrDataUrl(dataUrl);
       })
@@ -126,41 +138,12 @@ function KitQrPage() {
     reader.onerror = () => setPhotoUrl(heroPortugal);
     reader.readAsDataURL(file);
   };
-  const recordQrActivity = async (action: "imprimir" | "download_png" | "copiar_link") => {
-    if (!supabase) return;
-    const cleanHost = hostName.trim() || (mode === "business" ? "Estabelecimento Local" : "Partilha Pessoal");
-    const cleanLoc = locationLabel.trim() || "Portugal";
-    const sig = `${mode}:${cleanHost}:${cleanLoc}:${action}`;
+  const recordQrActivity = (action: "imprimir" | "download_png" | "copiar_link") => {
+    const sig = `${shareUrl}:${action}`;
     if (loggedSigRef.current === sig) return;
     loggedSigRef.current = sig;
-
-    const slugBase = cleanHost
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 36);
-
-    try {
-      await supabase.from("comercio_local_sugestoes").insert({
-        slug: `qr-${slugBase || "local"}-${Date.now().toString(36)}`,
-        nome: `${cleanHost} (QR ${format.toUpperCase()})`,
-        tipo: mode === "business" ? "parceiro_qr_gratis" : "partilha_qr_pessoal",
-        distrito: getNationalDistrictForMunicipality(cleanLoc) ?? "faro",
-        concelho: cleanLoc,
-        descricao_pt:
-          mode === "business"
-            ? `Negócio: ${businessType.trim() || "Espaço"} | Ação: ${action}${refCode ? ` | Afiliado: ${refCode}` : ""}`
-            : `Mensagem: ${socialMsg.trim()} | Ação: ${action}${refCode ? ` | Afiliado: ${refCode}` : ""}`,
-        fonte: refCode ? `qr_via_afiliado:${refCode}` : `kit_qr_${action}`,
-        estado: "ativo",
-      });
-    } catch {
-      // Não bloqueia a impressão ou download do utilizador
-    }
+    recordMetric(action === "imprimir" ? "qr_print" : action === "download_png" ? "qr_download" : "qr_share", mode === "business" ? selectedArea : null);
   };
-
   const handlePrint = async () => {
     void recordQrActivity("imprimir");
     const poster = document.getElementById("qr-poster");
@@ -261,9 +244,16 @@ function KitQrPage() {
                     id="loc-label"
                     placeholder="Ex: Sintra"
                     value={locationLabel}
-                    onChange={(e) => setLocationLabel(e.target.value)}
+                    onChange={(e) => {setLocationLabel(e.target.value);setAreaSelection("");}}
                   />
                 </div>
+                <label className="block space-y-1.5 text-sm font-medium">Concelho que o visitante irá explorar
+                  <select className="block h-10 w-full rounded-md border bg-background px-2" value={selectedArea ? areaKey(selectedArea) : ""} onChange={(e) => {setAreaSelection(e.target.value);const area=areaByKey(e.target.value);if(area) setLocationLabel(area.municipality);else setLocationLabel("");}}>
+                    <option value="">Portugal inteiro</option>
+                    {DISCOVERY_AREAS.map((area) => <option key={areaKey(area)} value={areaKey(area)}>{area.municipality} · {area.district.replaceAll("_"," ")}</option>)}
+                  </select>
+                  <span className="block text-xs text-muted-foreground">Ao ler o QR, o guia abre diretamente nas descobertas gratuitas desse concelho.</span>
+                </label>
               </div>
             ) : (
               <div className="space-y-4">

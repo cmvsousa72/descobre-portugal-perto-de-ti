@@ -10,8 +10,8 @@ const localized = (max: number) => z.object({
   de: z.string().trim().max(max).optional(),
 });
 export const CMS_TEXT_KEYS = ["back", "suggestShort", "districts", "helpHeading", "helpAll", "helpCulture", "helpMembership", "helpAffiliates", "helpVisitors", "helpPrivacy", "helpQr", "tagline", "contact"] as const;
-export const CMS_ACTION_KEYS = ["headerQr", "headerJoin", "navExperiences", "navSuggest", "footerSuggest", "footerQr", "footerAffiliates"] as const;
-export const CMS_LINKS = ["/", "/empresas", "/aderir", "/experiencias", "/sugerir", "/kit-qr", "/afiliados", "/ajuda", "/roteiro"] as const;
+export const CMS_ACTION_KEYS = ["headerQr", "headerJoin", "navExperiences", "navSuggest", "footerSuggest", "footerQr", "footerAffiliates", "footerMunicipalities"] as const;
+export const CMS_LINKS = ["/", "/empresas", "/aderir", "/experiencias", "/sugerir", "/kit-qr", "/afiliados", "/ajuda", "/roteiro", "/municipios"] as const;
 export type CmsTextKey = typeof CMS_TEXT_KEYS[number];
 export type CmsActionKey = typeof CMS_ACTION_KEYS[number];
 export type CmsLink = typeof CMS_LINKS[number];
@@ -32,10 +32,10 @@ export const homeContentSchema = z.object({
 });
 export type HomeContent = z.infer<typeof homeContentSchema>;
 export const DEFAULT_HOME_CONTENT: HomeContent = {
-  titulo: { pt: "O melhor de Portugal ao teu redor.", en: "The best of Portugal around you." },
+  titulo: { pt: "Descobre Portugal. Começa perto de ti.", en: "Discover Portugal. Start near you." },
   subtitulo: {
-    pt: "Tesouros grátis, trilhos, cultura e operadores locais perto de ti.",
-    en: "Free treasures, trails, culture and local operators near you.",
+    pt: "Das nossas aldeias às praias, da natureza à cultura. Descobre lugares e experiências gratuitas em todo o país.",
+    en: "From our villages to beaches, from nature to culture. Discover free places and experiences across Portugal.",
   },
 };
 export const CMS_LANGUAGES: readonly Language[] = ["pt", "en", "fr", "es", "de"];

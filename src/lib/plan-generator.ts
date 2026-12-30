@@ -1,3 +1,4 @@
+import { getLisbonNow } from "@/lib/opening-hours";
 import { FULL_DAY_CATEGORIES } from "@/data/distritos";
 import type { Place } from "@/data/place-types";
 import { getPlaceTheme } from "@/data/places";
@@ -5,6 +6,7 @@ import type { BilingualText, Language } from "@/lib/i18n";
 import {
   distanceKm,
   getPlaceCost,
+  getPlaceOpenStatus,
   getPlacePath,
   isPartner,
   isRainyDayPick,
@@ -15,6 +17,8 @@ import {
 export type Company = "adults" | "stroller" | "kids" | "pets" | "reduced";
 export type Budget = "free" | "free_lunch" | "economy" | "full";
 export type Weather = "sun" | "rain" | "heat";
+export type PlanDuration = "120" | "240" | "day";
+export const PLAN_DURATIONS = [{id:"120",label:{pt:"2 horas",en:"2 hours"}},{id:"240",label:{pt:"4 horas",en:"4 hours"}},{id:"day",label:{pt:"Dia completo",en:"Full day"}}] as const;
 
 export const COMPANIES: ReadonlyArray<{ id: Company; label: BilingualText }> = [
   { id: "adults", label: { pt: "Sozinho / Casal", en: "Solo / Couple" } },
@@ -57,9 +61,11 @@ export interface PlanRequest {
   weather: Weather;
   /** Fair rotation: a different seed gives a different eligible plan. */
   seed: number;
+  durationMinutes?: 120 | 240;
+  startAt?: string;
 }
 
-export type StopKind = "main" | "morning" | "lunch" | "afternoon" | "snack";
+export type StopKind = "main" | "morning" | "lunch" | "afternoon" | "snack" | "visit";
 
 export interface PlanStop {
   kind: StopKind;
@@ -154,7 +160,9 @@ export function fitsCompany(place: Place, company: Company): boolean {
       return ["passadicos", "jardins", "gardens"].includes(place.category);
     case "reduced":
       if (place.difficulty === "moderate" || place.difficulty === "challenging") return false;
-      return place.category !== "passadicos" || place.difficulty === "easy";
+      const evidence = normalizeText(place.inventory?.acessibilidade);
+      // Do not infer accessibility from the category or the difficulty of a walk.
+      return !!evidence && !/nao |parcial|limitad|escad|dificil|confirmar|desconhecid/.test(evidence) && /acessivel|adaptad|cadeira de rodas|mobilidade reduzida/.test(evidence);
   }
 }
 
@@ -247,8 +255,38 @@ function candidatesFor(pool: Pool, request: PlanRequest, plan: DayPlan, index: n
   );
 }
 
+/** A shorter plan uses a bounded indicative visit/travel time; no route API or AI required.
+ * Unpublished opening times stay possible but must be confirmed by the visitor. 
+ */
+function generateQuickPlan(pool: Pool, request: PlanRequest): DayPlan {
+  const duration=request.durationMinutes ?? 120;
+  const start=new Date(request.startAt ?? "invalid");
+  const plan:DayPlan={stops:[],radiusKm:pool.radiusKm};
+  if (!Number.isFinite(start.getTime())) return plan;
+  const clock=getLisbonNow(start).minutes;
+  const available=Math.min(duration,1440-clock);
+  let elapsed=0, spent=0;
+  let previous:Coordinates=request.origin;
+  const time=(offset:number)=>{const formatted=new Intl.DateTimeFormat("pt-PT",{timeZone:"Europe/Lisbon",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(start.getTime()+offset*60000));return formatted;};
+  for(const place of pool.activities) {
+    if(isFullDayAttraction(place)) continue;
+    const cost=getPlaceCost(place);
+    if(request.budget==="economy"&&(cost===null||spent+cost>ECONOMY_LIMIT))continue;
+    const visit=Math.max(30,place.inventory?.duracao_estimada || 60);
+    const travel=Math.max(10,Math.ceil(distanceKm(previous,place)*2+5));
+    const begin=elapsed+travel, end=begin+visit;
+    if(end>available || end>=1440-clock)continue;
+    const before=getPlaceOpenStatus(place,new Date(start.getTime()+begin*60000));
+    const after=getPlaceOpenStatus(place,new Date(start.getTime()+(end-1)*60000));
+    if((before&&!before.open)||(after&&!after.open))continue;
+    plan.stops.push({kind:"visit",start:time(begin),end:time(end),place});
+    elapsed=end;spent+=cost??0;previous=place;
+  }
+  return plan;
+}
 export function generatePlan(places: readonly Place[], request: PlanRequest): DayPlan {
   const pool = buildPool(places, request);
+  if (request.durationMinutes) return generateQuickPlan(pool, request);
   const first = pool.activities[0];
   if (!first) return { stops: [], radiusKm: pool.radiusKm };
 
@@ -274,6 +312,7 @@ export function generatePlan(places: readonly Place[], request: PlanRequest): Da
 }
 
 export function swapStop(places: readonly Place[], request: PlanRequest, plan: DayPlan, index: number): DayPlan {
+  if(request.durationMinutes) return plan;
   const target = plan.stops[index];
   if (!target) return plan;
   const candidates = candidatesFor(buildPool(places, request), request, plan, index);
@@ -284,6 +323,7 @@ export function swapStop(places: readonly Place[], request: PlanRequest, plan: D
 }
 
 export const STOP_LABELS: Record<StopKind, BilingualText> = {
+  visit: { pt: "Visita", en: "Visit" },
   main: { pt: "Dia inteiro", en: "All day" },
   morning: { pt: "Manhã", en: "Morning" },
   lunch: { pt: "Almoço Local", en: "Local Lunch" },

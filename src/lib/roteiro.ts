@@ -7,6 +7,8 @@ export interface SavedPlace {
   municipality: string;
   lat: number;
   lng: number;
+  district?: string;
+  category?: string;
   /** Day of the itinerary, from 1. Missing means day 1. */
   day?: number;
 }

@@ -1,7 +1,7 @@
 import { useCmsContent } from "@/lib/cms-context";
 import { cmsActionConfig, cmsText } from "@/lib/cms-home";
 import { Link } from "@tanstack/react-router";
-import { HelpCircle, Lightbulb, Mail, QrCode, TrendingUp } from "lucide-react";
+import { Building2, HelpCircle, Lightbulb, Mail, QrCode, TrendingUp } from "lucide-react";
 import { DISTRICT_PAGES } from "@/lib/areas";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
@@ -21,6 +21,7 @@ export function SiteFooter() {
   const { site } = useCmsContent();
   const suggest = cmsActionConfig(site, "footerSuggest", lang, pt ? "Sugerir um Local" : "Suggest a Place", "/sugerir");
   const qr = cmsActionConfig(site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
+  const municipalities = cmsActionConfig(site,"footerMunicipalities",lang,pt?"Municípios":"Municipalities","/municipios");
   const affiliates = cmsActionConfig(site, "footerAffiliates", lang, pt ? "Afiliados" : "Affiliates", "/afiliados");
 
   return (
@@ -96,6 +97,7 @@ export function SiteFooter() {
             <TrendingUp className="h-4 w-4" aria-hidden="true" />
             {affiliates.label}
           </Link>}
+          {municipalities.visible && <Link to={municipalities.href} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 font-semibold text-foreground/85 transition-colors hover:bg-accent"><Building2 className="h-4 w-4" aria-hidden="true"/>{municipalities.label}</Link>}
         </div>
 
         <div className="space-y-1 pt-1">

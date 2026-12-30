@@ -246,7 +246,7 @@ export function ForBusinessesPage() {
           <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">{t(UI_COPY.bizTitle)}</h1>
           <p className="text-sm text-muted-foreground sm:text-base">
             {pt
-              ? "No Portugal365 cobramos 0% de comissões: os clientes falam diretamente contigo. Começa gratuitamente com o Kit QR ou escolhe o plano ideal para teres ficha direta no guia."
+              ? "O Portugal365 não cobra comissão sobre contactos e reservas diretas dos parceiros: os clientes falam diretamente contigo. Começa gratuitamente com o Kit QR ou escolhe o plano ideal para teres ficha direta no guia."
               : "Portugal365 charges 0% commission: customers contact you directly. Start for free with the QR Kit or pick the ideal plan for a direct listing in the guide."}
           </p>
         </div>

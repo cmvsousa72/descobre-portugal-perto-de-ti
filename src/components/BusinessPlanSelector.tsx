@@ -90,12 +90,10 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
                   </span>
                 ) : null}
                 <p>
-                  <span className="font-display text-4xl font-bold text-primary tabular-nums">{formatEuro(monthly, lang)}</span>
-                  <span className="text-sm text-muted-foreground">{pt ? "/mês" : "/month"}</span>
+                  <span className="font-display text-4xl font-bold text-primary tabular-nums">{formatEuro(price.total, lang)}</span>
+                  <span className="text-sm text-muted-foreground">{period==="anual"?(pt?" / ano":" / year"):(pt?" / semestre":" / 6 months")}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    {pt ? "Cobrado" : "Billed"} {formatEuro(price.total, lang)}
-                    {period === "anual" ? (pt ? " por ano" : " per year") : pt ? " por semestre" : " every 6 months"}
-                    {pt ? ", renovação automática" : ", renews automatically"}
+                    {pt?"Equivalente a":"Equivalent to"} {formatEuro(price.total/(period==="anual"?12:6),lang)}{pt?"/mês. Pagamento do período completo; confirma condições e renovação no checkout.":"/month. Full-period payment; check terms and renewal at checkout."}
                   </span>
                 </p>
                 <ul className="space-y-2 text-sm text-foreground/85">

@@ -96,7 +96,7 @@ function ExperienciasPage() {
             Experiências & Atividades em Portugal
           </h1>
           <p className="mt-2 text-stone-600 max-w-2xl">
-            Passeios guiados, cruzeiros, entradas sem fila e atividades locais com reserva online imediata.
+            Passeios guiados, cruzeiros, entradas sem fila e atividades locais com reserva online através dos operadores externos. O Portugal365 pode receber uma comissão de afiliado; aplicam-se as condições da plataforma de reserva.
           </p>
         </div>
 

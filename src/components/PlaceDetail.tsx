@@ -45,6 +45,8 @@ import type { RecommendationCounts } from "@/lib/recomendacoes";
 import { COMERCIO_TIPO_LABELS } from "@/lib/comercio-local";
 import { COMERCIO_ANNUAL_BONUS_MONTHS } from "@/lib/empresas";
 import { getNearbyPartners, getOwnerClaimSearch, getPriceBadge, isFreeAccess, isPartner } from "@/lib/place-meta";
+import { resolveDiscoveryArea } from "@/lib/discovery-context";
+import { recordMetric } from "@/lib/pt365-metrics";
 import { useNow } from "@/lib/visitor";
 
 export function PlaceNotFound() {
@@ -80,6 +82,7 @@ interface PlaceDetailProps {
 
 export function PlaceDetail({ place, partners, recommendations, areaLinks, showMap = false }: PlaceDetailProps) {
   const now = useNow();
+  useEffect(()=>{ recordMetric("place_open",resolveDiscoveryArea(place.municipality,place.district)); },[place.id,place.municipality,place.district]);
   const [seed, setSeed] = useState(0);
   useEffect(() => {
     setSeed(Math.floor(Math.random() * 1_000_000) + 1);

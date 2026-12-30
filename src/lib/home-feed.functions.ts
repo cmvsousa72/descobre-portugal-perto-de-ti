@@ -75,7 +75,7 @@ export const getHomeStart = createServerFn({ method: "GET" }).handler(async (): 
   const seed = Math.floor(Math.random() * 1_000_000) + 1;
   const [page, recommendations] = await Promise.all([
     fetchHomeFeedPage({
-      filters: DEFAULT_FILTERS,
+      filters: { ...DEFAULT_FILTERS, intent: "free" },
       offset: 0,
       limit: FEED_PAGE_SIZE,
       seed,

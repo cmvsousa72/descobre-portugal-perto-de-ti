@@ -22,6 +22,8 @@ import { getHomeInventory } from "@/lib/inventory.functions";
 import { getPriceBadge, mergeDuplicatePlaces, type Coordinates } from "@/lib/place-meta";
 import {
   BUDGETS,
+  PLAN_DURATIONS,
+  type PlanDuration,
   COMPANIES,
   FREE_LUNCH_LABEL,
   STOP_LABELS,
@@ -38,6 +40,8 @@ import {
   type PlanRequest,
   type Weather,
 } from "@/lib/plan-generator";
+import { resolveDiscoveryArea, type DiscoveryArea } from "@/lib/discovery-context";
+import { recordMetric } from "@/lib/pt365-metrics";
 import { useVisitor } from "@/lib/visitor";
 
 const ALL_PARISHES_VALUE = "__all_parishes__";
@@ -51,6 +55,7 @@ interface PersistedPlanState {
   company: Company;
   budget: Budget;
   weather: Weather;
+  duration?: PlanDuration;
   request: PlanRequest | null;
   plan: DayPlan | null;
 }
@@ -95,9 +100,11 @@ function Choice<T extends string>({
 export function PlanGenerator({
   onNavigate,
   defaultOpen = false,
+  initialArea,
 }: {
   onNavigate: () => void;
   defaultOpen?: boolean;
+  initialArea?: DiscoveryArea | null;
 }) {
   const { lang } = useLanguage();
   const pt = lang === "pt";
@@ -114,7 +121,8 @@ export function PlanGenerator({
   const [nearMe, setNearMe] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
   const [company, setCompany] = useState<Company>("adults");
-  const [budget, setBudget] = useState<Budget>("free_lunch");
+  const [budget, setBudget] = useState<Budget>("free");
+  const [duration,setDuration]=useState<PlanDuration>("240");
   const [weather, setWeather] = useState<Weather>("sun");
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -135,6 +143,7 @@ export function PlanGenerator({
         if (parsed.company) setCompany(parsed.company);
         if (parsed.budget) setBudget(parsed.budget);
         if (parsed.weather) setWeather(parsed.weather);
+        if (parsed.duration) setDuration(parsed.duration);
         if (parsed.request) setRequest(parsed.request);
         if (parsed.plan) {
           setPlan(parsed.plan);
@@ -147,6 +156,10 @@ export function PlanGenerator({
       setHydrated(true);
     }
   }, []);
+  useEffect(()=>{
+    if(!hydrated||!initialArea)return;
+    setDistrict(initialArea.district);setMunicipality(initialArea.municipality);setParish("");setNearMe(null);setRequest(null);setPlan(null);
+  },[hydrated,initialArea]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -159,6 +172,7 @@ export function PlanGenerator({
         company,
         budget,
         weather,
+        duration,
         request,
         plan,
       };
@@ -166,7 +180,7 @@ export function PlanGenerator({
     } catch {
       // Ignore storage quota errors
     }
-  }, [hydrated, district, municipality, parish, nearMe, company, budget, weather, request, plan]);
+  }, [hydrated, district, municipality, parish, nearMe, company, budget, weather, duration, request, plan]);
 
   useEffect(() => {
     let active = true;
@@ -248,10 +262,13 @@ export function PlanGenerator({
         company,
         budget,
         weather,
+        ...(duration === "day" ? {} : {durationMinutes:duration==="120"?120 as const:240 as const,startAt:new Date().toISOString()}),
         seed: Math.floor(Math.random() * 1_000_000) + 1,
       };
       setRequest(next);
-      setPlan(generatePlan(all, next));
+      const generated=generatePlan(all,next);
+      setPlan(generated);
+      if(generated.stops.length) recordMetric("plan_generated",nearMe?null:resolveDiscoveryArea(municipality,district));
     } finally {
       setLoading(false);
     }
@@ -407,6 +424,7 @@ export function PlanGenerator({
         </button>
       </div>
 
+      <Choice legend={pt ? "Tempo disponível" : "Time available"} options={PLAN_DURATIONS} value={duration} onChange={setDuration} lang={safeLang} />
       <Choice legend={pt ? "Companhia" : "Company"} options={COMPANIES} value={company} onChange={setCompany} lang={safeLang} />
       <Choice legend={pt ? "Orçamento" : "Budget"} options={BUDGETS} value={budget} onChange={setBudget} lang={safeLang} />
       <Choice legend={pt ? "Clima" : "Weather"} options={WEATHERS} value={weather} onChange={setWeather} lang={safeLang} />
@@ -430,8 +448,8 @@ export function PlanGenerator({
           <div className="space-y-3" data-testid="generated-plan">
             <p className="text-xs text-muted-foreground">
               {pt
-                ? `Locais reais até ${plan.radiusKm} km de ${request.label}, em rotação justa. Confirma horários antes de sair.`
-                : `Real places within ${plan.radiusKm} km of ${request.label}, in fair rotation. Check opening hours before you go.`}
+                ? `Locais reais até ${plan.radiusKm} km de ${request.label}, em rotação justa. Tempos e deslocações estimados; confirma horários, acessibilidade e condições antes de sair.`
+                : `Real places within ${plan.radiusKm} km of ${request.label}, in fair rotation. Estimated visit and travel times; check opening hours and accessibility before you go.`}
             </p>
             <ol className="space-y-2">
               {plan.stops.map((item, index) => (
@@ -451,7 +469,7 @@ export function PlanGenerator({
                   ) : (
                     <p className="mt-0.5 text-sm font-semibold text-foreground">{FREE_LUNCH_LABEL[safeLang]}</p>
                   )}
-                  {item.place || item.kind === "lunch" ? (
+                  {!request.durationMinutes && (item.place || item.kind === "lunch") ? (
                     <button
                       type="button"
                       onClick={() => void handleSwap(index)}

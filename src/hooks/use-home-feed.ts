@@ -133,7 +133,7 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
     coords === null &&
     clock === null &&
     (Object.keys(DEFAULT_FILTERS) as Array<keyof PlaceFilterState>).every(
-      (key) => request.filters[key] === DEFAULT_FILTERS[key],
+      (key) => request.filters[key] === (key === "intent" ? "free" : DEFAULT_FILTERS[key]),
     );
 
   const feed = useInfiniteQuery({

@@ -14,6 +14,7 @@ interface InteractiveMapProps {
   onSelectPlace: (place: Place) => void;
   /** Archipelago chosen in the region filter: the map frames it instead of fitting the pins. */
   frame?: MapFrameId | null;
+  fill?: boolean;
 }
 
 function frameBounds(id: MapFrameId): L.LatLngBounds {
@@ -30,7 +31,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "'");
 }
 
-export default function InteractiveMap({ places, onSelectPlace, frame = null }: InteractiveMapProps) {
+export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -77,8 +78,11 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
     map.addLayer(clusters as unknown as L.Layer);
     markersLayerRef.current = clusters;
     mapRef.current = map;
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => map.invalidateSize()) : null;
+    observer?.observe(el);
 
     return () => {
+      observer?.disconnect();
       map.remove();
       mapRef.current = null;
       markersLayerRef.current = null;
@@ -190,7 +194,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
   }, [places, lang, frame, t]);
 
   return (
-    <div className="space-y-3">
+    <div className={fill ? "flex h-full flex-col gap-3" : "space-y-3"}>
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-sand px-4 py-2.5 text-xs font-medium text-foreground">
         <span className="inline-flex items-center gap-2">
           <span className="h-3.5 w-3.5 rounded-full bg-free ring-2 ring-card" />
@@ -223,7 +227,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       </div>
       <div
         ref={containerRef}
-        className="isolate h-[460px] w-full overflow-hidden rounded-2xl border border-border shadow-sm sm:h-[560px]"
+        className={`isolate w-full overflow-hidden rounded-2xl border border-border shadow-sm ${fill ? "min-h-[540px] flex-1" : "h-[460px] sm:h-[560px]"}`}
         aria-label={t(UI_COPY.mapView)}
       />
     </div>

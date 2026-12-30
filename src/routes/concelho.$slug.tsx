@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { MunicipalAgenda } from "@/components/MunicipalAgenda";
 import { AreaError, AreaNotFound, AreaPlaceList, AreaShell, AreaStats } from "@/components/AreaPage";
 import { buildConcelhoSeo, fetchConcelhoPage } from "@/lib/areas";
 import { getConcelhoPage } from "@/lib/areas.functions";
@@ -103,6 +104,7 @@ function ConcelhoPage() {
         />
       </header>
 
+      <MunicipalAgenda district={area.districtSlug} municipality={area.name}/>
       <section aria-labelledby="locais-heading" className="mt-8">
         <h2 id="locais-heading" className="font-display text-xl font-bold text-foreground">
           {pt ? `Locais em ${area.name}` : `Places in ${area.name}`}
