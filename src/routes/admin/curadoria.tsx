@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CrmAffiliatesTab } from "@/components/crm/CrmAffiliatesTab";
+import { CrmQrPartnersTab } from "@/components/crm/CrmQrPartnersTab";
 import { CrmCommercialTab } from "@/components/crm/CrmCommercialTab";
 import { CrmSiteEditorTab } from "@/components/crm/CrmSiteEditorTab";
 import { CrmBusinessesTab } from "@/components/crm/CrmBusinessesTab";
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/admin/curadoria")({
   component: CuradoriaCrmPage,
 });
 
-type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor" | "fotografias" | "indicadores" | "agenda";
+type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor" | "fotografias" | "indicadores" | "agenda" | "qr-partners";
 
 /** Before the optional external SQL is installed, preserve access for the existing verified owner only.
  * New modules are always protected by database RLS; their controls are disabled when their tables are absent.
@@ -231,6 +232,7 @@ function CuradoriaCrmPage() {
     { id: "editor", label: "Editor do site", icon: PencilRuler },
     { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
     { id: "afiliados", label: "Afiliados & Embaixadores", ...(pendingContribCount ? { badge: pendingContribCount } : {}), icon: Award },
+    { id: "qr-partners", label: "Pré-adesões & QR", icon: QrCode },
     { id: "sugestoes", label: "Sugestões & Kit QR", icon: QrCode },
     { id: "marketing", label: "Marketing & Posts", icon: Megaphone },
   ];
@@ -322,6 +324,7 @@ function CuradoriaCrmPage() {
             {activeTab === "locais" ? <fieldset disabled={!production}><CrmPlacesTab places={places} onRefresh={loadAllData} /></fieldset> : null}
             {activeTab === "empresas" ? <fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} onRefresh={loadAllData} /></fieldset> : null}
             {activeTab === "indicadores" ? <CrmIndicatorsTab /> : null}
+            {activeTab === "qr-partners" ? <CrmQrPartnersTab empresas={empresas} production={production}/> : null}
             {activeTab === "agenda" ? <CrmMunicipalAgenda /> : null}
             {activeTab === "marketing" ? <CrmMarketingStudio places={places} /> : null}
             {activeTab === "afiliados" || activeTab === "sugestoes" ? (

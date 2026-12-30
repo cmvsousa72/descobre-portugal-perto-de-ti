@@ -20,6 +20,8 @@ import { GygWidget } from "@/components/GygWidget";
 import { DiscoveryMiniCard } from "@/components/DiscoveryMiniCard";
 import { readDiscoveryContext, openTodayPlanner, resolveDiscoveryArea } from "@/lib/discovery-context";
 import { recordMetric } from "@/lib/pt365-metrics";
+import { recordQrPartnerAction } from "@/lib/qr-partners";
+import { QrPartnerDirectory } from "@/components/QrPartnerDirectory";
 import { DISCOVERY_CATEGORIES, discoveryFilter, selectNationalHighlights } from "@/lib/home-discovery-design";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -180,7 +182,7 @@ function HomePage() {
       setFilters((state) => discoveryFilter(state, category));
       if (window.location.hash === "#explorador") requestAnimationFrame(() => document.getElementById("explorador")?.scrollIntoView());
     }
-    if (fromQr) recordMetric("qr_open", area);
+    if (fromQr) { recordMetric("qr_open", area); recordQrPartnerAction(params.get("parceiro_qr"),"qr_open"); }
   }, []);
 
   useEffect(() => {
@@ -732,6 +734,7 @@ function HomePage() {
             {to:municipalAction.href,visible:municipalAction.visible,icon:Building2,title:municipalAction.label,text:pt?"Valoriza o teu território.":"Showcase your region."},
           ] as const).filter(action => action.visible).map(({to,icon:Icon,title,text}) => <Link key={title} to={to} className="flex min-w-0 flex-col gap-2 rounded-xl border bg-sand/40 p-3 transition hover:border-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-start sm:gap-3 sm:p-4"><Icon className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true"/><div><h3 className="font-display text-base font-bold leading-tight text-primary">{title}</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p></div></Link>)}
         </section>
+        <QrPartnerDirectory compact territory={currentArea}/>
         {showGygTop ? (
           <section
             aria-labelledby="gyg-top-heading"
