@@ -97,7 +97,7 @@ function PhotoReplacement({ row, history, available, onSaved, onClose }: { row: 
       if (result.error || !result.data) throw new Error(result.error?.message || "A alteração não foi confirmada.");
       const record = (Array.isArray(result.data) ? result.data[0] : result.data) as PhotoReview;
       if (!record?.id || record.local_id !== row.id || record.tabela !== row.table || record.imagem_url !== next) throw new Error("A alteração não foi confirmada. Sincroniza antes de continuar.");
-      onSaved(record); setAddress(next ?? ""); setBlob(null); setRights(false); setNote(""); setCurrentCheck(undefined); setCandidateCheck(undefined);
+      onSaved(record); setAddress(next ?? ""); setBlob(null); setRights(false); setNote(""); if(next!==row.imagem_url)setCurrentCheck(undefined); setCandidateCheck(undefined);
       setMessage(action === "substituir" || action === "repor" ? "Fotografia atualizada e registada no histórico." : "Decisão guardada no histórico. A fotografia pública não foi alterada.");
     } catch (e) {
       setFailed(true);
@@ -151,6 +151,7 @@ export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: str
   const [mode, setMode] = useState<"audit" | "library">("audit");
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [page, setPage] = useState(0);
+  const [testPage,setTestPage]=useState("");
   const [selected, setSelected] = useState<string | null>(initialSelected ?? null);
   const [busy, setBusy] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
@@ -159,7 +160,7 @@ export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: str
   async function load() {
     if (!supabase) { setErrors(["Supabase indisponível."]); setBusy(false); return; }
     const client = supabase, version = ++run.current;
-    setBusy(true); setErrors([]); setChecks({}); setPage(0); setReviewReady(false);
+    setBusy(true); setErrors([]); setChecks({}); setPage(0); setTestPage(""); setReviewReady(false);
     const results = await Promise.all(PHOTO_TABLES.map(async (table) => {
       const records: PhotoRecord[] = [];
       try {
@@ -214,6 +215,8 @@ export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: str
   }, [rows, query, filter, tableFilter, summary, checks, latest]);
   const maxPage = Math.max(0, Math.ceil(filtered.length / PHOTO_PAGE_SIZE) - 1);
   const currentPage = Math.min(page, maxPage);
+  const pageKey=JSON.stringify([currentPage,query,filter,tableFilter]);
+  const pageRows=filtered.slice(currentPage*PHOTO_PAGE_SIZE,(currentPage+1)*PHOTO_PAGE_SIZE);
   const active = rows.find((row) => recordKey(row) === selected);
   const test = typeof window === "undefined" || !isPhotoProductionHost(window.location.hostname);
 
@@ -231,7 +234,7 @@ export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: str
         {([["all","Todas"],["invalid",`URL inválido (${summary.invalid})`],["repeated",`URL repetido (${summary.matched})`],["failed",`Falha técnica (${failedCount})`]] as const).map(([id,label]) => <Button size="sm" key={id} variant={filter === id ? "default" : "outline"} onClick={() => {setFilter(id);setPage(0);}}>{label}</Button>)}
       </div>
       <div className="flex flex-wrap gap-2"><Input aria-label="Pesquisar fichas" className="min-w-[220px] flex-1" placeholder="Pesquisar nome, distrito ou concelho" value={query} onChange={(e) => {setQuery(e.target.value); setPage(0);}} /><select aria-label="Tipo de ficha" value={tableFilter} className="rounded-md border bg-background px-3 text-sm" onChange={(e) => {setTableFilter(e.target.value as PhotoTable | "all"); setPage(0);}}><option value="all">Todos os tipos</option>{PHOTO_TABLES.map((table) => <option key={table} value={table}>{TABLE_LABELS[table]}</option>)}</select></div>
-      <p className="text-xs text-muted-foreground">{filtered.length} fichas neste filtro · {checkedCount} testes técnicos nesta sessão. Uma falha pode resultar da ligação à Internet.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{filtered.length} fichas neste filtro · {checkedCount} testes técnicos nesta sessão. Uma falha pode resultar da ligação à Internet.</p><Button size="sm" variant="outline" type="button" disabled={busy||!pageRows.length||testPage===pageKey} onClick={()=>setTestPage(pageKey)}>{testPage===pageKey?"Teste desta página solicitado":`Testar imagens desta página (${pageRows.length})`}</Button></div>
       {busy && <p role="status" className="text-sm text-muted-foreground">A consultar o inventário e o histórico...</p>}
       {active && <PhotoReplacement key={recordKey(active)} row={active} available={reviewReady&&!busy} history={reviews.filter(r=>r.tabela===active.table&&r.local_id===active.id).sort((a,b)=>b.criado_em.localeCompare(a.criado_em)||b.id.localeCompare(a.id))} onClose={() => setSelected(null)} onSaved={(review) => {
         setReviews(previous=>[review,...previous]);
@@ -243,9 +246,9 @@ export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: str
       }} />}
       {!busy && !filtered.length && <p className="rounded-lg border p-4 text-sm text-muted-foreground">Não existem fichas neste filtro.</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {filtered.slice(currentPage * PHOTO_PAGE_SIZE, (currentPage + 1) * PHOTO_PAGE_SIZE).map((row) => {
+        {pageRows.map((row) => {
           const key = recordKey(row); const status = checks[key], state=stateOf(row);
-          return <article className="space-y-2 rounded-xl border bg-card p-2" key={key}><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} onResult={(result) => setChecks((current) => current[key] === result ? current : { ...current, [key]: result })} /><p className="line-clamp-2 min-h-9 text-sm font-semibold">{row.nome}</p><p className="truncate text-xs text-muted-foreground">{row.concelho} · {TABLE_LABELS[row.table]}</p><p className={"text-xs font-semibold "+(state==="validada"?"text-green-700":state==="incorreta"?"text-destructive":"text-muted-foreground")}>{state==="validada"?"Validada":state==="incorreta"?"Incorreta":"Por rever"}</p><p className="text-xs text-muted-foreground">{status === "loaded" ? "Teste: carregou" : status === "failed" ? "Teste: falhou" : !row.imagem_url ? "Sem fotografia" : !validPhotoAddress(row.imagem_url)?"URL inválido":"Sem teste técnico"}</p><Button size="sm" variant="outline" className="w-full" onClick={() => {setSelected(key); requestAnimationFrame(() => document.getElementById("crm-photo-editor-top")?.scrollIntoView({block:"start"}));}}>Rever fotografia</Button></article>;
+          return <article className="space-y-2 rounded-xl border bg-card p-2" key={key}><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} eager={testPage===pageKey} onResult={(result) => setChecks((current) => current[key] === result ? current : { ...current, [key]: result })} /><p className="line-clamp-2 min-h-9 text-sm font-semibold">{row.nome}</p><p className="truncate text-xs text-muted-foreground">{row.concelho} · {TABLE_LABELS[row.table]}</p><p className={"text-xs font-semibold "+(state==="validada"?"text-green-700":state==="incorreta"?"text-destructive":"text-muted-foreground")}>{state==="validada"?"Validada":state==="incorreta"?"Incorreta":"Por rever"}</p><p className="text-xs text-muted-foreground">{status === "loaded" ? "Teste: carregou" : status === "failed" ? "Teste: falhou" : !row.imagem_url ? "Sem fotografia" : !validPhotoAddress(row.imagem_url)?"URL inválido":"Sem teste técnico"}</p><Button size="sm" variant="outline" className="w-full" onClick={() => {setSelected(key); requestAnimationFrame(() => document.getElementById("crm-photo-editor-top")?.scrollIntoView({block:"start"}));}}>Rever fotografia</Button></article>;
         })}
       </div>
       <div className="flex items-center justify-between gap-3"><Button size="sm" variant="outline" disabled={currentPage === 0 || busy} onClick={() => setPage(currentPage - 1)}>Anterior</Button><span className="text-xs text-muted-foreground">Página {currentPage + 1} de {maxPage + 1}</span><Button size="sm" variant="outline" disabled={currentPage >= maxPage || busy} onClick={() => setPage(currentPage + 1)}>Seguinte</Button></div>
