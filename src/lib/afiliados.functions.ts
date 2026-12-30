@@ -6,10 +6,9 @@ import {
   AFFILIATE_TIPO,
   AMBASSADOR_GOAL,
   buildAffiliateLinks,
-  buildAffiliateRecord,
-  extractAffiliateCode,
   getAffiliateEmailSource,
 } from "@/lib/afiliados";
+import { createAccessKey, hashAccessKey, ACCESS_KEY_PATTERN } from "@/lib/affiliate-access";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { escapeHtml, sendToInbox } from "@/lib/empresas-registo.server";
 import { supabase } from "@/lib/supabase";
@@ -22,13 +21,16 @@ const registerInput = z.object({
 
 const lookupInput = z.object({
   query: z.string().min(2).max(160),
+  accessKey: z.string().regex(ACCESS_KEY_PATTERN),
 });
 
 const progressInput = z.object({
   code: z.string().min(2).max(80),
 });
 
+const privateProgressInput = progressInput.extend({ accessKey: z.string().regex(ACCESS_KEY_PATTERN) });
 const contributionInput = z.object({
+  accessKey: z.string().regex(ACCESS_KEY_PATTERN),
   code: z.string().min(2).max(80),
   categoria: z.enum(["ficha_gratis", "foto_real"]),
   titulo: z.string().min(2).max(140),
@@ -38,22 +40,13 @@ const contributionInput = z.object({
 });
 
 const ambassadorProfileInput = z.object({
+  accessKey: z.string().regex(ACCESS_KEY_PATTERN),
   code: z.string().min(2).max(80),
   nome: z.string().min(2).max(120),
   pais: z.string().min(2).max(80),
   bio: z.string().max(400).optional(),
   imagemUrl: z.string().max(500).optional(),
 });
-
-type AffiliateRow = {
-  slug?: string | null;
-  nome: string | null;
-  concelho: string | null;
-  descricao_pt: string | null;
-  imagem_url?: string | null;
-  pais?: string | null;
-  bio_embaixador?: string | null;
-};
 
 function generateUniqueRefCode(name: string): string {
   const base = name
@@ -100,42 +93,14 @@ export const registerAfiliado = createServerFn({ method: "POST" })
     const cleanName = data.nome.trim();
     const cleanEmail = data.email.trim().toLowerCase();
     const cleanLocal = (data.localidade ?? "").trim();
-    const emailSource = await getAffiliateEmailSource(cleanEmail);
-
-    const { data: existing, error: existingError } = await supabase
-      .from("comercio_local_sugestoes")
-      .select("slug, nome, concelho, descricao_pt")
-      .eq("tipo", AFFILIATE_TIPO)
-      .or(`fonte.eq.${emailSource},fonte.eq.${cleanEmail},descricao_pt.ilike.%${cleanEmail}%`)
-      .limit(1)
-      .maybeSingle();
-
-    if (existingError) return { ok: false as const, message: `Erro ao verificar registo: ${existingError.message}` };
-
-    const existingCode =
-      extractAffiliateCode(existing?.descricao_pt) ||
-      (existing?.slug?.startsWith("afiliado-") ? existing.slug.replace(/^afiliado-/, "") : "");
-    if (existing && existingCode) {
-      return {
-        ok: true as const,
-        code: existingCode,
-        nome: existing.nome || cleanName,
-        localidade: existing.concelho || cleanLocal,
-        emailSent: false,
-        alreadyExisted: true,
-      };
-    }
-
+    if (cleanName.length < 2) return { ok: false as const, message: "Indica um nome válido." };
     const code = generateUniqueRefCode(cleanName);
-    const record = buildAffiliateRecord({
-      nome: cleanName,
-      code,
-      localidade: cleanLocal,
-      distrito: getNationalDistrictForMunicipality(cleanLocal) ?? "faro",
-      emailSource,
+    const accessKey = createAccessKey();
+    const { data: created, error: insertError } = await supabase.rpc("pt365_afiliado_registar", {
+      p_code: code, p_nome: cleanName, p_local: cleanLocal, p_distrito: getNationalDistrictForMunicipality(cleanLocal) ?? "faro",
+      p_email: cleanEmail, p_chave_hash: await hashAccessKey(accessKey),
     });
-    const { error: insertError } = await supabase.from("comercio_local_sugestoes").insert(record);
-    if (insertError) return { ok: false as const, message: `Erro ao gravar registo: ${insertError.message}` };
+    if (insertError || created !== true) return { ok: false as const, message: "Não foi possível criar o acesso. Se já tens registo, utiliza o teu código e chave privada ou pede recuperação." };
     const { partnerLink, qrLink } = buildAffiliateLinks(code, cleanName, cleanLocal);
     const affiliateHtml = `<div style="font-family:Arial,sans-serif;color:#1B365D;max-width:560px">
       <h2 style="margin:0 0 8px">Bem-vindo ao Programa de Afiliados Portugal365!</h2>
@@ -162,7 +127,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       // Ignora falha de notificação interna
     }
 
-    return { ok: true as const, code, nome: cleanName, localidade: cleanLocal, emailSent, alreadyExisted: false };
+    return { ok: true as const, code, accessKey, nome: cleanName, localidade: cleanLocal, emailSent };
   });
 
 export const lookupAfiliado = createServerFn({ method: "POST" })
@@ -171,94 +136,27 @@ export const lookupAfiliado = createServerFn({ method: "POST" })
     const query = data.query.trim();
     if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
 
-    let row: AffiliateRow | null = null;
+    let code = query.toLowerCase().replace(/^afiliado-/, "");
     if (query.includes("@")) {
-      const cleanEmail = query.toLowerCase();
-      const emailSource = await getAffiliateEmailSource(cleanEmail);
-      const { data: found, error } = await supabase
-        .from("comercio_local_sugestoes")
-        .select("slug, nome, concelho, descricao_pt")
-        .eq("tipo", AFFILIATE_TIPO)
-        .or(`fonte.eq.${emailSource},fonte.eq.${cleanEmail},descricao_pt.ilike.%${cleanEmail}%`)
-        .limit(1)
-        .maybeSingle();
-      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
-      row = found;
-    } else {
-      const codeQuery = query.toLowerCase().replace(/^afiliado-/, "");
-      if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(codeQuery)) {
-        return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
-      }
-      const { data: foundList, error } = await supabase
-        .from("comercio_local_sugestoes")
-        .select("slug, nome, concelho, descricao_pt")
-        .eq("tipo", AFFILIATE_TIPO)
-        .or(`slug.eq.afiliado-${codeQuery},descricao_pt.ilike.%${codeQuery}%`)
-        .limit(10);
-      if (error) return { ok: false as const, message: "Não foi possível consultar o registo. Tenta novamente." };
-      row =
-        foundList?.find(
-          (candidate) =>
-            candidate.slug === `afiliado-${codeQuery}` || extractAffiliateCode(candidate.descricao_pt) === codeQuery,
-        ) ?? null;
+      const emailSource = await getAffiliateEmailSource(query);
+      const { data: row } = await supabase.from("comercio_local_sugestoes").select("slug,descricao_pt").eq("tipo", AFFILIATE_TIPO).eq("fonte", emailSource).limit(1).maybeSingle();
+      code = row?.slug?.replace(/^afiliado-/, "") || "";
     }
-
-    const code =
-      extractAffiliateCode(row?.descricao_pt) ||
-      (row?.slug?.startsWith("afiliado-") ? row.slug.replace(/^afiliado-/, "") : "");
-    if (!row || !code) {
-      return { ok: false as const, message: "Não encontrámos nenhum registo com esse email ou código." };
-    }
-
-    return { ok: true as const, code, nome: row.nome || code, localidade: row.concelho || "" };
+    if (!/^[a-z0-9-]{2,80}$/.test(code)) return { ok: false as const, message: "Código ou chave privada inválidos." };
+    const { data: result, error } = await supabase.rpc("pt365_afiliado_progresso", { p_code: code, p_chave: data.accessKey });
+    if (error || !result?.profile) return { ok: false as const, message: "Código ou chave privada inválidos. Pede recuperação se necessário." };
+    return { ok: true as const, code, nome: result.profile.nome as string, localidade: result.profile.localidade as string };
   });
+
 export const getAffiliateProgress = createServerFn({ method: "POST" })
-  .inputValidator((data) => progressInput.parse(data))
+  .inputValidator((data) => privateProgressInput.parse(data))
   .handler(async ({ data }) => {
     if (!supabase) return { ok: false as const };
-    const code = data.code.trim().toLowerCase();
-    const sourceKey = `${AFFILIATE_CONTRIBUTION_PREFIX}${code}`;
-
-    const [{ data: profile }, { data: items }] = await Promise.all([
-      supabase
-        .from("comercio_local_sugestoes")
-        .select("nome, concelho, pais, imagem_url, bio_embaixador")
-        .eq("tipo", AFFILIATE_TIPO)
-        .eq("slug", `afiliado-${code}`)
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("comercio_local_sugestoes")
-        .select("slug, nome, concelho, estado, tipo")
-        .eq("fonte", sourceKey)
-        .order("created_at", { ascending: false })
-        .limit(20),
-    ]);
-
-    const contributions = (items ?? []).map((item) => ({
-      slug: item.slug ?? "",
-      titulo: item.nome ?? "Contribuição",
-      localidade: item.concelho ?? "Portugal",
-      estado: item.estado ?? "pendente",
-      tipo: item.tipo ?? "ficha_gratis",
-    }));
-
-    const approvedCount = contributions.filter((c) => c.estado === "aprovado" || c.estado === "ativo").length;
-
-    return {
-      ok: true as const,
-      goal: AMBASSADOR_GOAL,
-      approvedCount,
-      unlocked: approvedCount >= AMBASSADOR_GOAL,
-      contributions,
-      profile: {
-        nome: profile?.nome ?? "",
-        localidade: profile?.concelho ?? "",
-        pais: profile?.pais ?? "Portugal",
-        imagemUrl: profile?.imagem_url ?? "",
-        bio: profile?.bio_embaixador ?? "",
-      },
-    };
+    const { data: result, error } = await supabase.rpc("pt365_afiliado_progresso", { p_code: data.code.trim().toLowerCase(), p_chave: data.accessKey });
+    if (error || !result?.profile) return { ok: false as const };
+    return { ok: true as const, goal: AMBASSADOR_GOAL, approvedCount: Number(result.approvedCount), unlocked: Number(result.approvedCount) >= AMBASSADOR_GOAL,
+      contributions: result.contributions as { slug: string; titulo: string; localidade: string; estado: string; tipo: string }[],
+      profile: result.profile as { nome: string; localidade: string; pais: string; imagemUrl: string; bio: string } };
   });
 
 export const submitAffiliateContribution = createServerFn({ method: "POST" })
@@ -269,29 +167,14 @@ export const submitAffiliateContribution = createServerFn({ method: "POST" })
     const code = data.code.trim().toLowerCase();
     const titulo = data.titulo.trim();
     const localidade = data.localidade.trim();
-    const slugBase = titulo
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40);
-    const stamp = Date.now().toString(36);
     const cleanPhoto = (data.fotoUrl ?? "").trim();
-    const { error } = await supabase.from("comercio_local_sugestoes").insert({
-      slug: `contrib-${slugBase || "local"}-${stamp}`,
-      nome: titulo,
-      tipo: data.categoria === "foto_real" ? "afiliado_foto" : "afiliado_ficha",
-      distrito: getNationalDistrictForMunicipality(localidade) ?? "faro",
-      concelho: localidade,
-      descricao_pt: (data.descricao ?? "").trim() || `Contribuição submetida pelo afiliado ${code}`,
-      imagem_url: cleanPhoto || null,
-      fonte: `${AFFILIATE_CONTRIBUTION_PREFIX}${code}`,
-      estado: "pendente",
+    if (data.categoria === "foto_real" && !cleanPhoto) return { ok: false as const, message: "Indica o link HTTPS da fotografia." };
+    const { data: saved, error } = await supabase.rpc("pt365_afiliado_contribuir", {
+      p_code: code, p_chave: data.accessKey, p_titulo: titulo, p_local: localidade,
+      p_distrito: getNationalDistrictForMunicipality(localidade) ?? "faro", p_tipo: data.categoria === "foto_real" ? "afiliado_foto" : "afiliado_ficha",
+      p_desc: (data.descricao ?? "").trim(), p_imagem: cleanPhoto,
     });
-
-    if (error) return { ok: false as const, message: `Não foi possível registar a contribuição: ${error.message}` };
-
+    if (error || saved !== true) return { ok: false as const, message: "Não foi possível registar a contribuição. Confirma a chave e os dados (foto HTTPS)." };
     try {
       await sendToInbox(
         `Nova Contribuição de Afiliado (${code}): ${titulo}`,
@@ -310,19 +193,11 @@ export const updateAmbassadorProfile = createServerFn({ method: "POST" })
     if (!supabase) return { ok: false as const, message: "Base de dados indisponível." };
 
     const code = data.code.trim().toLowerCase();
-    const { error } = await supabase
-      .from("comercio_local_sugestoes")
-      .update({
-        nome: data.nome.trim(),
-        pais: data.pais.trim() || "Portugal",
-        bio_embaixador: (data.bio ?? "").trim() || null,
-        imagem_url: (data.imagemUrl ?? "").trim() || null,
-      })
-      .eq("tipo", AFFILIATE_TIPO)
-      .eq("slug", `afiliado-${code}`);
-
-    if (error) return { ok: false as const, message: `Não foi possível atualizar o perfil: ${error.message}` };
-
+    const { data: updated, error } = await supabase.rpc("pt365_afiliado_guardar_perfil", {
+      p_code: code, p_chave: data.accessKey, p_nome: data.nome.trim(), p_pais: data.pais.trim() || "Portugal",
+      p_bio: (data.bio ?? "").trim(), p_imagem: (data.imagemUrl ?? "").trim(),
+    });
+    if (error || updated !== true) return { ok: false as const, message: "Alteração não autorizada. Confirma a chave, as cinco contribuições aprovadas e o URL HTTPS da foto." };
     return { ok: true as const };
   });
 
@@ -333,17 +208,19 @@ export const getAmbassadorPublicProfile = createServerFn({ method: "GET" })
     const code = data.code.trim().toLowerCase();
     const sourceKey = `${AFFILIATE_CONTRIBUTION_PREFIX}${code}`;
 
-    const [{ data: profile }, { data: items }] = await Promise.all([
+    const [{ data: profile }, { data: items, count }] = await Promise.all([
       supabase
         .from("comercio_local_sugestoes")
         .select("nome, concelho, pais, imagem_url, bio_embaixador")
         .eq("tipo", AFFILIATE_TIPO)
+        .eq("estado", "ativo")
         .eq("slug", `afiliado-${code}`)
         .limit(1)
         .maybeSingle(),
       supabase
         .from("comercio_local_sugestoes")
-        .select("slug, nome, concelho, descricao_pt, imagem_url, estado, tipo")
+        .select("slug, nome, concelho, descricao_pt, imagem_url, estado, tipo", { count: "exact" })
+        .in("tipo", ["afiliado_ficha", "afiliado_foto"])
         .eq("fonte", sourceKey)
         .in("estado", ["aprovado", "ativo"])
         .order("created_at", { ascending: false })
@@ -365,8 +242,8 @@ export const getAmbassadorPublicProfile = createServerFn({ method: "GET" })
       ok: true as const,
       code,
       goal: AMBASSADOR_GOAL,
-      approvedCount: approvedItems.length,
-      unlocked: approvedItems.length >= AMBASSADOR_GOAL,
+      approvedCount: count ?? approvedItems.length,
+      unlocked: (count ?? approvedItems.length) >= AMBASSADOR_GOAL,
       ambassador: {
         nome: profile.nome ?? code,
         localidade: profile.concelho ?? "Portugal",
