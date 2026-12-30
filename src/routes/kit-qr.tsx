@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2, Check, Copy, Download, Heart, ImagePlus, Printer, Share2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import heroPortugal from "@/assets/hero-portugal.jpg?inline";
+import heroPortugal from "@/assets/hero-portugal.jpg";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
