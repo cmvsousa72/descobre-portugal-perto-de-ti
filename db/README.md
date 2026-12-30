@@ -55,3 +55,22 @@ A agenda inicia vazia. O marketing conserva todos os registos anteriores.
 Métricas anónimas indicativas (não visitantes únicos, reservas ou vendas), com
 limites de 60/minuto e 10.000/dia por evento/território. Não são gravados dados identificativos na tabela.
 A escrita editorial é exclusiva do administrador autorizado e não aciona o cron de redes sociais.
+
+## Pré-adesões QR e atribuição a afiliados
+
+Executar `pt365_qr_preadesoes_20261230.sql` depois da versão final do CRM.
+O utilizador confirma que representa o estabelecimento e autoriza a publicação
+do nome comercial, categoria, concelho e QR. A ficha não verificada fica visível
+30 dias, com expiração aplicada por RLS; não há cobrança nem renovação automática.
+Uma nova ação explícita após expiração pode reativar a ficha; downloads durante
+a validade não prolongam o prazo. O mesmo nome (ignorando maiúsculas e espaços)
+e concelho não duplicam. Um afiliado ativo, validado pelo código de origem na
+primeira criação, não pode ser substituído por downloads posteriores. A imagem
+é QR por defeito, com fotografia própria validada através da biblioteca pelo CRM.
+A conversão comercial é associada pelo proprietário após confirmar a adesão
+ativa/pagamento, sem alterar comissões ou pagamentos existentes.
+Contagens indicativas por QR (aberturas, downloads, impressões e partilhas)
+sujeitas a limites de recolha. O QR continua a abrir o guia mesmo após expiração.
+Sem contactos públicos, imagens enviadas diretamente para armazenamento,
+ou dados identificativos de visitantes. Limites de novas ativações:
+150/dia e 15/minuto, para proteger a infraestrutura.

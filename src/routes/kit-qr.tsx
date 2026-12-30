@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DISCOVERY_AREAS, areaByKey, areaKey, resolveDiscoveryArea, setDiscoveryParams } from "@/lib/discovery-context";
 import { recordMetric } from "@/lib/pt365-metrics";
+import { getStoredAffiliateRef } from "@/lib/affiliate-tracking";
+import { registerQrPartner, recordQrPartnerAction, qrUpgradeUrl, qrPartnerInputError, type QrPartnerRegistration } from "@/lib/qr-partners";
 
 const SITE_URL = "https://portugal365.pt";
 
@@ -87,12 +89,23 @@ function KitQrPage() {
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrError, setQrError] = useState(false);
-  const refCode = search.ref ?? "";
+  const [storedRef,setStoredRef]=useState("");
+  useEffect(()=>setStoredRef(getStoredAffiliateRef()),[]);
+  const refCode = search.ref ?? storedRef;
+  const [publishConsent,setPublishConsent]=useState(false);
+  const [partner,setPartner]=useState<{signature:string;registration:QrPartnerRegistration}|null>(null);
+  const [registering,setRegistering]=useState(false);
+  const [registrationMessage,setRegistrationMessage]=useState("");
+  const signature=JSON.stringify([hostName.trim(),businessType.trim(),selectedArea?areaKey(selectedArea):""]);
+  const activePartner=mode==="business" && partner?.signature===signature ? partner.registration : null;
 
   const shareUrl = useMemo(() => {
     const url = new URL("/", shareOrigin);
     url.searchParams.set("qr","1");
-    if (refCode) url.searchParams.set("ref", refCode);
+    if (activePartner) {
+      url.searchParams.set("parceiro_qr",activePartner.id);
+      if(activePartner.afiliado_ref) url.searchParams.set("ref",activePartner.afiliado_ref);
+    } else if (refCode) url.searchParams.set("ref", refCode);
     const cleanHost = hostName.trim();
     if (cleanHost) url.searchParams.set("anfitriao", cleanHost.slice(0, 60));
     if (mode === "business") {
@@ -106,7 +119,7 @@ function KitQrPage() {
       if (cleanMsg) url.searchParams.set("msg", cleanMsg.slice(0, 90));
     }
     return url.toString();
-  }, [refCode, hostName, businessType, locationLabel, socialMsg, mode, shareOrigin, selectedArea]);
+  }, [refCode, hostName, businessType, locationLabel, socialMsg, mode, shareOrigin, selectedArea, activePartner]);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,37 +150,52 @@ function KitQrPage() {
     reader.onerror = () => setPhotoUrl(heroPortugal);
     reader.readAsDataURL(file);
   };
-  const recordQrActivity = (action: "imprimir" | "download_png" | "copiar_link") => {
-    recordMetric(action === "imprimir" ? "qr_print" : action === "download_png" ? "qr_download" : "qr_share", mode === "business" ? selectedArea : null);
+  const preparePartner = async () => {
+    if(mode!=="business"||!publishConsent) return {url:shareUrl,registration:activePartner,created:false};
+    if(activePartner)return {url:shareUrl,registration:activePartner,created:false};
+    const invalid=qrPartnerInputError(hostName,businessType,selectedArea);
+    if(invalid){setRegistrationMessage(invalid);return null;}
+    setRegistering(true);setRegistrationMessage("");
+    try {
+      const registration=await registerQrPartner(hostName,businessType,selectedArea,true,refCode);
+      setPartner({signature,registration});
+      const url=new URL(shareUrl);url.searchParams.set("parceiro_qr",registration.id);
+      url.searchParams.delete("ref");
+      if(registration.afiliado_ref)url.searchParams.set("ref",registration.afiliado_ref);
+      setRegistrationMessage(registration.existente?"A ficha já existe; os 30 dias originais mantêm-se.":"Ficha publicada por 30 dias. O QR já tem identificação própria.");
+      return {url:url.toString(),registration,created:true};
+    }catch(error){setRegistrationMessage((error as Error).message);return null;}
+    finally{setRegistering(false);}
+  };
+  const recordQrActivity = (action: "qr_print"|"qr_download"|"qr_share",id?:string) => {
+    recordMetric(action, mode === "business" ? selectedArea : null);
+    recordQrPartnerAction(id,action);
   };
   const handlePrint = async () => {
-    void recordQrActivity("imprimir");
-    const poster = document.getElementById("qr-poster");
-    const images = poster ? Array.from(poster.querySelectorAll("img")) : [];
-    await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+    const prepared=await preparePartner();if(!prepared)return;
+    if(prepared.created){setRegistrationMessage("Ficha criada. Espera que o QR atualizado apareça e volta a clicar em Imprimir.");return;}
+    const poster=document.getElementById("qr-poster");
+    const images=poster?Array.from(poster.querySelectorAll("img")):[];
+    await Promise.all(images.map(image=>image.decode().catch(()=>undefined)));
+    recordQrActivity("qr_print",prepared.registration?.id);
     window.print();
   };
-
-  const handleDownloadPng = () => {
-    if (!qrDataUrl) return;
-    void recordQrActivity("download_png");
-    const link = document.createElement("a");
-    link.href = qrDataUrl;
-    link.download = `qr-portugal365-${format}.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+  const handleDownloadPng = async () => {
+    const prepared=await preparePartner();if(!prepared)return;
+    try{
+      const dataUrl=await import("qrcode").then(({toDataURL})=>toDataURL(prepared.url,{errorCorrectionLevel:"M",margin:4,width:512}));
+      const link=document.createElement("a");link.href=dataUrl;link.download=`qr-portugal365-${format}.png`;
+      document.body.appendChild(link);link.click();link.remove();
+      recordQrActivity("qr_download",prepared.registration?.id);
+    }catch{setRegistrationMessage("Não foi possível descarregar o QR. Tenta novamente.");}
   };
-
   const handleCopyLink = async () => {
+    const prepared=await preparePartner();if(!prepared)return;
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      recordQrActivity("copiar_link");
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
+      await navigator.clipboard.writeText(prepared.url);
+      recordQrActivity("qr_share",prepared.registration?.id);
+      setCopied(true);window.setTimeout(()=>setCopied(false),2000);
+    }catch{setCopied(false);setRegistrationMessage("O navegador não permitiu copiar. Tenta novamente.");}
   };
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -220,6 +248,7 @@ function KitQrPage() {
                   <Label htmlFor="host-name">Nome do Espaço / Alojamento / Serviço</Label>
                   <Input
                     id="host-name"
+                    maxLength={60}
                     placeholder="Ex: Casa da Serra"
                     value={hostName}
                     onChange={(e) => setHostName(e.target.value)}
@@ -229,6 +258,7 @@ function KitQrPage() {
                   <Label htmlFor="biz-type">Tipo de Negócio / Categoria</Label>
                   <Input
                     id="biz-type"
+                    maxLength={60}
                     placeholder="Ex: Alojamento Local"
                     value={businessType}
                     onChange={(e) => setBusinessType(e.target.value)}
@@ -340,16 +370,24 @@ function KitQrPage() {
               </div>
             </div>
 
+            {mode==="business" && <div className="space-y-3 rounded-xl border border-free/40 bg-free-soft/60 p-4 print:hidden">
+              <h2 className="font-display text-lg font-bold">Ficha gratuita durante 30 dias</h2>
+              <p className="text-sm text-muted-foreground">Ao criares ou descarregares o QR com esta opção selecionada, publicamos apenas o nome comercial, categoria, concelho e QR. É uma pré-adesão não verificada, sem pagamento nem renovação automática. A fotografia do cartaz fica no teu dispositivo; no site será usado o QR, ou uma fotografia validada pela curadoria.</p>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={publishConsent} onChange={e=>setPublishConsent(e.target.checked)}/><span>Represento este estabelecimento e autorizo a publicação destes dados comerciais por 30 dias.</span></label>
+              <Button type="button" variant="free" className="w-full" disabled={!publishConsent||registering||!!activePartner} onClick={()=>void preparePartner()}>{activePartner?"Ficha criada":registering?"A criar ficha…":"Criar ficha grátis + QR"}</Button>
+              {activePartner&&selectedArea&&<div className="space-y-1 text-sm"><p>Disponível até {new Date(activePartner.expira_em).toLocaleDateString("pt-PT")}.</p><a className="font-semibold text-primary underline" href={qrUpgradeUrl({id:activePartner.id,nome:hostName.trim(),area:areaKey(selectedArea),afiliado_ref:activePartner.afiliado_ref})}>Quero uma ficha comercial completa</a></div>}
+              {registrationMessage&&<p role="status" className="text-sm">{registrationMessage}</p>}
+            </div>}
             <div className="flex flex-wrap gap-2 pt-2">
-              <Button type="button" onClick={() => void handlePrint()} disabled={!qrDataUrl || qrError} className="flex-1 gap-2 rounded-full">
+              <Button type="button" onClick={() => void handlePrint()} disabled={!qrDataUrl || qrError || registering} className="flex-1 gap-2 rounded-full">
                 <Printer className="h-4 w-4" />
                 Imprimir / PDF
               </Button>
-              <Button type="button" variant="outline" onClick={handleDownloadPng} disabled={!qrDataUrl || qrError} className="gap-2 rounded-full">
+              <Button type="button" variant="outline" onClick={()=>void handleDownloadPng()} disabled={!qrDataUrl || qrError || registering} className="gap-2 rounded-full">
                 <Download className="h-4 w-4" />
                 Baixar QR
               </Button>
-              <Button type="button" variant="outline" onClick={handleCopyLink} className="gap-2 rounded-full">
+              <Button type="button" variant="outline" onClick={()=>void handleCopyLink()} disabled={registering} className="gap-2 rounded-full">
                 {copied ? <Check className="h-4 w-4 text-free" /> : <Copy className="h-4 w-4" />}
                 {copied ? "Copiado!" : "Copiar Link"}
               </Button>

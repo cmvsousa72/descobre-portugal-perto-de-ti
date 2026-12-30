@@ -15,6 +15,8 @@ import {
   Store,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { QrPartnerDirectory } from "@/components/QrPartnerDirectory";
+import { normalizeReferral } from "@/lib/qr-partners";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -58,12 +60,14 @@ export interface EmpresasSearch {
   periodo?: string;
   negocio?: string;
   concelho?: string;
+  ref?: string;
+  pre_qr?: string;
 }
 
 export const Route = createFileRoute("/empresas/")({
   validateSearch: (search: Record<string, unknown>): EmpresasSearch => {
     const result: EmpresasSearch = {};
-    for (const key of ["renovar", "pagamento", "plano", "periodo", "negocio", "concelho"] as const) {
+    for (const key of ["renovar", "pagamento", "plano", "periodo", "negocio", "concelho", "ref", "pre_qr"] as const) {
       const value = search[key];
       if (typeof value === "string" && value) result[key] = value.slice(0, 160);
     }
@@ -178,7 +182,7 @@ export function ForBusinessesPage() {
 
     setFreeSubmitting(true);
     const isPersonal = cleanType.toLowerCase().includes("pessoal");
-    const refCode = isPersonal ? "" : buildRefCode(cleanHost);
+    const refCode = isPersonal ? "" : normalizeReferral(search.ref);
 
     try {
       if (supabase && freeContact.trim()) {
@@ -265,8 +269,8 @@ export function ForBusinessesPage() {
               </h2>
               <p className="text-sm text-foreground/85">
                 {pt
-                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o teu cartaz pronto a imprimir (A5, A6 ou A7)."
-                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster (A5, A6 or A7) immediately."}
+                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o cartaz e ativa, se quiseres, uma ficha comercial de pré-adesão por 30 dias, sem pagamento."
+                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster and optionally publish a free 30-day trial listing."}
               </p>
             </div>
 
@@ -334,6 +338,7 @@ export function ForBusinessesPage() {
             </form>
           </div>
         </section>
+        <QrPartnerDirectory/>
         {saved ? (
           <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
             <div className="flex items-start gap-3">
