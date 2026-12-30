@@ -48,7 +48,8 @@ import {
 import { cmsActionConfig, localizeHomeText } from "@/lib/cms-home";
 import { useCmsContent } from "@/lib/cms-context";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type Coordinates } from "@/lib/place-meta";
+import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, sortByProximity, type Coordinates } from "@/lib/place-meta";
+import { mergeNearbyByProximity } from "@/lib/proximity";
 import {
   DEFAULT_FILTERS,
   getMunicipalitiesForDistrict,
@@ -202,12 +203,23 @@ function HomePage() {
       active = false;
     };
   }, [filters.district, filters.municipality]);
-  const visiblePlaces = useMemo(() => feed.places.filter(hasValidPhoto), [feed.places, hasValidPhoto]);
+  const visiblePlaces = useMemo(() => {
+    const visible = feed.places.filter(hasValidPhoto);
+    return userCoords ? sortByProximity(visible, userCoords) : visible;
+  }, [feed.places, hasValidPhoto, userCoords]);
   const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
   useEffect(() => { if (feed.nationalFreeReady && shownTotal > 0) setNationalFreeTotal(shownTotal); }, [feed.nationalFreeReady, shownTotal]);
   const { sparse } = feed;
-  const nearby = feed.nearby.filter((item) => hasValidPhoto(item.place));
-  const mapPlaces = useMemo(() => [...feed.mapPlaces, ...feed.nearby.map((item) => item.place)], [feed.mapPlaces,feed.nearby]);
+  const nearby = useMemo(() => feed.nearby.filter(item => hasValidPhoto(item.place)), [feed.nearby, hasValidPhoto]);
+  // With GPS active the supplemental suggestions join the same closest-first list.
+  // Without GPS keep the selected area first and the municipal-centre suggestions separate.
+  const gpsNearby = Boolean(userCoords && sparse && nearby.length > 0);
+  const displayedPlaces = useMemo(() => userCoords && sparse
+    ? mergeNearbyByProximity(visiblePlaces, nearby, userCoords)
+    : visiblePlaces, [visiblePlaces, nearby, userCoords, sparse]);
+  const mapPlaces = useMemo(() => userCoords
+    ? mergeNearbyByProximity(feed.mapPlaces, feed.nearby, userCoords)
+    : [...feed.mapPlaces, ...feed.nearby.map(item => item.place)], [feed.mapPlaces, feed.nearby, userCoords]);
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   // Start with a readable mainland map; the island controls switch to the archipelagos.
   const mapFrame = filters.district === "all" && filters.municipality === "all" && !userCoords && !filters.query.trim() && filters.theme === "all" ? "continente" : getMapFrameForDistrict(filters.district);
@@ -222,7 +234,7 @@ function HomePage() {
   const nationalDefault = !hasActiveFilters && userCoords === null;
   const splitPlaces = useMemo(() => nationalDefault && feed.nationalFreeReady && feed.mapSettled && viewMode === "split"
     ? selectNationalHighlights([...feed.mapPlaces.filter(hasValidPhoto), ...visiblePlaces], seed)
-    : visiblePlaces.slice(0, 8), [nationalDefault, feed.nationalFreeReady, feed.mapSettled, feed.mapPlaces, viewMode, visiblePlaces, hasValidPhoto, seed]);
+    : displayedPlaces.slice(0, 8), [nationalDefault, feed.nationalFreeReady, feed.mapSettled, feed.mapPlaces, viewMode, visiblePlaces, displayedPlaces, hasValidPhoto, seed]);
 
   const selectedDistrictLabel =
     filters.district !== "all"
@@ -257,6 +269,7 @@ function HomePage() {
       filters.parish !== "all" ||
       filters.query.trim() !== "");
 
+  const resultCount = gpsNearby ? displayedPlaces.length : shownTotal;
   const resultsLabel =
     filters.intent === "partners"
       ? pt
@@ -266,9 +279,9 @@ function HomePage() {
         ? pt
           ? "A carregar descobertas…"
           : "Loading discoveries…"
-        : shownTotal === 1
+        : resultCount === 1
           ? `1 ${t(UI_COPY.resultsSingular)}`
-          : `${shownTotal} ${t(UI_COPY.resultsPlural)}`;
+          : `${resultCount} ${t(UI_COPY.resultsPlural)}`;
   const handleNearMe = () => {
     if (userCoords) {
       setUserCoords(null);
@@ -533,6 +546,7 @@ function HomePage() {
             <div className="mt-2 h-0.5 w-12 bg-paid" aria-hidden="true" />
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
               <span role="status">{resultsLabel}</span>
+              {userCoords && <span className="ml-2">· {pt ? "Do mais próximo ao mais distante" : "Nearest first"}</span>}
               {hasActiveFilters ? (
                 <button
                   type="button"
@@ -570,6 +584,10 @@ function HomePage() {
             ))}
           </div>
         </div>
+        {gpsNearby && <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
+          <span>{pt ? `Poucas fichas em ${activeZoneLabel}. Incluímos também sugestões até ${NEARBY_RADIUS_KM} km da tua posição (em linha reta).` : `Few listings in ${activeZoneLabel}. Also showing suggestions within ${NEARBY_RADIUS_KM} km of your location (straight-line distance).`}</span>
+          <SuggestPlaceDialog municipality={filters.municipality} />
+        </div>}
         {feed.failed && visiblePlaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
@@ -618,21 +636,21 @@ function HomePage() {
             </section>
             <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
               <div className="grid grid-cols-2 gap-3" aria-busy={feed.updating}>
-                {splitPlaces.map(place => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} />)}
+                {splitPlaces.map(place => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null} />)}
               </div>
-              {nearby.length>0 && splitPlaces.length<8 ? <div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{pt ? "Descobertas perto do concelho" : "Discoveries nearby"}</p><div className="grid grid-cols-2 gap-3">{nearby.slice(0, Math.max(0, 8-splitPlaces.length)).map(({place}) => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless}/>)}</div></div> : null}
+              {!userCoords && nearby.length>0 && splitPlaces.length<8 ? <div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{pt ? `Perto do centro de ${filters.municipality}` : `Near the centre of ${filters.municipality}`}</p><div className="grid grid-cols-2 gap-3">{nearby.slice(0, Math.max(0, 8-splitPlaces.length)).map(({place, km}) => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} distanceFromUserKm={km}/>)}</div></div> : null}
               {splitPlaces.length + nearby.length === 0 && <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{pt ? "Não há fichas fotografadas para esta seleção. Experimenta limpar ou ajustar os filtros." : "No photographed places match these filters. Try changing or clearing the filters."}</p>}
               <Button type="button" className="mt-auto w-full rounded-lg border-primary bg-card font-bold text-primary hover:bg-accent" variant="outline" onClick={() => setViewMode("list")}>{pt ? "Ver todas as fichas" : "See all places"}</Button>
             </section>
           </div>
         ) : viewMode === "list" ? (
           <div className="space-y-8">
-            {visiblePlaces.length > 0 ? (
+            {displayedPlaces.length > 0 ? (
               <div
                 aria-busy={feed.updating}
                 className={`grid auto-rows-fr grid-cols-1 gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${feed.updating ? "opacity-60" : ""}`}
               >
-                {visiblePlaces.map((place) => (
+                {displayedPlaces.map((place) => (
                   <PlaceCard
                     key={place.id}
                     place={place}
@@ -644,12 +662,12 @@ function HomePage() {
                 ))}
               </div>
             ) : null}
-            {visiblePlaces.length > 0 ? (
+            {displayedPlaces.length > 0 ? (
               <div className="flex flex-col items-center gap-3">
                 <p role="status" className="text-sm text-muted-foreground tabular-nums">
                   {pt
-                    ? `A mostrar ${visiblePlaces.length} de ${shownTotal} locais`
-                    : `Showing ${visiblePlaces.length} of ${shownTotal} places`}
+                    ? `A mostrar ${displayedPlaces.length} de ${resultCount} locais`
+                    : `Showing ${displayedPlaces.length} of ${resultCount} places`}
                 </p>
                 {feed.hasMore ? (
                   <Button
@@ -665,20 +683,20 @@ function HomePage() {
               </div>
             ) : null}
 
-            {sparse && filters.municipality !== "all" ? (
+            {sparse && filters.municipality !== "all" && !gpsNearby ? (
               <section aria-label={pt ? "Sugerir" : "Suggest"} className="space-y-5 border-t border-border pt-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-lg font-bold text-foreground">
                       {pt
-                        ? `Ainda há poucas fichas registadas em ${filters.municipality}`
-                        : `Only a few listings in ${filters.municipality} yet`}
+                        ? `Ainda há poucas fichas registadas em ${activeZoneLabel}`
+                        : `Only a few listings in ${activeZoneLabel} yet`}
                     </h3>
                     {nearby.length > 0 ? (
                       <p className="text-sm text-muted-foreground">
                         {pt
-                          ? `Locais mais próximos num raio de ${NEARBY_RADIUS_KM} km:`
-                          : `Closest places within ${NEARBY_RADIUS_KM} km:`}
+                          ? `Locais mais próximos até ${NEARBY_RADIUS_KM} km do centro de ${filters.municipality}:`
+                          : `Closest places within ${NEARBY_RADIUS_KM} km of the centre of ${filters.municipality}:`}
                       </p>
                     ) : null}
                   </div>
@@ -691,7 +709,7 @@ function HomePage() {
                         key={place.id}
                         place={place}
                         now={now}
-                        distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : km}
+                        distanceFromUserKm={km}
                         count={initial.recommendations[place.id]}
                         onPhotoUnavailable={hidePhotoless}
                       />

@@ -19,6 +19,7 @@ import {
   isPartner,
   matchesQuery,
   mergeDuplicatePlaces,
+  NEARBY_RADIUS_KM,
   rotationOrder,
   sortByProximity,
   type ContextChip,
@@ -589,10 +590,10 @@ export async function fetchHomeFeedPage(
 const NEARBY_BOX_DEGREES = 0.27;
 
 export async function fetchNearbyFeed(
-  request: Pick<FeedRequest, "filters" | "seed" | "now"> & { excludeIds: readonly string[] },
+  request: Pick<FeedRequest, "filters" | "seed" | "now"> & { coords?: Coordinates | null; excludeIds: readonly string[] },
   source: FeedSource = supabaseFeedSource,
 ): Promise<NearbyPlace[]> {
-  const origin = getMunicipalityCoords(request.filters.municipality);
+  const origin = request.coords ?? getMunicipalityCoords(request.filters.municipality);
   if (!origin) return [];
   const filters: PlaceFilterState = { ...request.filters, district: "all", municipality: "all", parish: "all" };
   const lngDegrees = NEARBY_BOX_DEGREES / Math.max(0.2, Math.cos((origin.lat * Math.PI) / 180));
@@ -604,12 +605,11 @@ export async function fetchNearbyFeed(
   };
   const around: FeedRequest = { filters, offset: 0, limit: 0, seed: request.seed, coords: null, now: request.now, all: true };
   const matches = await readMatches(around, planFeed(around, box), source);
-  const nearby = getPlacesWithinRadius(matches, origin, new Set(request.excludeIds));
-  const complete = await completeResources(
-    nearby.map((item) => item.place),
-    source,
-  );
-  return nearby.map((item, index) => ({ place: complete[index] ?? item.place, km: item.km }));
+  const excluded = new Set(request.excludeIds);
+  // Recheck the final coordinates after completing the original tables, not just the view.
+  const shortlist = getPlacesWithinRadius(matches, origin, excluded, NEARBY_RADIUS_KM, 60);
+  const complete = await completeResources(shortlist.map(item => item.place), source);
+  return getPlacesWithinRadius(complete, origin, excluded);
 }
 
 export async function fetchParishesForArea(district: string, municipality: string): Promise<string[]> {

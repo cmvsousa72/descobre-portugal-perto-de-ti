@@ -5,6 +5,7 @@ import { mapComercioLocalToPlace } from "@/lib/comercio-local";
 import {
   FEED_PAGE_SIZE,
   fetchHomeFeedPage,
+  fetchNearbyFeed,
   planFeed,
   wordCondition,
   type ComercioWhere,
@@ -239,5 +240,35 @@ describe("free price as a database pattern", () => {
     const price = parseRecursoPrice(sample);
     expect(js(PRICE_FREE_PATTERN).test(sample)).toBe(price === 0);
     expect(js(PRICE_KNOWN_PATTERN).test(sample)).toBe(price !== null);
+  });
+});
+
+describe("nearby suggestions", () => {
+  it("uses GPS for the database search, displayed distances, ordering and the final radius", async () => {
+    const gps = { lat: 37.1, lng: -8.35 }; // Synthetic coordinates for the regression.
+    const point = (slug: string, km: number): Raw => ({
+      ...VIEW_ROWS[0], id: slug, nome: slug, slug, distrito: "Faro", concelho: "Silves",
+      origem_tabela: "recurso", categoria: "praias", preco_entrada: "Gratuito",
+      latitude: gps.lat + km / 6371 * 180 / Math.PI, longitude: gps.lng,
+    });
+    const rows = [point("far", 27), point("middle", 12), point("near", 0.2), point("selected", 1.3), point("moved", 2)];
+    let bounds: RowWhere["box"];
+    const fixture: FeedSource = {
+      ...source,
+      viewAll: async (where) => { bounds = where.box; return rows; },
+      recursoRows: async (slugs) => rows.filter(row => slugs.includes(String(row.slug)))
+        .map(row => row.slug === "moved" ? point("moved", 30) : row),
+      comercioAll: async () => [],
+    };
+    const nearby = await fetchNearbyFeed({
+      ...request({ district: "faro", municipality: "Silves", intent: "free" }, { coords: gps }),
+      excludeIds: ["recurso:selected"],
+    }, fixture);
+    expect(bounds).toBeDefined();
+    expect((bounds!.minLat + bounds!.maxLat) / 2).toBeCloseTo(gps.lat);
+    expect((bounds!.minLng + bounds!.maxLng) / 2).toBeCloseTo(gps.lng);
+    expect(nearby.map(item => item.place.id)).toEqual(["recurso:near", "recurso:middle"]);
+    expect(nearby[0]?.km).toBeCloseTo(0.2);
+    expect(nearby[1]?.km).toBeCloseTo(12);
   });
 });

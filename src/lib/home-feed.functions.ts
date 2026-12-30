@@ -45,6 +45,7 @@ const nearbyInput = z.object({
   filters: filtersInput,
   seed: seedInput,
   now: z.string().max(40).nullable(),
+  coords: pageInput.shape.coords.optional().default(null),
   excludeIds: z.array(z.string().max(200)).max(50),
 });
 
