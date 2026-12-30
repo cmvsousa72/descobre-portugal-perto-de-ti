@@ -33,8 +33,8 @@ import {
   getParishesForArea,
   type HomeStart,
 } from "@/lib/home-feed.functions";
-import { DEFAULT_HOME_CONTENT, localizeHomeText } from "@/lib/cms-home";
-import { getPublishedHome } from "@/lib/cms-home.functions";
+import { localizeHomeText } from "@/lib/cms-home";
+import { useCmsContent } from "@/lib/cms-context";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type Coordinates } from "@/lib/place-meta";
 import {
@@ -57,13 +57,7 @@ const HERO_SLIDES = [
 ] as const;
 
 export const Route = createFileRoute("/")({
-  loader: async (): Promise<HomeStart & { hero: typeof DEFAULT_HOME_CONTENT }> => {
-    const [feed, hero] = await Promise.all([
-      getHomeStart().catch(() => EMPTY_HOME_START),
-      getPublishedHome().catch(() => DEFAULT_HOME_CONTENT),
-    ]);
-    return { ...feed, hero };
-  },
+  loader: (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
   head: () => ({
     meta: [
       { title: "Portugal365 (PT365) — O Melhor de Portugal Grátis & Operadores Locais" },
@@ -143,7 +137,7 @@ function HomePage() {
   const [socialMsg, setSocialMsg] = useState<string | null>(null);
   const rawInitial = Route.useLoaderData();
   const initial = rawInitial ?? EMPTY_HOME_START;
-  const heroContent = rawInitial?.hero ?? DEFAULT_HOME_CONTENT;
+  const heroContent = useCmsContent();
   const [seed, setSeed] = useState(initial.seed ?? 0);
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
   const hidePhotoless = useCallback((id: string) => {

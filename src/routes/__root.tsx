@@ -13,6 +13,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { CmsContentContext } from "@/lib/cms-context";
+import { DEFAULT_HOME_CONTENT } from "@/lib/cms-home";
+import { getPublishedHome } from "@/lib/cms-home.functions";
 import { LanguageProvider } from "@/lib/i18n";
 import { VisitorProvider } from "@/lib/visitor";
 import { VisitorPanels } from "@/components/VisitorPanels";
@@ -162,6 +165,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: () => getPublishedHome().catch(() => DEFAULT_HOME_CONTENT),
+  staleTime: 30_000,
   head: ({ matches }) => {
     const currentMatch = matches[matches.length - 1];
     const pathname = currentMatch?.pathname ?? "/";
@@ -268,6 +273,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const cms = Route.useLoaderData() ?? DEFAULT_HOME_CONTENT;
   const locationHref = useRouterState({ select: (s) => s.location.href });
 
   useEffect(() => {
@@ -276,6 +282,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <CmsContentContext.Provider value={cms}>
       <LanguageProvider>
         <VisitorProvider>
           <Outlet />
@@ -284,6 +291,7 @@ function RootComponent() {
         </VisitorProvider>
         <Toaster position="bottom-center" />
       </LanguageProvider>
+      </CmsContentContext.Provider>
     </QueryClientProvider>
   );
 }

@@ -1,3 +1,5 @@
+import { useCmsContent } from "@/lib/cms-context";
+import { cmsActionConfig, cmsText } from "@/lib/cms-home";
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { Compass, Lightbulb, QrCode, Stamp, Store } from "lucide-react";
@@ -13,6 +15,11 @@ export function SiteHeader({
   currentPath?: "/" | "/empresas" | "/locais" | "/experiencias" | "/admin/curadoria" | "/kit-qr" | "/afiliados" | "/ajuda";
 }) {
   const { lang, setLang, t } = useLanguage();
+  const { site } = useCmsContent();
+  const qr = cmsActionConfig(site, "headerQr", lang, "QR Grátis", "/kit-qr");
+  const join = cmsActionConfig(site, "headerJoin", lang, "Aderir", "/empresas");
+  const experiences = cmsActionConfig(site, "navExperiences", lang, t(UI_COPY.navExperiences), "/experiencias");
+  const suggest = cmsActionConfig(site, "navSuggest", lang, t(UI_COPY.navSuggestLong), "/sugerir");
   const visitor = useVisitor();
   const visits = visitor.visited.length;
   const level = getVisitorLevel(visits);
@@ -55,26 +62,26 @@ export function SiteHeader({
           <Logo />
         </Link>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-          <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 rounded-full border-free/50 bg-free-soft px-3 text-free hover:bg-free/15 sm:px-3.5">
-            <Link to="/kit-qr">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          {qr.visible && <Button asChild variant="outline" size="sm" className="h-9 min-w-0 gap-1.5 rounded-full border-free/50 bg-free-soft px-3 text-free hover:bg-free/15 sm:px-3.5">
+            <Link to={qr.href} title={qr.label}>
               <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="text-xs font-bold sm:text-sm">QR Grátis</span>
+              <span className="min-w-0 truncate text-xs font-bold sm:text-sm">{qr.label}</span>
             </Link>
-          </Button>
+          </Button>}
 
           {currentPath === "/empresas" ? (
             <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-3 sm:px-4">
-              <Link to="/">{t(UI_COPY.backToGuide)}</Link>
+              <Link to="/">{cmsText(site, "back", lang, t(UI_COPY.backToGuide))}</Link>
             </Button>
-          ) : (
-            <Button asChild variant="default" size="sm" className="h-9 gap-1.5 rounded-full px-3.5 sm:px-4">
-              <Link to="/empresas">
+           ) : join.visible ? (
+            <Button asChild variant="default" size="sm" className="h-9 min-w-0 gap-1.5 rounded-full px-3.5 sm:px-4">
+              <Link to={join.href} title={join.label}>
                 <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="text-xs font-semibold sm:text-sm">Aderir</span>
+                <span className="min-w-0 truncate text-xs font-semibold sm:text-sm">{join.label}</span>
               </Link>
             </Button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -97,16 +104,16 @@ export function SiteHeader({
             </span>
           </button>
 
-          <nav aria-label="Menu" className="order-2 flex shrink-0 items-center gap-3 sm:gap-5">
-            <Link to="/experiencias" className="inline-flex items-center gap-1.5 font-semibold text-amber-800 hover:underline">
+          <nav aria-label="Menu" className="order-2 flex min-w-0 flex-wrap items-center gap-3 sm:gap-5">
+            {experiences.visible && <Link to={experiences.href} className="inline-flex items-center gap-1.5 font-semibold text-amber-800 hover:underline">
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t(UI_COPY.navExperiences)}</span>
-            </Link>
-            <Link to="/sugerir" className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+              <span>{experiences.label}</span>
+            </Link>}
+            {suggest.visible && <Link to={suggest.href} className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
               <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sm:hidden">{t(UI_COPY.navSuggestShort)}</span>
-              <span className="hidden sm:inline">{t(UI_COPY.navSuggestLong)}</span>
-            </Link>
+              <span className="sm:hidden">{cmsText(site, "suggestShort", lang, site?.actions?.navSuggest?.label?.[lang] || t(UI_COPY.navSuggestShort))}</span>
+              <span className="hidden sm:inline">{suggest.label}</span>
+            </Link>}
           </nav>
         </div>
       </div>
