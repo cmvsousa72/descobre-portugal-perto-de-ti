@@ -41,6 +41,15 @@ describe("passport backup",()=>{
     expect(()=>parsePassportBackup(JSON.stringify({version:1,visited:[{...a,lat:123}],itinerary:[]}))).toThrow();
     expect(()=>parsePassportBackup("a".repeat(1_000_001))).toThrow();
   });
+  it("imports older backups without adding undefined optional fields",()=>{
+    const place={id:"recurso:3",name:"Praia",municipality:"Silves",lat:37,lng:-8};
+    const parsed=parsePassportBackup(passportBackup([place],[{...place,day:2,category:"nature"}]));
+    expect(parsed.visited).toEqual([place]);
+    expect(Object.hasOwn(parsed.visited[0]!,"district")).toBe(false);
+    expect(Object.hasOwn(parsed.visited[0]!,"category")).toBe(false);
+    expect(Object.hasOwn(parsed.visited[0]!,"day")).toBe(false);
+    expect(parsed.itinerary).toEqual([{...place,day:2,category:"nature"}]);
+  });
 });
 describe("municipal agenda",()=>{
   const draft={area:"faro|Silves",titulo:"Visita",descricao:"",inicio:"2026-12-30",fim:"2026-12-30",hora:"10:00",fonte_url:"https://example.com",entrada_livre:true,publicado:false};

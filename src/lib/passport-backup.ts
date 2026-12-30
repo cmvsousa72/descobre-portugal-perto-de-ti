@@ -9,7 +9,12 @@ const saved=z.object({
   day:z.number().int().min(1).max(7).optional(),
   district:z.string().max(60).optional(),
   category:z.string().max(80).optional(),
-});
+}).transform(({ day, district, category, ...place }): SavedPlace => ({
+  ...place,
+  ...(day !== undefined ? { day } : {}),
+  ...(district !== undefined ? { district } : {}),
+  ...(category !== undefined ? { category } : {}),
+}));
 const schema=z.object({version:z.literal(1),visited:z.array(saved).max(5000),itinerary:z.array(saved).max(1000)});
 export function parsePassportBackup(text:string) {
   if(text.length>1_000_000) throw new Error("Ficheiro demasiado grande.");
