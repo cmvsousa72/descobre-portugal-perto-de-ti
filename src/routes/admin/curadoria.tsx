@@ -7,6 +7,7 @@ import {
   BriefcaseBusiness,
   PencilRuler,
   Loader2,
+  Images,
   Lock,
   LogOut,
   MapPin,
@@ -20,6 +21,7 @@ import { CrmCommercialTab } from "@/components/crm/CrmCommercialTab";
 import { CrmSiteEditorTab } from "@/components/crm/CrmSiteEditorTab";
 import { CrmBusinessesTab } from "@/components/crm/CrmBusinessesTab";
 import { CrmDashboardTab } from "@/components/crm/CrmDashboardTab";
+import { CrmPhotoTab } from "@/components/crm/CrmPhotoTab";
 import { CrmPlacesTab } from "@/components/crm/CrmPlacesTab";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -47,7 +49,7 @@ export const Route = createFileRoute("/admin/curadoria")({
   component: CuradoriaCrmPage,
 });
 
-type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor";
+type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor" | "fotografias";
 
 /** Before the optional external SQL is installed, preserve access for the existing verified owner only.
  * New modules are always protected by database RLS; their controls are disabled when their tables are absent.
@@ -226,6 +228,7 @@ function CuradoriaCrmPage() {
   const tabs: Array<{ id: CrmTabId; label: string; badge?: number; icon: typeof BarChart3 }> = [
     { id: "dashboard", label: "Relatórios & Gráficos", icon: BarChart3 },
     { id: "locais", label: "Locais & Fotos", badge: places.length, icon: MapPin },
+    { id: "fotografias", label: "Biblioteca de fotografias", icon: Images },
     { id: "comercial", label: "CRM Comercial", icon: BriefcaseBusiness },
     { id: "editor", label: "Editor do site", icon: PencilRuler },
     { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
@@ -316,6 +319,7 @@ function CuradoriaCrmPage() {
             ) : null}
             {activeTab === "comercial" ? <CrmCommercialTab /> : null}
             {activeTab === "editor" ? <CrmSiteEditorTab /> : null}
+            {activeTab === "fotografias" ? <CrmPhotoTab /> : null}
             {activeTab === "locais" ? <CrmPlacesTab places={places} onRefresh={loadAllData} /> : null}
             {activeTab === "empresas" ? <CrmBusinessesTab empresas={empresas} onRefresh={loadAllData} /> : null}
             {activeTab === "afiliados" || activeTab === "sugestoes" || activeTab === "marketing" ? (
