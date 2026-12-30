@@ -24,6 +24,7 @@ import {
   extractAffiliateCode,
 } from "@/lib/afiliados";
 import type { CrmMarketingPost, CrmSugestaoRecord } from "@/lib/crm-curadoria";
+import { createAccessKey, hashAccessKey } from "@/lib/affiliate-access";
 import { supabase } from "@/lib/supabase";
 
 interface CrmAffiliatesTabProps {
@@ -37,6 +38,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingSug, setEditingSug] = useState<CrmSugestaoRecord | null>(null);
   const [editingPost, setEditingPost] = useState<Partial<CrmMarketingPost> | null>(null);
+  const [issuedKey, setIssuedKey] = useState<{id:string; key:string; email:string} | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   const affiliates = sugestoes.filter((s) => s.tipo === AFFILIATE_TIPO);
@@ -52,6 +54,19 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
       (c) => c.fonte === `${AFFILIATE_CONTRIBUTION_PREFIX}${code}` && (c.estado === "aprovado" || c.estado === "ativo"),
     ).length;
 
+  const handleResetAccess = async (item: CrmSugestaoRecord) => {
+    if (!supabase || !window.confirm("Confirma a identidade do afiliado antes de repor a chave. A chave anterior ficará inválida. Continuar?")) return;
+    setBusyId(item.id); setIssuedKey(null); setMsg(null);
+    try {
+      const {data: email, error: contactError}=await supabase.rpc("pt365_afiliado_contacto",{p_id:item.id});
+      if(contactError) throw new Error("Não foi possível consultar o contacto.");
+      if(!email) throw new Error("Não existe contacto privado registado. Confirma a identidade antes de recuperar o acesso.");
+      const key=createAccessKey();
+      const {data,error}=await supabase.rpc("pt365_afiliado_repor_chave",{p_id:item.id,p_chave_hash:await hashAccessKey(key)});
+      if(error||data!==true)throw new Error("Reposição não autorizada.");
+      setIssuedKey({id:item.id,key,email}); setMsg("Nova chave gerada. Envia-a apenas ao contacto verificado; não será possível recuperá-la mais tarde.");
+    } catch(e){setMsg(e instanceof Error?e.message:"Não foi possível repor a chave.");} finally {setBusyId(null);}
+  };
   const handleApproveContribution = async (item: CrmSugestaoRecord, alsoPublishPlace: boolean) => {
     if (!supabase) return;
     setBusyId(item.id);
@@ -117,21 +132,24 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
         estado: (editingPost.estado ?? "rascunho").trim(),
       };
       if (editingPost.id) {
-        await supabase.from("marketing_posts").update(payload).eq("id", editingPost.id);
+        const {data,error}=await supabase.from("marketing_posts").update(payload).eq("id", editingPost.id).select("id");
+        if(error||data?.length!==1)throw new Error(error?.message||"Alteração não confirmada.");
       } else {
-        await supabase.from("marketing_posts").insert(payload);
+        const {data,error}=await supabase.from("marketing_posts").insert(payload).select("id");
+        if(error||data?.length!==1)throw new Error(error?.message||"Criação não confirmada.");
       }
       setEditingPost(null);
       setMsg("Campanha / post guardado com sucesso!");
       await onRefresh();
-    } finally {
+    } catch(e) {setMsg(e instanceof Error?e.message:"Erro ao guardar campanha.");} finally {
       setBusyId(null);
     }
   };
 
   const handleDeletePost = async (id: string) => {
     if (!supabase || !window.confirm("Eliminar este post de marketing?")) return;
-    await supabase.from("marketing_posts").delete().eq("id", id);
+    const {data,error}=await supabase.from("marketing_posts").delete().eq("id", id).select("id");
+    if(error||data?.length!==1){setMsg(error?.message||"Eliminação não confirmada.");return;}
     await onRefresh();
   };
   if (mode === "marketing") {
@@ -309,7 +327,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
                       className="gap-1 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
                     >
                       <Check className="h-3.5 w-3.5" />
-                      Aprovar (0/5 → 5/5)
+                      Aprovar contribuição
                     </Button>
                     <Button
                       type="button"
@@ -348,7 +366,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
             return (
               <div
                 key={af.id}
-                onClick={() => setEditingSug({ ...af })}
+                onClick={() => {setEditingSug({ ...af }); setIssuedKey(null);}}
                 className={`cursor-pointer rounded-xl border p-4 transition ${
                   editingSug?.id === af.id ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/40"
                 }`}
@@ -414,6 +432,13 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
                   <Textarea rows={3} value={editingSug.bio_embaixador} onChange={(e) => setEditingSug({ ...editingSug, bio_embaixador: e.target.value })} />
                 </div>
               </div>
+              {issuedKey?.id===editingSug.id ? <div className="space-y-2 rounded-xl border border-primary/40 p-3 text-sm">
+                <p className="font-semibold">Nova chave (visível nesta sessão)</p>
+                <p className="text-xs">Contacto registado: {issuedKey.email}</p>
+                <Input readOnly value={issuedKey.key} aria-label="Nova chave privada" className="font-mono text-xs" />
+                <Button type="button" variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(issuedKey.key);setMsg("Chave copiada.");}catch{setMsg("Copia manualmente a chave.");}}}>Copiar chave</Button>
+              </div> : null}
+              <Button type="button" variant="outline" disabled={busyId===editingSug.id} onClick={()=>void handleResetAccess(editingSug)}>Repor chave privada</Button>
               <Button type="submit" disabled={busyId === editingSug.id} className="gap-1.5 rounded-full">
                 <Save className="h-4 w-4" />
                 Guardar Perfil

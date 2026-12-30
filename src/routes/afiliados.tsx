@@ -32,6 +32,7 @@ import {
   submitAffiliateContribution,
   updateAmbassadorProfile,
 } from "@/lib/afiliados.functions";
+import { ACCESS_KEY_PATTERN } from "@/lib/affiliate-access";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
 const STORAGE_KEY = "pt365_afiliado_v1";
@@ -77,6 +78,10 @@ function AfiliadosPage() {
   const [email, setEmail] = useState("");
   const [localidade, setLocalidade] = useState("");
   const [lookupQuery, setLookupQuery] = useState("");
+  const [accessKey, setAccessKey] = useState("");
+  const [newAccessKey, setNewAccessKey] = useState("");
+  const [keyCopied, setKeyCopied] = useState(false);
+  const [progressError, setProgressError] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -110,10 +115,11 @@ function AfiliadosPage() {
   const [embFeedback, setEmbFeedback] = useState<string | null>(null);
 
   const loadProgress = useCallback(
-    async (code: string) => {
+    async (code: string, key: string) => {
       try {
-        const res = await progressFn({ data: { code } });
+        const res = await progressFn({ data: { code, accessKey: key } });
         if (res.ok) {
+          setProgressError("");
           setGoal(res.goal);
           setApprovedCount(res.approvedCount);
           setAmbassadorUnlocked(res.unlocked);
@@ -122,9 +128,9 @@ function AfiliadosPage() {
           if (res.profile.pais) setEmbPais(res.profile.pais);
           setEmbBio(res.profile.bio || "");
           setEmbFoto(res.profile.imagemUrl || "");
-        }
+        } else { setProgressError("Sessão inválida ou acesso reposto. Volta a entrar com a chave privada."); }
       } catch {
-        // Ignora erro silencioso de leitura
+        setProgressError("Não foi possível consultar o progresso. Tenta novamente.");
       }
     },
     [progressFn],
@@ -134,22 +140,11 @@ function AfiliadosPage() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const data = JSON.parse(raw) as { code?: string; name?: string; local?: string };
-        if (data.code) {
-          setUnlockedCode(data.code);
-          setUnlockedName(data.name || data.code);
-          setEmbNome(data.name || data.code);
-          if (data.local) {
-            setLocalidade(data.local);
-            setContribLocal(data.local);
-          }
-          void loadProgress(data.code);
-        }
+        const data = JSON.parse(raw) as { code?: string };
+        if (data.code) { setLookupQuery(data.code); setTab("existente"); }
       }
-    } catch {
-      // Ignora erros de localStorage
-    }
-  }, [loadProgress]);
+    } catch { /* browser storage unavailable */ }
+  }, []);
   const saveToBrowser = (code: string, name: string, local: string) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ code, name, local }));
@@ -172,13 +167,15 @@ function AfiliadosPage() {
         data: { nome: cleanName, email: cleanEmail, localidade: cleanLocal },
       });
       if (res.ok) {
+        setAccessKey(res.accessKey);
+        setNewAccessKey(res.accessKey);
         setUnlockedCode(res.code);
         setUnlockedName(res.nome);
         setEmbNome(res.nome);
         if (res.localidade) setContribLocal(res.localidade);
         setEmailSentBanner(res.emailSent);
         saveToBrowser(res.code, res.nome, res.localidade);
-        void loadProgress(res.code);
+        void loadProgress(res.code, res.accessKey);
       } else {
         setErrorMsg(res.message || "Não foi possível concluir o registo. Tenta novamente.");
       }
@@ -192,13 +189,16 @@ function AfiliadosPage() {
   const handleLookup = async (e: FormEvent) => {
     e.preventDefault();
     const q = lookupQuery.trim();
-    if (!q) return;
+    const key = accessKey.trim().toLowerCase();
+    if (!q || !ACCESS_KEY_PATTERN.test(key)) { setErrorMsg("Indica o código e a chave privada de 64 caracteres."); return; }
 
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const res = await lookupFn({ data: { query: q } });
+      const res = await lookupFn({ data: { query: q, accessKey: key } });
       if (res.ok) {
+        setAccessKey(key);
+        setNewAccessKey("");
         setUnlockedCode(res.code);
         setUnlockedName(res.nome);
         setEmbNome(res.nome);
@@ -208,7 +208,7 @@ function AfiliadosPage() {
         }
         setEmailSentBanner(false);
         saveToBrowser(res.code, res.nome, res.localidade);
-        void loadProgress(res.code);
+        void loadProgress(res.code, key);
       } else {
         setErrorMsg(res.message);
       }
@@ -228,6 +228,7 @@ function AfiliadosPage() {
       const res = await contribFn({
         data: {
           code: unlockedCode,
+          accessKey,
           categoria: contribTipo,
           titulo: contribTitulo.trim(),
           localidade: contribLocal.trim(),
@@ -240,7 +241,7 @@ function AfiliadosPage() {
         setContribDesc("");
         setContribFoto("");
         setContribFeedback("✓ Submetido para curadoria! Assim que for aprovado conta para o teu selo de Embaixador.");
-        void loadProgress(unlockedCode);
+        void loadProgress(unlockedCode, accessKey);
       } else {
         setContribFeedback(res.message || "Não foi possível enviar a contribuição.");
       }
@@ -260,6 +261,7 @@ function AfiliadosPage() {
       const res = await profileFn({
         data: {
           code: unlockedCode,
+          accessKey,
           nome: embNome.trim(),
           pais: embPais.trim() || "Portugal",
           bio: embBio.trim(),
@@ -282,6 +284,14 @@ function AfiliadosPage() {
 
   const handleLogout = () => {
     setUnlockedCode(null);
+    setAccessKey("");
+    setNewAccessKey("");
+    setKeyCopied(false);
+    setProgressError("");
+    setContributions([]);
+    setApprovedCount(0);
+    setAmbassadorUnlocked(false);
+    setTab("existente");
     setUnlockedName("");
     setEmailSentBanner(false);
     try {
@@ -300,7 +310,7 @@ function AfiliadosPage() {
 
   const ambassadorPublicLink = (() => {
     if (!unlockedCode) return "";
-    return new URL(`/embaixador/${encodeURIComponent(unlockedCode)}`, window.location.origin).toString();
+    return new URL(`/embaixador/${encodeURIComponent(unlockedCode)}`, "https://portugal365.pt").toString();
   })();
 
   const handleCopyLink = (text: string) => {
@@ -398,7 +408,7 @@ function AfiliadosPage() {
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${tab === "existente" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:bg-muted/80"}`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                Já tenho código (reabrir painel)
+                Já tenho código e chave privada
               </button>
             </div>
 
@@ -433,6 +443,11 @@ function AfiliadosPage() {
                   <Label htmlFor="af-lookup">O teu Email ou Código *</Label>
                   <Input id="af-lookup" required placeholder="Ex: maria@exemplo.pt ou maria-santos-482" value={lookupQuery} onChange={(e) => setLookupQuery(e.target.value)} />
                 </div>
+                <div className="flex-1 space-y-1.5">
+                  <Label htmlFor="af-access-key">Chave privada *</Label>
+                  <Input id="af-access-key" type="password" autoComplete="off" required value={accessKey} onChange={(e) => setAccessKey(e.target.value)} placeholder="Chave de 64 caracteres" />
+                  <a className="text-xs underline text-primary" href={`mailto:${CONTACT_EMAIL}?subject=Recupera%C3%A7%C3%A3o%20do%20acesso%20Portugal365`}>Não tens a chave? Pedir recuperação.</a>
+                </div>
                 <Button type="submit" size="lg" disabled={submitting} className="gap-2 rounded-full px-7 font-bold">
                   {submitting ? "A procurar..." : "Desbloquear Painel"}
                   <Unlock className="h-4 w-4" />
@@ -446,7 +461,7 @@ function AfiliadosPage() {
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
                   <Unlock className="h-3.5 w-3.5" />
-                  Painel de Afiliado & Embaixador Ativo
+                  Painel de Afiliado & Embaixador
                 </div>
                 <h2 className="font-display text-2xl font-bold">
                   Bem-vindo, {unlockedName}! O teu código é <span className="text-primary">{unlockedCode}</span>
@@ -476,6 +491,13 @@ function AfiliadosPage() {
               </div>
             </div>
 
+            {newAccessKey ? <div className="space-y-2 rounded-xl border border-primary/40 bg-card p-4">
+              <p className="font-bold text-sm">Guarda a tua chave privada agora</p>
+              <p className="text-xs text-muted-foreground">Só é mostrada neste registo. Não partilhes esta chave; o teu código de recomendação continua público. Vais precisar dela para voltar a entrar.</p>
+              <div className="flex flex-col gap-2 sm:flex-row"><Input readOnly value={newAccessKey} className="font-mono text-xs" aria-label="Chave privada" />
+              <Button type="button" variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(newAccessKey);setKeyCopied(true);}catch{setKeyCopied(false);}}}>{keyCopied ? "Chave copiada" : "Copiar chave privada"}</Button></div>
+            </div> : null}
+            {progressError ? <div role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{progressError} <Button size="sm" variant="outline" onClick={()=>void loadProgress(unlockedCode,accessKey)}>Voltar a tentar</Button></div> : null}
             <div className="space-y-3 rounded-2xl border-2 border-free/50 bg-free-soft p-5 sm:p-6">
               <Label className="inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
                 <Copy className="h-4 w-4" aria-hidden="true" />
@@ -550,9 +572,10 @@ function AfiliadosPage() {
                   />
                 </div>
                 <div className="sm:col-span-6">
-                  <Label htmlFor="contrib-foto" className="text-xs font-semibold">Link Direto da Foto Real (opcional)</Label>
+                  <Label htmlFor="contrib-foto" className="text-xs font-semibold">Link Direto da Foto Real</Label>
                   <Input
                     id="contrib-foto"
+                    required={contribTipo === "foto_real"}
                     placeholder="Ex: https://... (.jpg ou .png)"
                     value={contribFoto}
                     onChange={(e) => setContribFoto(e.target.value)}
@@ -595,7 +618,7 @@ function AfiliadosPage() {
                             }`}
                           >
                             {approved ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                            {approved ? "Aprovada" : "Em Revisão"}
+                            {approved ? "Aprovada" : item.estado === "rejeitado" ? "Rejeitada" : "Em Revisão"}
                           </span>
                         </li>
                       );
