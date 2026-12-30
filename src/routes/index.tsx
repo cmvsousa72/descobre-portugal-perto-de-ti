@@ -33,6 +33,8 @@ import {
   getParishesForArea,
   type HomeStart,
 } from "@/lib/home-feed.functions";
+import { DEFAULT_HOME_CONTENT, localizeHomeText } from "@/lib/cms-home";
+import { getPublishedHome } from "@/lib/cms-home.functions";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type Coordinates } from "@/lib/place-meta";
 import {
@@ -55,7 +57,13 @@ const HERO_SLIDES = [
 ] as const;
 
 export const Route = createFileRoute("/")({
-  loader: async (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
+  loader: async (): Promise<HomeStart & { hero: typeof DEFAULT_HOME_CONTENT }> => {
+    const [feed, hero] = await Promise.all([
+      getHomeStart().catch(() => EMPTY_HOME_START),
+      getPublishedHome().catch(() => DEFAULT_HOME_CONTENT),
+    ]);
+    return { ...feed, hero };
+  },
   head: () => ({
     meta: [
       { title: "Portugal365 (PT365) — O Melhor de Portugal Grátis & Operadores Locais" },
@@ -135,6 +143,7 @@ function HomePage() {
   const [socialMsg, setSocialMsg] = useState<string | null>(null);
   const rawInitial = Route.useLoaderData();
   const initial = rawInitial ?? EMPTY_HOME_START;
+  const heroContent = rawInitial?.hero ?? DEFAULT_HOME_CONTENT;
   const [seed, setSeed] = useState(initial.seed ?? 0);
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
   const hidePhotoless = useCallback((id: string) => {
@@ -377,12 +386,10 @@ function HomePage() {
 
             <div className="pb-10 text-white sm:pb-12">
               <h1 className="max-w-2xl font-display text-3xl leading-[1.1] font-bold tracking-tight drop-shadow-md sm:text-5xl">
-                {pt ? "O melhor de Portugal ao teu redor." : "The best of Portugal around you."}
+                {localizeHomeText(heroContent.titulo, lang)}
               </h1>
               <p className="mt-2 max-w-xl text-sm font-medium text-white/90 drop-shadow-xs sm:text-base">
-                {pt
-                  ? "Tesouros grátis, trilhos, cultura e operadores locais perto de ti."
-                  : "Free treasures, trails, culture and local operators near you."}
+                {localizeHomeText(heroContent.subtitulo, lang)}
               </p>
             </div>
           </div>

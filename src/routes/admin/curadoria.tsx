@@ -4,6 +4,8 @@ import {
   Award,
   BarChart3,
   Building2,
+  BriefcaseBusiness,
+  PencilRuler,
   Loader2,
   Lock,
   LogOut,
@@ -14,6 +16,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { CrmAffiliatesTab } from "@/components/crm/CrmAffiliatesTab";
+import { CrmCommercialTab } from "@/components/crm/CrmCommercialTab";
+import { CrmSiteEditorTab } from "@/components/crm/CrmSiteEditorTab";
 import { CrmBusinessesTab } from "@/components/crm/CrmBusinessesTab";
 import { CrmDashboardTab } from "@/components/crm/CrmDashboardTab";
 import { CrmPlacesTab } from "@/components/crm/CrmPlacesTab";
@@ -29,6 +33,7 @@ import {
   type CrmPlaceRecord,
   type CrmSugestaoRecord,
 } from "@/lib/crm-curadoria";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { PONTOS_VIEW } from "@/lib/pontos-interesse";
 import { supabase } from "@/lib/supabase";
 
@@ -42,7 +47,22 @@ export const Route = createFileRoute("/admin/curadoria")({
   component: CuradoriaCrmPage,
 });
 
-type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing";
+type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor";
+
+/** Before the optional external SQL is installed, preserve access for the existing verified owner only.
+ * New modules are always protected by database RLS; their controls are disabled when their tables are absent.
+ * Never grant fallback access on an explicit denial or any other RPC error.
+ */
+async function checkAdminAccess(): Promise<boolean> {
+  if (!supabase) return false;
+  const { data: allowed, error } = await supabase.rpc("pt365_is_admin");
+  if (!error) return allowed === true;
+  if (error.code !== "PGRST202" && error.code !== "42883") return false;
+  // Validate the identity with Supabase Auth rather than trusting browser session metadata.
+  const { data, error: userError } = await supabase.auth.getUser();
+  return !userError && Boolean(data.user?.email_confirmed_at) &&
+    data.user?.email?.toLowerCase() === CONTACT_EMAIL.toLowerCase();
+}
 
 function CuradoriaCrmPage() {
   const [email, setEmail] = useState("");
@@ -53,37 +73,42 @@ function CuradoriaCrmPage() {
 
   const [activeTab, setActiveTab] = useState<CrmTabId>("dashboard");
   const [loadingAll, setLoadingAll] = useState(false);
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
 
   const [places, setPlaces] = useState<CrmPlaceRecord[]>([]);
   const [empresas, setEmpresas] = useState<CrmEmpresaRecord[]>([]);
   const [sugestoes, setSugestoes] = useState<CrmSugestaoRecord[]>([]);
   const [marketingPosts, setMarketingPosts] = useState<CrmMarketingPost[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
       const loadAllData = async () => {
     if (!supabase) return;
     setLoadingAll(true);
     try {
-      const results = await Promise.all([
-        supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(0, 999),
-        supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(1000, 1999),
-        supabase.from(PONTOS_VIEW).select("*").order("distrito", { ascending: true }).range(2000, 2999),
-        supabase.from("empresas").select("*").order("created_at", { ascending: false }).limit(1000),
+      const [placeResult, eResult, sResult, mResult] = await Promise.all([
+        (async () => {
+          if (!supabase) return { rows: [] as Array<Record<string, unknown>>, error: "Supabase indisponível." };
+          const rows: Array<Record<string, unknown>> = [];
+          for (let offset = 0; ; offset += 500) {
+            const { data, error } = await supabase.from(PONTOS_VIEW).select("*").order("id").range(offset, offset + 499);
+            if (error) return { rows, error: error.message };
+            rows.push(...((data ?? []) as Array<Record<string, unknown>>));
+            if ((data?.length ?? 0) < 500) return { rows, error: null };
+          }
+        })(),
+        supabase.from("empresas").select("*").order("criado_em", { ascending: false }).limit(1000),
         supabase.from("comercio_local_sugestoes").select("*").order("created_at", { ascending: false }).limit(1000),
         supabase.from("marketing_posts").select("*").order("created_at", { ascending: false }).limit(200),
       ]);
-      const labels = ["Locais", "Locais", "Locais", "Empresas", "Sugestões e afiliados", "Marketing"];
-      const failures = results.flatMap((result, index) =>
-        result.error ? [`${labels[index] ?? "Dados"}: ${result.error.message}`] : [],
-      );
-      setLoadError(failures.length > 0 ? [...new Set(failures)].join(" • ") : null);
-      const [pBatch1, pBatch2, pBatch3, eRows, sRows, mRows] = results.map((result) => result.data);
-
-      const allPlaceRows = [
-        ...((pBatch1 ?? []) as Array<Record<string, unknown>>),
-        ...((pBatch2 ?? []) as Array<Record<string, unknown>>),
-        ...((pBatch3 ?? []) as Array<Record<string, unknown>>),
-      ];
+      setLoadErrors([
+        placeResult.error ? "Locais: " + placeResult.error : "",
+        eResult.error ? "Empresas: " + eResult.error.message : "",
+        sResult.error ? "Sugestões: " + sResult.error.message : "",
+        mResult.error ? "Marketing: " + mResult.error.message : "",
+      ].filter(Boolean));
+      const allPlaceRows = placeResult.rows;
+      const eRows = eResult.data;
+      const sRows = sResult.data;
+      const mRows = mResult.data;
       setPlaces(allPlaceRows.map(mapRowToCrmPlace));
 
       setEmpresas(
@@ -105,7 +130,7 @@ function CuradoriaCrmPage() {
           codigo_fundador: String(r["codigo_fundador"] ?? ""),
           origem: String(r["origem"] ?? ""),
           destaque: Boolean(r["destaque"]),
-          created_at: String(r["created_at"] ?? ""),
+          created_at: String(r["criado_em"] ?? r["created_at"] ?? ""),
         })),
       );
 
@@ -139,6 +164,8 @@ function CuradoriaCrmPage() {
           created_at: String(r["created_at"] ?? ""),
         })),
       );
+    } catch (error) {
+      setLoadErrors([error instanceof Error ? error.message : "Não foi possível carregar os dados."]);
     } finally {
       setLoadingAll(false);
     }
@@ -146,10 +173,12 @@ function CuradoriaCrmPage() {
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       const mail = data.session?.user?.email ?? null;
+      if (!mail || !supabase) return;
+      if (!await checkAdminAccess()) { setAuthError("Acesso restrito ao administrador autorizado. Verifica a configuração do CRM."); return; }
       setUserEmail(mail);
-      if (mail) void loadAllData();
+      void loadAllData();
     });
   }, []);
 
@@ -164,7 +193,13 @@ function CuradoriaCrmPage() {
         setAuthError(error?.message ?? "Credenciais inválidas.");
         return;
       }
+      if (!await checkAdminAccess()) {
+        await supabase.auth.signOut();
+        setAuthError("Acesso restrito ao administrador autorizado. Verifica a configuração do CRM.");
+        return;
+      }
       setUserEmail(data.user.email ?? email.trim());
+      setPassword("");
       await loadAllData();
     } finally {
       setLoggingIn(false);
@@ -174,6 +209,13 @@ function CuradoriaCrmPage() {
   const handleLogout = async () => {
     if (supabase) await supabase.auth.signOut();
     setUserEmail(null);
+    setPassword("");
+    setPlaces([]);
+    setEmpresas([]);
+    setSugestoes([]);
+    setMarketingPosts([]);
+    setLoadErrors([]);
+    setActiveTab("dashboard");
   };
 
   const pendingEmpCount = empresas.filter((e) => e.estado === "pendente").length;
@@ -184,6 +226,8 @@ function CuradoriaCrmPage() {
   const tabs: Array<{ id: CrmTabId; label: string; badge?: number; icon: typeof BarChart3 }> = [
     { id: "dashboard", label: "Relatórios & Gráficos", icon: BarChart3 },
     { id: "locais", label: "Locais & Fotos", badge: places.length, icon: MapPin },
+    { id: "comercial", label: "CRM Comercial", icon: BriefcaseBusiness },
+    { id: "editor", label: "Editor do site", icon: PencilRuler },
     { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
     { id: "afiliados", label: "Afiliados & Embaixadores", ...(pendingContribCount ? { badge: pendingContribCount } : {}), icon: Award },
     { id: "sugestoes", label: "Sugestões & Kit QR", icon: QrCode },
@@ -241,11 +285,7 @@ function CuradoriaCrmPage() {
           </form>
         ) : (
           <div className="mt-6 space-y-6">
-            {loadError ? (
-              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">
-                Alguns dados não foram carregados — {loadError}
-              </div>
-            ) : null}
+            {loadErrors.length > 0 && <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Existem dados que não foram carregados. Os indicadores podem estar incompletos.</p><ul className="list-disc pl-5">{loadErrors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
             <nav className="flex flex-wrap gap-2 border-b border-border pb-4">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -274,6 +314,8 @@ function CuradoriaCrmPage() {
             {activeTab === "dashboard" ? (
               <CrmDashboardTab places={places} empresas={empresas} sugestoes={sugestoes} onNavigateTab={(t) => setActiveTab(t as CrmTabId)} />
             ) : null}
+            {activeTab === "comercial" ? <CrmCommercialTab /> : null}
+            {activeTab === "editor" ? <CrmSiteEditorTab /> : null}
             {activeTab === "locais" ? <CrmPlacesTab places={places} onRefresh={loadAllData} /> : null}
             {activeTab === "empresas" ? <CrmBusinessesTab empresas={empresas} onRefresh={loadAllData} /> : null}
             {activeTab === "afiliados" || activeTab === "sugestoes" || activeTab === "marketing" ? (

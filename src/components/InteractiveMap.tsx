@@ -50,7 +50,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
       tapTolerance: 15,
     } as L.MapOptions);
 
-    L.tileLayer("https://openstreetmap.org{z}/{x}/{y}.png", {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 18,
     }).addTo(map);
@@ -119,7 +119,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null }: 
         const placeName = t(place.name);
         const schedule = publishedOnly(t(place.schedule)) ?? "";
         const pt = lang === "pt";
-        const mapsUrl = `https://google.com{place.lat},${place.lng}`;
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
         const linkStyle = "color:var(--primary);font-weight:600;";
         const website = place.website && /^https?:\/\//i.test(place.website) ? place.website : "";
         const claim = new URLSearchParams(getOwnerClaimSearch(place)).toString();
