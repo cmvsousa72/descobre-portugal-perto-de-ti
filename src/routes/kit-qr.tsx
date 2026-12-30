@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2, Check, Copy, Download, Heart, ImagePlus, Printer, Share2, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import heroPortugal from "@/assets/hero-portugal.jpg?inline";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -87,7 +87,6 @@ function KitQrPage() {
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrError, setQrError] = useState(false);
-  const loggedSigRef = useRef<string>("");
   const refCode = search.ref ?? "";
 
   const shareUrl = useMemo(() => {
@@ -139,9 +138,6 @@ function KitQrPage() {
     reader.readAsDataURL(file);
   };
   const recordQrActivity = (action: "imprimir" | "download_png" | "copiar_link") => {
-    const sig = `${shareUrl}:${action}`;
-    if (loggedSigRef.current === sig) return;
-    loggedSigRef.current = sig;
     recordMetric(action === "imprimir" ? "qr_print" : action === "download_png" ? "qr_download" : "qr_share", mode === "business" ? selectedArea : null);
   };
   const handlePrint = async () => {
@@ -164,9 +160,9 @@ function KitQrPage() {
   };
 
   const handleCopyLink = async () => {
-    void recordQrActivity("copiar_link");
     try {
       await navigator.clipboard.writeText(shareUrl);
+      recordQrActivity("copiar_link");
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {

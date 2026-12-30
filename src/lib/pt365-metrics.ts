@@ -1,5 +1,6 @@
 import { areaKey, type DiscoveryArea } from "@/lib/discovery-context";
 import { supabase } from "@/lib/supabase";
+import { lisbonDate } from "@/lib/municipal-agenda";
 
 export const METRIC_EVENTS = ["qr_open", "qr_print", "qr_download", "qr_share", "plan_generated", "place_open", "municipal_interest"] as const;
 export type MetricEvent = typeof METRIC_EVENTS[number];
@@ -12,7 +13,7 @@ export function shouldRecordMetrics(host: string) { return host === "portugal365
 export function recordMetric(event: MetricEvent, area: DiscoveryArea | null = null) {
   if (typeof window === "undefined" || !shouldRecordMetrics(window.location.hostname) || !supabase) return;
   const location = area ? areaKey(area) : "national";
-  const day = new Date().toISOString().slice(0,10);
+  const day = lisbonDate();
   // QR opens are intentionally deduplicated per browser tab/area/day;
   // other explicit actions count every act. Metrics are events, not unique visitors.
   try {
