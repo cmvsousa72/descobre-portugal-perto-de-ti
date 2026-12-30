@@ -137,6 +137,8 @@ export function matchesQuery(place: Place, query: string): boolean {
       place.address.pt,
       place.category,
       getCategoryLabel(place.category).pt,
+      place.subtype ?? "",
+      getSubtypeLabel(place, "pt") ?? "",
       KIDS_CATEGORIES.includes(place.category as RecursoCategoryId) ? "criancas familias parque" : "",
       getPlaceTheme(place),
       place.tags.join(" "),

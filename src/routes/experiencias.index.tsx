@@ -80,7 +80,7 @@ function ExperienciasPage() {
       ? tours
       : tours.filter((t: GygTour) => t.distrito === distritoSelecionado);
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="mb-8">
           <Link

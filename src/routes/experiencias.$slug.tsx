@@ -44,7 +44,7 @@ function ExperienciaDetalhePage() {
   const { tour } = Route.useLoaderData();
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-4xl mx-auto px-4 py-10">
         <div className="mb-6 flex items-center gap-3 text-sm text-emerald-800">
           <Link to="/experiencias" className="hover:underline font-medium">
@@ -97,7 +97,7 @@ function ExperienciaDetalhePage() {
               </div>
             )}
 
-            <div className="mt-8 p-6 rounded-2xl bg-[#FAF8F5] border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="mt-8 p-6 rounded-2xl bg-sand border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 {tour.preco_desde != null ? (
                   <>

@@ -372,7 +372,7 @@ function KitQrPage() {
                     : "w-full max-w-[280px]"
               }`}
             >
-              <div data-testid="qr-poster-photo-area" className={`relative w-full overflow-hidden bg-[#1B365D] ${format === "a7" ? "h-36" : "h-48"}`}>
+              <div data-testid="qr-poster-photo-area" className={`relative w-full overflow-hidden bg-primary ${format === "a7" ? "h-36" : "h-48"}`}>
                 <img
                   src={photoUrl}
                   alt="Portugal365"

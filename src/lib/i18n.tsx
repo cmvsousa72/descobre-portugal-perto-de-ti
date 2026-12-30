@@ -245,8 +245,8 @@ export const UI_COPY = {
   mapLegendFeatured: { pt: "Destaque", en: "Featured", fr: "À la une", es: "Destacado", de: "Highlight" },
   mapLoading: { pt: "A carregar mapa interativo...", en: "Loading interactive map...", fr: "Chargement de la carte interactive...", es: "Cargando mapa interactivo...", de: "Interaktive Karte wird geladen..." },
   footerTagline: {
-    pt: "Portugal365 — Guia hiperlocal de eventos gratuitos e operadores turísticos sem comissões.",
-    en: "Portugal365 — Hyperlocal guide to free events and zero-commission local operators.",
+    pt: "O guia de experiências em Portugal, com destaque no que é gratuito, perto de ti.",
+    en: "Discover Portugal through free experiences, close to you.",
     fr: "Portugal365 — Guide hyperlocal d'événements gratuits et d'opérateurs touristiques sans commission.",
     es: "Portugal365 — Guía hiperlocal de eventos gratuitos y operadores turísticos sin comisiones.",
     de: "Portugal365 — Hyperlokaler Guide für kostenlose Events und lokale Anbieter ohne Provisionen.",

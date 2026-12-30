@@ -95,7 +95,7 @@ const STRUCTURED_DATA_JSON = JSON.stringify({
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F6F2EA] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm">
         <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold tracking-wide text-amber-900">
           PORTUGAL365 • PT365
@@ -134,7 +134,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F6F2EA] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm">
         <span className="inline-block rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold tracking-wide text-rose-900">
           PORTUGAL365 • PT365

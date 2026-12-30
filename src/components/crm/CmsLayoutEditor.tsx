@@ -6,15 +6,15 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 type TextDefinition = { key: CmsTextKey; name: string; pt: string; en: string };
 type ActionDefinition = { key: CmsActionKey; name: string; pt: string; en: string; href: CmsLink };
 const headerActions: ActionDefinition[] = [
-  { key: "headerQr", name: "QR gratuito", pt: "QR Grátis", en: "QR Grátis", href: "/kit-qr" },
-  { key: "headerJoin", name: "Adesões", pt: "Aderir", en: "Aderir", href: "/empresas" },
+  { key: "headerQr", name: "QR gratuito", pt: "QR Grátis", en: "Free QR", href: "/kit-qr" },
+  { key: "headerJoin", name: "Adesões", pt: "Aderir", en: "Join", href: "/empresas" },
   { key: "navExperiences", name: "Experiências", ...UI_COPY.navExperiences, href: "/experiencias" },
   { key: "navSuggest", name: "Sugerir local", ...UI_COPY.navSuggestLong, href: "/sugerir" },
 ];
 const footerActions: ActionDefinition[] = [
   { key: "footerSuggest", name: "Sugerir local", pt: "Sugerir um Local", en: "Suggest a Place", href: "/sugerir" },
   { key: "footerQr", name: "QR gratuito", pt: "QR Grátis", en: "Free QR", href: "/kit-qr" },
-  { key: "footerAffiliates", name: "Afiliados", pt: "Afiliados", en: "Affiliates", href: "/afiliados" },
+  { key: "footerAffiliates", name: "Embaixadores e afiliados", pt: "Embaixadores e afiliados", en: "Ambassadors & affiliates", href: "/afiliados" },
   { key: "footerMunicipalities", name: "Municípios", pt: "Municípios", en: "Municipalities", href: "/municipios" },
 ];
 const headerTexts: TextDefinition[] = [

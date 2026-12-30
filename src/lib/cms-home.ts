@@ -34,8 +34,8 @@ export type HomeContent = z.infer<typeof homeContentSchema>;
 export const DEFAULT_HOME_CONTENT: HomeContent = {
   titulo: { pt: "Descobre Portugal. Começa perto de ti.", en: "Discover Portugal. Start near you." },
   subtitulo: {
-    pt: "Das nossas aldeias às praias, da natureza à cultura. Descobre lugares e experiências gratuitas em todo o país.",
-    en: "From our villages to beaches, from nature to culture. Discover free places and experiences across Portugal.",
+    pt: "Praias, aldeias, natureza, património e cultura.",
+    en: "Beaches, villages, nature, heritage and culture.",
   },
 };
 export const CMS_LANGUAGES: readonly Language[] = ["pt", "en", "fr", "es", "de"];

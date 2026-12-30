@@ -191,7 +191,7 @@ export function wordCondition(word: string): string | null {
   if (stem.length < 2) return null;
   const pattern = `*${stem.replace(/[^b-df-hj-np-tv-z0-9]|c/g, "_")}*`;
   const categories = VIEW_CATEGORY_VALUES.filter(({ sample }) => matchesQuery(sample, word)).map(({ value }) => value);
-  const columns = ["nome", "descricao", "concelho", "distrito"].map((column) => `${column}.ilike.${pattern}`);
+  const columns = ["nome", "descricao", "concelho", "distrito", "subtipo"].map((column) => `${column}.ilike.${pattern}`);
   return [...columns, ...(categories.length ? [`categoria.in.(${categories.join(",")})`] : [])].join(",");
 }
 

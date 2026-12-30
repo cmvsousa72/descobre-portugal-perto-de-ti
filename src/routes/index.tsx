@@ -5,21 +5,22 @@ import {
   QrCode,
   Building2,
   HeartHandshake,
-  MapPin,
   Compass,
   LocateFixed,
   Map as MapIcon,
   RotateCcw,
   Search,
   Sparkles,
+  Waves, House, Trees, Landmark, Mountain, Theater, Footprints, Store,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import heroPortugal from "@/assets/hero-portugal.jpg";
+import { HomeHero } from "@/components/HomeHero";
 import { GygWidget } from "@/components/GygWidget";
 import { DiscoveryMiniCard } from "@/components/DiscoveryMiniCard";
 import { readDiscoveryContext, openTodayPlanner, resolveDiscoveryArea } from "@/lib/discovery-context";
 import { recordMetric } from "@/lib/pt365-metrics";
+import { DISCOVERY_CATEGORIES, discoveryFilter } from "@/lib/home-discovery-design";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -42,7 +43,7 @@ import {
   getParishesForArea,
   type HomeStart,
 } from "@/lib/home-feed.functions";
-import { localizeHomeText } from "@/lib/cms-home";
+import { cmsActionConfig, localizeHomeText } from "@/lib/cms-home";
 import { useCmsContent } from "@/lib/cms-context";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, type Coordinates } from "@/lib/place-meta";
@@ -56,14 +57,6 @@ import { useNow } from "@/lib/visitor";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
-const HERO_SLIDES = [
-  {
-    src: heroPortugal,
-    alt: "Costa atlântica portuguesa ao nascer do sol",
-    captionPt: "Costa Atlântica & Falésias • Portugal",
-    captionEn: "Atlantic Coast & Cliffs • Portugal",
-  },
-] as const;
 
 export const Route = createFileRoute("/")({
   loader: (): Promise<HomeStart> => getHomeStart().catch(() => EMPTY_HOME_START),
@@ -95,13 +88,6 @@ const INTENTS: ReadonlyArray<{
   idle: string;
 }> = [
   {
-    id: "all",
-    title: { pt: "Todos", en: "All" },
-    subtitle: { pt: "Todas as descobertas", en: "Every discovery" },
-    active: "border-foreground bg-foreground text-background",
-    idle: "border-border bg-card text-foreground hover:border-foreground/40",
-  },
-  {
     id: "free",
     title: { pt: "Grátis", en: "Free" },
     subtitle: {
@@ -109,18 +95,25 @@ const INTENTS: ReadonlyArray<{
       en: "Free access & public treasures: Culture, Nature, Beaches, Trails, Viewpoints and Fairs & Markets.",
     },
     active: "border-free bg-free text-free-foreground shadow-sm",
-    idle: "border-free/50 bg-free-soft text-free hover:bg-free/15",
+    idle: "border-border bg-card text-foreground hover:border-primary",
+  },
+  {
+    id: "all",
+    title: { pt: "Todos", en: "All" },
+    subtitle: { pt: "Todas as descobertas", en: "Every discovery" },
+    active: "border-primary bg-primary text-primary-foreground",
+    idle: "border-border bg-card text-foreground hover:border-foreground/40",
   },
   {
     id: "partners",
-    title: { pt: "Operadores & Parceiros", en: "Operators & Partners" },
+    title: { pt: "Parceiros", en: "Partners" },
     subtitle: { pt: "Tours e experiências sem comissões", en: "Tours and experiences with 0% commission" },
     active: "border-primary bg-primary text-primary-foreground",
-    idle: "border-primary/30 bg-accent text-primary hover:bg-primary/10",
+    idle: "border-border bg-card text-foreground hover:border-primary",
   },
 ];
 
-const HIDDEN_HOME_THEMES = new Set<string>(["cultura", "natureza", "mercados"]);
+const CATEGORY_ICONS = { praias: Waves, aldeias: House, natureza: Trees, patrimonio: Landmark, miradouros: Mountain, cultura: Theater, trilhos: Footprints, mercados: Store };
 
 const SERVICE_PILLS = [
   { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, themeId: "atividades" as ThemeId },
@@ -136,8 +129,8 @@ function HomePage() {
   const now = useNow();
   const [filters, setFilters] = useState<PlaceFilterState>({ ...DEFAULT_FILTERS, intent: "free" });
   const [parishes, setParishes] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<"list" | "map" | "split">("list");
-  useEffect(() => { if (window.matchMedia("(min-width: 1024px)").matches) setViewMode("split"); }, []);
+  const [viewMode, setViewMode] = useState<"list" | "map" | "split">("split");
+  useEffect(() => { if (!window.matchMedia("(min-width: 1024px)").matches) setViewMode("list"); }, []);
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
   const [hostName, setHostName] = useState<string | null>(null);
@@ -147,6 +140,9 @@ function HomePage() {
   const rawInitial = Route.useLoaderData();
   const initial = rawInitial ?? EMPTY_HOME_START;
   const heroContent = useCmsContent();
+  const qrAction = cmsActionConfig(heroContent.site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
+  const affiliateAction = cmsActionConfig(heroContent.site, "footerAffiliates", lang, pt ? "Embaixadores e afiliados" : "Ambassadors & affiliates", "/afiliados");
+  const municipalAction = cmsActionConfig(heroContent.site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
   const [seed, setSeed] = useState(initial.seed ?? 0);
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
   const hidePhotoless = useCallback((id: string) => {
@@ -163,8 +159,6 @@ function HomePage() {
 
   const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewMode !== "list" });
 
-  const activeSlide = HERO_SLIDES[0]!;
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const rawHost = params.get("anfitriao")?.trim();
@@ -180,7 +174,12 @@ function HomePage() {
       setFilters((state)=>({...state,district:area.district,municipality:area.municipality,parish:"all",intent:"free"}));
       setHostLocal(area.municipality);
     }
-    if(fromQr) recordMetric("qr_open",area);
+    const category = params.get("categoria");
+    if (category) {
+      setFilters((state) => discoveryFilter(state, category));
+      if (window.location.hash === "#explorador") requestAnimationFrame(() => document.getElementById("explorador")?.scrollIntoView());
+    }
+    if (fromQr) recordMetric("qr_open", area);
   }, []);
 
   useEffect(() => {
@@ -206,7 +205,8 @@ function HomePage() {
   const nearby = feed.nearby.filter((item) => hasValidPhoto(item.place));
   const mapPlaces = useMemo(() => [...feed.mapPlaces, ...feed.nearby.map((item) => item.place)], [feed.mapPlaces,feed.nearby]);
   const municipalities = getMunicipalitiesForDistrict(filters.district);
-  const mapFrame = getMapFrameForDistrict(filters.district);
+  // Start with a readable mainland map; the island controls switch to the archipelagos.
+  const mapFrame = filters.district === "all" && filters.municipality === "all" && !userCoords && !filters.query.trim() && filters.theme === "all" ? "continente" : getMapFrameForDistrict(filters.district);
   const hasActiveFilters =
     filters.query.trim() !== "" ||
     filters.district !== "all" ||
@@ -315,68 +315,29 @@ function HomePage() {
     });
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F6F2EA] text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/" />
-      <section className="relative w-full border-b border-border bg-[#EAE2D3]">
-        <div className="relative h-[330px] w-full overflow-hidden sm:h-[380px]">
-          <img
-            src={activeSlide.src}
-            alt={activeSlide.alt}
-            fetchPriority="high"
-            className="h-full w-full object-cover object-center transition-opacity duration-700"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/15" />
-          <div className="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {hostName || socialMsg ? (
-                <div className="inline-flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 px-4 py-2 text-foreground shadow-lg">
-                  <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <div className="text-xs sm:text-sm">
-                    {socialMsg ? (
-                      <p className="font-display font-bold">
-                        “{socialMsg}”
-                        {hostName ? <span className="ml-2 font-extrabold text-primary">— {hostName}</span> : null}
-                      </p>
-                    ) : (
-                      <p className="font-display font-bold">
-                        {pt ? "Oferecido por " : "Offered by "}
-                        <span className="text-base font-extrabold text-primary">{hostName}</span>
-                        {hostBusiness ? <span className="ml-1.5 font-semibold text-foreground/80">• {hostBusiness}</span> : null}
-                        {hostLocal ? <span className="ml-1.5 font-medium text-muted-foreground">• {hostLocal}</span> : null}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <span className="inline-flex items-center gap-2 rounded-full bg-black/55 px-3.5 py-1 text-xs font-semibold text-white">
-                  {pt ? activeSlide.captionPt : activeSlide.captionEn}
-                </span>
-              )}
-
-            </div>
-
-            <div className="pb-10 text-white sm:pb-12">
-              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-1 text-xs font-bold text-free-foreground">{initial.page.total > 0 ? (pt ? `${initial.page.total.toLocaleString("pt-PT")} descobertas gratuitas no guia` : `${initial.page.total.toLocaleString("en")} free discoveries in the guide`) : (pt ? "Descobertas gratuitas em todo o país" : "Free discoveries across Portugal")}</p>
-              <h1 className="max-w-2xl font-display text-3xl leading-[1.1] font-bold tracking-tight drop-shadow-md sm:text-5xl">
-                {localizeHomeText(heroContent.titulo, lang)}
-              </h1>
-              <p className="mt-2 max-w-xl text-sm font-medium text-white/90 drop-shadow-xs sm:text-base">
-                {localizeHomeText(heroContent.subtitulo, lang)}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative z-20 mx-auto -mt-12 w-full max-w-6xl px-4 pb-6 sm:-mt-14 sm:px-6">
+      <section className="relative w-full">
+        <HomeHero
+          title={localizeHomeText(heroContent.titulo, lang)}
+          subtitle={localizeHomeText(heroContent.subtitulo, lang)}
+          total={initial.page.total}
+          lang={lang}
+          hostName={hostName}
+          hostBusiness={hostBusiness}
+          hostLocal={hostLocal}
+          socialMsg={socialMsg}
+        />
+        <div className="relative z-20 mx-auto -mt-14 w-full max-w-7xl px-4 pb-3 sm:-mt-16 sm:px-7">
           <form
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
               document.getElementById("explorador")?.scrollIntoView({ behavior: "smooth" });
             }}
-            className="grid grid-cols-1 gap-2.5 rounded-2xl border border-border/90 bg-white p-3.5 shadow-xl sm:grid-cols-12 sm:p-4"
+            className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-card p-3 shadow-[0_8px_28px_rgba(27,43,33,.12)] sm:grid-cols-12 sm:p-4"
           >
-            <div className="relative flex items-center sm:col-span-12">
+            <div className="relative col-span-2 flex items-center sm:col-span-12">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -387,7 +348,7 @@ function HomePage() {
                 value={filters.query}
                 onChange={(event) => setFilters((prev) => ({ ...prev, query: event.target.value }))}
                 placeholder={pt ? "O que queres descobrir? Praias, aldeias, monumentos…" : "What would you like to discover? Beaches, villages, heritage…"}
-                className="h-11 w-full rounded-xl border border-input bg-[#FAF8F5] pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                className="h-11 w-full rounded-lg border border-input bg-background pr-28 pl-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
               />
               <Button type="submit" size="sm" className="absolute right-1.5 h-8 rounded-lg px-4 text-xs font-semibold">
                 {pt ? "Pesquisar" : "Search"}
@@ -400,7 +361,7 @@ function HomePage() {
                   setFilters((prev) => ({ ...prev, district: value as NationalDistrictId | "all", municipality: "all", parish: "all" }))
                 }
               >
-                <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-11 rounded-xl bg-[#FAF8F5] text-sm font-medium">
+                <SelectTrigger aria-label={pt ? "Distrito" : "District"} className="h-11 rounded-lg bg-background text-xs font-medium sm:text-sm">
                   <SelectValue>
                     {filters.district === "all" ? (pt ? "Distrito: todos" : "District: all") : selectedDistrictLabel}
                   </SelectValue>
@@ -421,7 +382,7 @@ function HomePage() {
                 value={filters.municipality}
                 onValueChange={(municipality) => setFilters((prev) => ({ ...prev, municipality, parish: "all" }))}
               >
-                <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-11 rounded-xl bg-[#FAF8F5] text-sm font-medium">
+                <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"} className="h-11 rounded-lg bg-background text-xs font-medium sm:text-sm">
                   <SelectValue>
                     {filters.municipality === "all" ? (pt ? "Concelho: todos" : "Municipality: all") : filters.municipality}
                   </SelectValue>
@@ -439,7 +400,7 @@ function HomePage() {
 
             <div className="sm:col-span-3">
               <Select value={filters.parish} onValueChange={(parish) => setFilters((prev) => ({ ...prev, parish }))}>
-                <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-11 rounded-xl bg-[#FAF8F5] text-sm font-medium">
+                <SelectTrigger aria-label={pt ? "Freguesia" : "Parish"} className="h-11 rounded-lg bg-background text-xs font-medium sm:text-sm">
                   <SelectValue>{filters.parish === "all" ? (pt ? "Freguesia: todas" : "Parish: all") : filters.parish}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -459,7 +420,7 @@ function HomePage() {
                 aria-pressed={userCoords !== null}
                 onClick={handleNearMe}
                 disabled={locating}
-                className="h-11 w-full gap-2 rounded-xl px-4 text-sm font-bold shadow-xs"
+                className="h-11 w-full gap-1.5 rounded-lg px-2 text-xs font-bold shadow-xs sm:px-4 sm:text-sm"
               >
                 <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {locating
@@ -473,8 +434,8 @@ function HomePage() {
         </div>
       </section>
 
-      <section aria-label={pt ? "Filtros" : "Filters"} className="border-b border-border bg-[#F6F2EA] py-3">
-        <div className="mx-auto max-w-6xl space-y-3 px-4 sm:px-6">
+      <section aria-label={pt ? "Filtros" : "Filters"} className="bg-background py-3">
+        <div className="mx-auto max-w-7xl space-y-3 px-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-2">
             {INTENTS.map((intent) => {
               const active = filters.intent === intent.id;
@@ -500,13 +461,13 @@ function HomePage() {
                           }),
                     }))
                   }
-                  className={`cursor-pointer rounded-full border px-4 py-2 text-left transition-colors ${active ? intent.active : intent.idle}`}
+                  className={`cursor-pointer rounded-lg border px-4 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring ${active ? intent.active : intent.idle}`}
                 >
                   <span className="block text-sm font-bold">{t(intent.title)}</span>
                 </button>
               );
             })}
-            <button type="button" onClick={()=>openTodayPlanner(currentArea)} className="ml-auto inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"><RouteIcon className="h-4 w-4" />{pt ? "O que fazer hoje?" : "What to do today?"}</button>
+            <button type="button" onClick={()=>openTodayPlanner(currentArea)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-paid px-3 py-2 text-sm font-bold text-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto"><RouteIcon className="h-4 w-4" />{pt ? "O que fazer hoje?" : "What to do today?"}</button>
           </div>
 
           {filters.intent !== "free" ? <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
@@ -547,55 +508,23 @@ function HomePage() {
                 </button>
               );
             })}
-          </div> : <div className="flex flex-wrap gap-2">
-            {([
-              {label:pt?"Cultura":"Culture",theme:"cultura",query:""},
-              {label:pt?"Natureza":"Nature",theme:"natureza",query:""},
-              {label:pt?"Praias":"Beaches",theme:"all",query:"praia"},
-              {label:pt?"Aldeias":"Villages",theme:"all",query:"aldeia"},
-              {label:pt?"Trilhos":"Trails",theme:"natureza",query:"trilho"},
-              {label:pt?"Miradouros":"Viewpoints",theme:"natureza",query:"miradouro"},
-              {label:pt?"Feiras e mercados":"Fairs and markets",theme:"mercados",query:""},
-            ] as const).map((chip)=>{
-              const active=filters.theme===chip.theme&&filters.query===chip.query;
-              return <button key={chip.label} type="button" aria-pressed={active} onClick={()=>setFilters((old)=>({...old,intent:"free",theme:active?"all":chip.theme,query:active?"":chip.query}))} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${active?"border-primary bg-primary text-primary-foreground":"border-border bg-white text-foreground hover:border-primary"}`}>{chip.label}</button>;
+          </div> : <div aria-label={pt ? "Categorias de descoberta" : "Discovery categories"} className="flex flex-wrap gap-1 rounded-xl border bg-sand/45 p-1 lg:flex-nowrap lg:justify-between">
+            {DISCOVERY_CATEGORIES.map((category) => {
+              const active = filters.intent === "free" && filters.theme === category.theme && filters.query === category.query;
+              const Icon = CATEGORY_ICONS[category.id];
+              return <button key={category.id} type="button" aria-pressed={active} onClick={() => setFilters(old => discoveryFilter(old, category.id, true))} className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:text-sm lg:flex-1 lg:px-1.5 ${active ? "bg-primary text-primary-foreground" : "text-primary hover:bg-sand"}`}><Icon className="h-4 w-4 shrink-0" strokeWidth={1.7} aria-hidden="true"/>{pt ? category.pt : category.en}</button>;
             })}
           </div>}
         </div>
       </section>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-7">
-        {showGygTop ? (
-          <section
-            aria-labelledby="gyg-top-heading"
-            className="mb-8 rounded-2xl border border-primary/25 bg-white/90 p-4 shadow-xs sm:p-6"
-          >
-            <div className="mb-4">
-              <h2 id="gyg-top-heading" className="font-display text-xl font-bold text-foreground sm:text-2xl">
-                {pt
-                  ? `Experiências & Atividades em ${activeZoneLabel}`
-                  : `Experiences & Activities in ${activeZoneLabel}`}
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                {pt
-                  ? "Passeios guiados, cruzeiros e entradas com reserva imediata."
-                  : "Guided tours, cruises and tickets with instant booking."}
-              </p>
-            </div>
-            <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} coords={userCoords} />
-          </section>
-        ) : null}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-9 pt-4 sm:px-7 sm:pt-6">
 
-        <div id="explorador" className="mb-5 flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
+        <div id="explorador" className="mb-4 flex scroll-mt-32 flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{resultsLabel}</h2>
+            <h2 className="font-display text-2xl font-bold text-primary sm:text-4xl">{userCoords && filters.district === "all" && filters.municipality === "all" ? (pt ? "Descobre perto de ti" : "Discover near you") : (pt ? `Descobre ${activeZoneLabel}` : `Discover ${activeZoneLabel}`)}</h2>
+            <div className="mt-2 h-0.5 w-12 bg-paid" aria-hidden="true" />
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              {userCoords
-                ? pt
-                  ? "Ordenado por Proximidade"
-                  : "Sorted by Proximity"
-                : pt
-                  ? "Ordenado por Proximidade & Rotação Justa"
-                  : "Sorted by Proximity & Fair Rotation"}
+              <span role="status">{resultsLabel}</span>
               {hasActiveFilters ? (
                 <button
                   type="button"
@@ -608,12 +537,12 @@ function HomePage() {
               ) : null}
             </p>
           </div>
-          <div className="inline-flex rounded-full border border-border bg-white p-1 shadow-xs">
+          <div className="inline-flex max-w-full flex-wrap rounded-lg border border-border bg-card p-1">
             {(
               [
                 { id: "split", icon: Compass, label: pt ? "Mapa + fichas" : "Map + places" },
-                { id: "list", icon: LayoutGrid, label: pt ? "Vista Lista" : "List View" },
-                { id: "map", icon: MapIcon, label: pt ? "Mapa Interativo" : "Interactive Map" },
+                { id: "list", icon: LayoutGrid, label: pt ? "Lista" : "List" },
+                { id: "map", icon: MapIcon, label: pt ? "Mapa" : "Map" },
               ] as const
             ).map((mode) => (
               <button
@@ -621,7 +550,7 @@ function HomePage() {
                 type="button"
                 aria-pressed={viewMode === mode.id}
                 onClick={() => setViewMode(mode.id)}
-                className={`${mode.id === "split" ? "hidden lg:inline-flex" : "inline-flex"} h-9 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`${mode.id === "split" ? "hidden lg:inline-flex" : "inline-flex"} h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                   viewMode === mode.id
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -675,16 +604,17 @@ function HomePage() {
             </div>
           </div>
         ) : viewMode === "split" ? (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-            <section className="min-w-0">
-              {feed.mapPending ? <MapPlaceholder label={t(UI_COPY.mapLoading)} /> : <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} fill /></Suspense></ClientOnly>}
+          <div data-testid="home-split" className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+            <section aria-label={pt ? "Mapa interativo de Portugal" : "Interactive map of Portugal"} className="hidden min-h-[540px] min-w-0 lg:block">
+              {feed.mapPending ? <MapPlaceholder fill label={t(UI_COPY.mapLoading)} /> : <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} fill /></Suspense></ClientOnly>}
             </section>
-            <section className="min-w-0 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                {visiblePlaces.slice(0,8).map(place=><DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} />)}
+            <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3" aria-busy={feed.updating}>
+                {visiblePlaces.slice(0,8).map(place => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} />)}
               </div>
-              {nearby.length>0&&visiblePlaces.length<8?<div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{pt?"Descobertas perto do concelho":"Discoveries nearby"}</p><div className="grid grid-cols-2 gap-3">{nearby.slice(0,Math.max(0,8-visiblePlaces.length)).map(({place})=><DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless}/>)}</div></div>:null}
-              <Button type="button" className="w-full rounded-full" variant="outline" onClick={()=>setViewMode("list")}>{pt?"Ver todas as fichas":"See all places"}</Button>
+              {nearby.length>0 && visiblePlaces.length<8 ? <div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{pt ? "Descobertas perto do concelho" : "Discoveries nearby"}</p><div className="grid grid-cols-2 gap-3">{nearby.slice(0, Math.max(0, 8-visiblePlaces.length)).map(({place}) => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless}/>)}</div></div> : null}
+              {visiblePlaces.length + nearby.length === 0 && <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{pt ? "Não há fichas fotografadas para esta seleção. Experimenta limpar ou ajustar os filtros." : "No photographed places match these filters. Try changing or clearing the filters."}</p>}
+              <Button type="button" className="mt-auto w-full rounded-lg border-primary bg-card font-bold text-primary hover:bg-accent" variant="outline" onClick={() => setViewMode("list")}>{pt ? "Ver todas as fichas" : "See all places"}</Button>
             </section>
           </div>
         ) : viewMode === "list" ? (
@@ -783,17 +713,39 @@ function HomePage() {
             )}
           </div>
         )}
-        <section className="mt-10 rounded-2xl border border-primary/15 bg-card p-5 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-display text-xl font-bold sm:text-2xl">{pt?"O que fazer hoje?":"What to do today?"}</h2><p className="mt-1 text-sm text-muted-foreground">{pt?"Cria um roteiro à tua medida, com lugares reais e opções gratuitas.":"Build a personal itinerary with real places and free options."}</p></div><Button onClick={()=>openTodayPlanner(currentArea)} className="gap-2 rounded-full"><RouteIcon className="h-4 w-4" />{pt?"Criar roteiro":"Build itinerary"}</Button></div>
+        <section className="mt-7 flex flex-wrap items-center gap-4 rounded-xl border border-border/70 bg-sand px-4 py-4 sm:flex-nowrap sm:px-6">
+          <RouteIcon className="h-9 w-9 shrink-0 text-paid" strokeWidth={1.6} aria-hidden="true"/>
+          <div className="min-w-0 flex-1"><h2 className="font-display text-xl font-bold text-primary sm:text-2xl">{pt ? "O que fazer hoje?" : "What to do today?"}</h2><p className="mt-1 text-sm text-muted-foreground">{pt ? "Cria um roteiro à tua medida, com lugares reais e opções gratuitas." : "Build a personal itinerary with real places and free options."}</p></div>
+          <Button onClick={() => openTodayPlanner(currentArea)} className="w-full gap-2 rounded-lg sm:w-auto"><RouteIcon className="h-4 w-4"/>{pt ? "Criar roteiro" : "Build itinerary"}</Button>
         </section>
-        <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label={pt?"Participar no Portugal365":"Join Portugal365"}>
+        <section className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={pt ? "Participar no Portugal365" : "Join Portugal365"}>
           {([
-            {to:"/kit-qr",icon:QrCode,title:pt?"QR Grátis":"Free QR",text:pt?"Oferece o guia aos teus visitantes.":"Share the guide with your guests."},
-            {to:"/afiliados",icon:HeartHandshake,title:pt?"Embaixadores e afiliados":"Ambassadors & affiliates",text:pt?"Promove Portugal e participa.":"Promote Portugal and contribute."},
-            {to:"/empresas",icon:MapPin,title:pt?"Comércio e parceiros":"Local businesses & partners",text:pt?"Contacto direto, sem comissão sobre reservas diretas.":"Direct contact, no commission on direct bookings."},
-            {to:"/municipios",icon:Building2,title:pt?"Municípios":"Municipalities",text:pt?"Valoriza o teu território.":"Showcase your region."},
-          ] as const).map(({to,icon:Icon,title,text})=><Link key={to} to={to} className="rounded-xl border bg-card p-4 transition hover:border-primary"><Icon className="mb-2 h-5 w-5 text-primary"/><h3 className="font-display font-bold">{title}</h3><p className="mt-1 text-xs text-muted-foreground">{text}</p></Link>)}
+            {to:qrAction.href,visible:qrAction.visible,icon:QrCode,title:qrAction.label,text:pt?"Oferece o guia aos teus visitantes.":"Share the guide with your guests."},
+            {to:affiliateAction.href,visible:affiliateAction.visible,icon:HeartHandshake,title:affiliateAction.label,text:pt?"Promove Portugal e participa.":"Promote Portugal and contribute."},
+            {to:"/empresas",visible:true,icon:Store,title:pt?"Comércio e parceiros":"Local businesses & partners",text:pt?"Dá visibilidade ao teu negócio.":"Showcase your business."},
+            {to:municipalAction.href,visible:municipalAction.visible,icon:Building2,title:municipalAction.label,text:pt?"Valoriza o teu território.":"Showcase your region."},
+          ] as const).filter(action => action.visible).map(({to,icon:Icon,title,text}) => <Link key={title} to={to} className="flex min-w-0 flex-col gap-2 rounded-xl border bg-sand/40 p-3 transition hover:border-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-start sm:gap-3 sm:p-4"><Icon className="h-7 w-7 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true"/><div><h3 className="font-display text-base font-bold leading-tight text-primary">{title}</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p></div></Link>)}
         </section>
+        {showGygTop ? (
+          <section
+            aria-labelledby="gyg-top-heading"
+            className="mt-7 rounded-2xl border border-primary/25 bg-white/90 p-4 shadow-xs sm:p-6"
+          >
+            <div className="mb-4">
+              <h2 id="gyg-top-heading" className="font-display text-xl font-bold text-foreground sm:text-2xl">
+                {pt
+                  ? `Experiências & Atividades em ${activeZoneLabel}`
+                  : `Experiences & Activities in ${activeZoneLabel}`}
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                {pt
+                  ? "Passeios guiados, cruzeiros e entradas com reserva imediata."
+                  : "Guided tours, cruises and tickets with instant booking."}
+              </p>
+            </div>
+            <GygWidget query={gygSearchQuery} cmp="portugal365-home-top" items={3} coords={userCoords} />
+          </section>
+        ) : null}
       </main>
 
       <SiteFooter />
@@ -801,9 +753,9 @@ function HomePage() {
   );
 }
 
-function MapPlaceholder({ label }: { label: string }) {
+function MapPlaceholder({ label, fill = false }: { label: string; fill?: boolean }) {
   return (
-    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border bg-white/70 text-sm text-muted-foreground">
+    <div className={`flex items-center justify-center rounded-xl border border-border bg-sand/60 text-sm text-muted-foreground ${fill ? "h-full min-h-[540px]" : "h-[480px]"}`}>
       {label}
     </div>
   );
