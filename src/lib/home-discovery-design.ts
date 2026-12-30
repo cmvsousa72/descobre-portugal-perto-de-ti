@@ -1,5 +1,7 @@
 import type { Language } from "@/lib/i18n";
-import type { PlaceFilterState } from "@/lib/places-filter";
+import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
+import type { Place } from "@/data/places";
+import { isFreeAccess, rotationOrder } from "@/lib/place-meta";
 
 type Category = { id: string; pt: string; en: string; theme: PlaceFilterState["theme"]; query: string };
 /** A single source of truth for home, navigation and footer; no new DB categories. */
@@ -33,4 +35,33 @@ export function freeDiscoveryLabel(total: number, lang: Language) {
   if (total > 1500) return pt ? "Mais de 1500 experiências GRÁTIS" : "Over 1500 FREE experiences";
   if (total === 1) return pt ? "1 experiência GRÁTIS" : "1 FREE experience";
   return pt ? `${total.toLocaleString("pt-PT")} experiências GRÁTIS` : `${total.toLocaleString("en")} FREE experiences`;
+}
+
+/** Use the already-loaded real map inventory, not extra queries or invented picture cards.
+ * Cover several categories and districts without changing the order of the normal list.
+ */
+export function selectNationalHighlights(candidates: readonly Place[], seed: number, limit = 8): Place[] {
+  const available = new Map(candidates.filter(p => p.image && isFreeAccess(p)).map(p => [p.id, p]));
+  const pool = rotationOrder([...available.keys()], seed).map(id => available.get(id)!);
+  const picked: Place[] = [];
+  const used = new Set<string>();
+  const districts = new Set<string>();
+  const add = (place: Place) => { picked.push(place); used.add(place.id); districts.add(place.district); };
+  for (const category of DISCOVERY_CATEGORIES) {
+    if (picked.length >= limit) break;
+    const matches = filterPlaces(pool, discoveryFilter(DEFAULT_FILTERS, category.id)).filter(p => !used.has(p.id));
+    const island = category.id === "natureza" ? "madeira" : category.id === "miradouros" ? "acores" : null;
+    const candidate = (island ? matches.find(p => p.district === island && !districts.has(p.district)) : undefined)
+      ?? matches.find(p => !districts.has(p.district)) ?? matches[0];
+    if (candidate) add(candidate);
+  }
+  for (const place of pool) {
+    if (picked.length >= limit) break;
+    if (!used.has(place.id) && !districts.has(place.district)) add(place);
+  }
+  for (const place of pool) {
+    if (picked.length >= limit) break;
+    if (!used.has(place.id)) add(place);
+  }
+  return picked;
 }

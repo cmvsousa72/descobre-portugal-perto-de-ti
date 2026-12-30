@@ -265,11 +265,13 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
     loadingMore: feed.isFetchingNextPage,
     pending: feed.isPending,
     updating: feed.isPlaceholderData,
+    nationalFreeReady: settled && coords === null && (Object.keys(DEFAULT_FILTERS) as Array<keyof PlaceFilterState>).every(key => request.filters[key] === (key === "intent" ? "free" : DEFAULT_FILTERS[key])),
     failed: feed.isError,
     retry: () => void feed.refetch(),
     sparse,
     nearby: sparse ? (nearby.data ?? NO_NEARBY) : NO_NEARBY,
     mapPlaces: map.data?.items ?? NO_PLACES,
     mapPending: mapOpen && map.isPending,
+    mapSettled: mapOpen && map.isSuccess && !map.isPlaceholderData,
   };
 }

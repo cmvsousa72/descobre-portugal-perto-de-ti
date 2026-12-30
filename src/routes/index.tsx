@@ -20,7 +20,7 @@ import { GygWidget } from "@/components/GygWidget";
 import { DiscoveryMiniCard } from "@/components/DiscoveryMiniCard";
 import { readDiscoveryContext, openTodayPlanner, resolveDiscoveryArea } from "@/lib/discovery-context";
 import { recordMetric } from "@/lib/pt365-metrics";
-import { DISCOVERY_CATEGORIES, discoveryFilter } from "@/lib/home-discovery-design";
+import { DISCOVERY_CATEGORIES, discoveryFilter, selectNationalHighlights } from "@/lib/home-discovery-design";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -144,6 +144,7 @@ function HomePage() {
   const affiliateAction = cmsActionConfig(heroContent.site, "footerAffiliates", lang, pt ? "Embaixadores e afiliados" : "Ambassadors & affiliates", "/afiliados");
   const municipalAction = cmsActionConfig(heroContent.site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
   const [seed, setSeed] = useState(initial.seed ?? 0);
+  const [nationalFreeTotal, setNationalFreeTotal] = useState(initial.page.total);
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
   const hidePhotoless = useCallback((id: string) => {
     setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
@@ -199,8 +200,9 @@ function HomePage() {
       active = false;
     };
   }, [filters.district, filters.municipality]);
-  const visiblePlaces = feed.places.filter(hasValidPhoto);
+  const visiblePlaces = useMemo(() => feed.places.filter(hasValidPhoto), [feed.places, hasValidPhoto]);
   const shownTotal = Math.max(visiblePlaces.length, feed.total - (feed.places.length - visiblePlaces.length));
+  useEffect(() => { if (feed.nationalFreeReady && shownTotal > 0) setNationalFreeTotal(shownTotal); }, [feed.nationalFreeReady, shownTotal]);
   const { sparse } = feed;
   const nearby = feed.nearby.filter((item) => hasValidPhoto(item.place));
   const mapPlaces = useMemo(() => [...feed.mapPlaces, ...feed.nearby.map((item) => item.place)], [feed.mapPlaces,feed.nearby]);
@@ -215,6 +217,10 @@ function HomePage() {
     filters.intent !== "free" ||
     filters.theme !== "all" ||
     filters.context !== null;
+  const nationalDefault = !hasActiveFilters && userCoords === null;
+  const splitPlaces = useMemo(() => nationalDefault && feed.nationalFreeReady && feed.mapSettled && viewMode === "split"
+    ? selectNationalHighlights([...feed.mapPlaces.filter(hasValidPhoto), ...visiblePlaces], seed)
+    : visiblePlaces.slice(0, 8), [nationalDefault, feed.nationalFreeReady, feed.mapSettled, feed.mapPlaces, viewMode, visiblePlaces, hasValidPhoto, seed]);
 
   const selectedDistrictLabel =
     filters.district !== "all"
@@ -321,7 +327,7 @@ function HomePage() {
         <HomeHero
           title={localizeHomeText(heroContent.titulo, lang)}
           subtitle={localizeHomeText(heroContent.subtitulo, lang)}
-          total={initial.page.total}
+          total={nationalFreeTotal}
           lang={lang}
           hostName={hostName}
           hostBusiness={hostBusiness}
@@ -610,10 +616,10 @@ function HomePage() {
             </section>
             <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
               <div className="grid grid-cols-2 gap-3" aria-busy={feed.updating}>
-                {visiblePlaces.slice(0,8).map(place => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} />)}
+                {splitPlaces.map(place => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} />)}
               </div>
-              {nearby.length>0 && visiblePlaces.length<8 ? <div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{pt ? "Descobertas perto do concelho" : "Discoveries nearby"}</p><div className="grid grid-cols-2 gap-3">{nearby.slice(0, Math.max(0, 8-visiblePlaces.length)).map(({place}) => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless}/>)}</div></div> : null}
-              {visiblePlaces.length + nearby.length === 0 && <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{pt ? "Não há fichas fotografadas para esta seleção. Experimenta limpar ou ajustar os filtros." : "No photographed places match these filters. Try changing or clearing the filters."}</p>}
+              {nearby.length>0 && splitPlaces.length<8 ? <div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{pt ? "Descobertas perto do concelho" : "Discoveries nearby"}</p><div className="grid grid-cols-2 gap-3">{nearby.slice(0, Math.max(0, 8-splitPlaces.length)).map(({place}) => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless}/>)}</div></div> : null}
+              {splitPlaces.length + nearby.length === 0 && <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{pt ? "Não há fichas fotografadas para esta seleção. Experimenta limpar ou ajustar os filtros." : "No photographed places match these filters. Try changing or clearing the filters."}</p>}
               <Button type="button" className="mt-auto w-full rounded-lg border-primary bg-card font-bold text-primary hover:bg-accent" variant="outline" onClick={() => setViewMode("list")}>{pt ? "Ver todas as fichas" : "See all places"}</Button>
             </section>
           </div>

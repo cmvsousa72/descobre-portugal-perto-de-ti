@@ -2,7 +2,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { HomeHero } from "@/components/HomeHero";
 import { DiscoveryMiniCard } from "@/components/DiscoveryMiniCard";
-import { DISCOVERY_CATEGORIES, discoveryFilter, discoveryHref, freeDiscoveryLabel } from "@/lib/home-discovery-design";
+import { DISCOVERY_CATEGORIES, discoveryFilter, discoveryHref, freeDiscoveryLabel, selectNationalHighlights } from "@/lib/home-discovery-design";
 import { DEFAULT_FILTERS, filterPlaces } from "@/lib/places-filter";
 import { mapRecursoTuristicoToPlace, normalizeRecursoRow } from "@/lib/recursos-turisticos";
 import { LanguageProvider } from "@/lib/i18n";
@@ -54,6 +54,27 @@ describe("approved Portugal365 visual design", () => {
     expect(screen.getByRole("img", {name:"Jardim teste"})).toHaveAttribute("src", "https://example.test/actual-spot.jpg");
     expect(screen.getByText("GRÁTIS")).toBeInTheDocument();
     expect(screen.getByText("Silves")).toBeInTheDocument();
+  });
+
+  it("selects only real free photographed cards, preferring different districts and categories", () => {
+    const make = (id: string, category: string, district: string, municipality: string, price: string, image: string) =>
+      mapRecursoTuristicoToPlace(normalizeRecursoRow({id, slug:id, nome:id, categoria:category, distrito:district, concelho:municipality, latitude:37.18, longitude:-8.44, preco_entrada:price, imagem_url:image})!);
+    const photo = "https://example.test/actual-spot.jpg";
+    const candidates = [
+      make("Praia A","praias","Faro","Silves","0",photo),
+      make("Praia B","praias","Faro","Lagos","0",photo),
+      make("Jardim C","jardins","Madeira","Funchal","0",photo),
+      make("Museu D","museus","Lisboa","Lisboa","0",photo),
+      make("Miradouro E","miradouros","Açores","Ponta Delgada","0",photo),
+      make("Pago","museus","Porto","Porto","5",photo),
+      make("Sem foto","jardins","Braga","Braga","0",""),
+    ];
+    const selected = selectNationalHighlights(candidates, 17);
+    expect(selected).toHaveLength(5);
+    expect(new Set(selected.map(p => p.id)).size).toBe(5);
+    expect(selected.slice(0,4).map(p=>p.district)).toContain("madeira");
+    expect(selected.every(p=>p.image && p.type === "free")).toBe(true);
+    expect(selectNationalHighlights(candidates,17)).toEqual(selected);
   });
 
   it("historic village search also matches a recorded monument subtype", () => {
