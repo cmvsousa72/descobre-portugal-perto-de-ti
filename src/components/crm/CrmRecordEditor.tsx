@@ -74,7 +74,7 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
         if (found) {
           setRow(found);
           setDraft(Object.fromEntries(Object.entries(found).map(([key, value]) => [key, toDraftValue(value)])));
-          setMatch(typeof found.id === "string" ? {column:"id",value:found.id} : attempt);
+          setMatch(typeof found["id"] === "string" ? {column:"id",value:found["id"]} : attempt);
           setLoading(false);
           return;
         }
@@ -96,7 +96,7 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
       return;
     }
     const patch = { ...result.patch, ...extra };
-    if (isPhotoTable(target.table)) delete patch.imagem_url;
+    if (isPhotoTable(target.table)) delete patch["imagem_url"];
     if (test) {
       setMsg({ok:true,text:"Simulação: nenhuma ficha foi alterada."});
       return;
@@ -108,7 +108,7 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
     setSaving(true);
     try {
       let update = supabase.from(target.table).update(patch).eq(match.column, match.value);
-      if (typeof row.updated_at === "string") update=update.eq("updated_at",row.updated_at);
+      if (typeof row["updated_at"] === "string") update=update.eq("updated_at",row["updated_at"]);
       const { data, error } = await update.select("*");
       if (error) throw new Error(error.message);
       const updated = (data?.length === 1 ? data[0] : null) as Record<string, unknown> | null;

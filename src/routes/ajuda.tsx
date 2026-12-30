@@ -17,6 +17,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAffiliateLoginMode } from "@/lib/afiliados.functions";
+import { BUSINESS_PLANS, formatEuro, getListingMonths } from "@/lib/empresas";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 export interface AjudaSearch {
   tema?: string;
@@ -61,9 +63,9 @@ const TEMAS = [
 
 const GLOSSARIO_VISITANTE = [
   {
-    termo: "1.ª Página 100% GRÁTIS",
+    termo: "Descobertas GRÁTIS",
     descricao:
-      "Tesouros públicos de acesso livre (praias, miradouros, trilhos, aldeias históricas, monumentos e feiras) sem anúncios misturados.",
+      "A seleção inicial mostra tesouros de acesso gratuito: praias, miradouros, trilhos, aldeias históricas, monumentos e feiras. Escolhe outras categorias para explorar experiências e comércio local.",
   },
   {
     termo: "Perto de Mim (GPS)",
@@ -105,6 +107,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {tema:"embaixadores",pergunta:"Quem pode ser Embaixador Portugal365?",resposta:"Todos podem participar gratuitamente: moradores, visitantes e portugueses em qualquer parte do mundo. Partilha locais, tradições, património e imagens originais. Com cinco contribuições aprovadas no teu painel desbloqueias o perfil público de Embaixador."},
   {tema:"embaixadores",pergunta:"Como sugiro um local depois de aderir?",resposta:"Na página Embaixadores, entra com código e chave privada. No painel seleciona Sugerir um local ou Fotografia original, preenche o nome, concelho e descrição e envia. As contribuições passam pela curadoria. Também podes sugerir sem registo, mas essas sugestões não contam para o selo pessoal."},
   {tema:"embaixadores",pergunta:"Como verificam as fotografias e os direitos de utilização?",resposta:"Envia um ficheiro JPEG, PNG ou WebP até 2 MB, tirado por ti, e confirma a declaração de autoria e autorização. O ficheiro fica privado. O Portugal365 verifica ficheiros idênticos e revê manualmente a localização, a imagem e a origem. Não há deteção infalível de imagens copiadas, pelo que podemos pedir comprovativos. Aprovar uma contribuição não publica automaticamente a fotografia."},
+  {tema:"municipios",pergunta:"O Portugal365 é um serviço municipal oficial?",resposta:"Não. É um guia independente, aberto à colaboração com municípios e freguesias para valorizar o património, a cultura, o turismo e a economia local. Contactos em análise não significam adesão formal. Pede informações na página Municípios."},
   {tema:"municipios",pergunta:"Como experimento o guia do meu concelho?",resposta:"Na página Municípios, seleciona o concelho e carrega em Ver descobertas. Abre o guia daquele território com as fichas locais. Podes abrir o mapa, sugerir um local ou experimentar o QR Grátis já associado à zona."},
   {tema:"visitantes",pergunta:"Como encontro experiências pagas ou comércio local?",resposta:"O guia começa sempre com a seleção Grátis. Escolhe Todos ou usa a legenda interativa do mapa para pesquisar as categorias, incluindo Cultura e Património Pago, Experiências e Atividades e Gastronomia e Comércio Local. Os filtros de zona e proximidade são aplicados também a essas fichas."},
   {tema:"qr",pergunta:"O meu QR Grátis também cria uma ficha de pré-adesão?",resposta:"Se criares um QR para um estabelecimento e consentires a publicação, os dados fornecidos podem aparecer numa ficha gratuita por 30 dias. Não implica adesão paga nem renovação automática."},
@@ -113,11 +116,11 @@ const FAQ_ITEMS: FaqItem[] = [
     tema: "cultura",
     pergunta: "O que é o Portugal365 (PT365) e qual é a nossa cultura?",
     resposta:
-      "O Portugal365 é um guia digital hiperlocal e independente criado para valorizar o património público, natural e cultural de Portugal durante os 365 dias do ano. A nossa 1.ª página será sempre 100% dedicada a tesouros GRÁTIS — praias, miradouros, trilhos, aldeias históricas e monumentos — ligando os visitantes ao comércio local genuíno sem intermediários.",
+      "O Portugal365 é um guia digital hiperlocal e independente criado para valorizar o património público, natural e cultural de Portugal durante os 365 dias do ano. A seleção inicial do guia é sempre dedicada a tesouros GRÁTIS — praias, miradouros, trilhos, aldeias históricas e monumentos — ligando os visitantes ao comércio local genuíno sem intermediários.",
   },
   {
     tema: "cultura",
-    pergunta: "Porque é que o Portugal365 cobra 0% de comissões?",
+    pergunta: "Os negócios locais pagam comissão por reserva?",
     resposta:
       "Acreditamos numa economia local justa e sustentável. Os negócios aderentes com contacto direto não pagam comissão por reserva ao Portugal365. Nas experiências reservadas através de plataformas externas podem existir condições e comissões de afiliação próprias.",
   },
@@ -137,13 +140,13 @@ const FAQ_ITEMS: FaqItem[] = [
     tema: "adesoes",
     pergunta: "Quais são os planos de adesão para empresas e serviços locais?",
     resposta:
-      "Comércio Local (99 €/ano — condição de Fundador com 18 meses pelo preço de 12): inclui comércio tradicional, gastronomia/restauração, alojamento (hotéis, pensões, AL, turismo rural) e Mobilidade (Táxis e Transfers, TVDE e rent-a-car) com contacto direto e 0% comissões. Temos também o plano Operador Turístico (199 €/ano) e o plano Multi-Experiência (349 €/ano, até 4 fichas).",
+      BUSINESS_PLANS.map(plan=>`${plan.name.pt}: ${formatEuro(plan.prices.anual.total,"pt")}/ano ou ${formatEuro(plan.prices.semestral.total,"pt")}/semestre, ${plan.listings} ${plan.listings===1?"ficha":"fichas"}${getListingMonths(plan.id,"anual")>12?` (condição anual de lançamento: ${getListingMonths(plan.id,"anual")} meses pelo preço de 12)`:""}.`).join(" ")+" Contacto direto com os negócios e 0% de comissão do Portugal365 sobre reservas diretas.",
   },
   {
     tema: "adesoes",
-    pergunta: "Como funcionam os 16 Destaques Exclusivos por Zona?",
+    pergunta: "Como posso pedir um destaque por zona?",
     resposta:
-      "Para manter a qualidade e evitar excesso de publicidade, cada patamar geográfico (Freguesia: 35 €/mês, Concelho: 65 €/mês, Distrito: 135 €/mês) tem no máximo 16 vagas de destaque divididas por 4 categorias (4 vagas cada): Operadores Turísticos, Alojamento, Mobilidade (Táxis e Transfers) e Gastronomia & Comércio Local.",
+      `Os destaques por freguesia, concelho ou distrito são tratados separadamente dos planos base. Para confirmar vagas e condições atualizadas para a tua atividade, contacta ${CONTACT_EMAIL}.`,
   },
   {
     tema: "afiliados",
@@ -159,9 +162,9 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     tema: "privacidade",
-    pergunta: "A minha localização GPS fica guardada e como posso sugerir locais?",
+    pergunta: "Como utilizam a minha localização GPS e como posso sugerir locais?",
     resposta:
-      "Com a tua autorização, as coordenadas são usadas para encontrar e ordenar os resultados próximos, sem necessidade de conta. Para sugerires um local gratuito ou falares connosco, usa o botão 'Sugerir um Local' ou escreve para geral@portugal365.pt.",
+      `Com a tua autorização, as coordenadas são usadas para encontrar e ordenar os resultados próximos, sem necessidade de conta. Para sugerires um local gratuito ou falares connosco, usa o botão 'Sugerir um Local' ou escreve para ${CONTACT_EMAIL}.`,
   },
 ];
 
@@ -178,7 +181,7 @@ function AjudaPage() {
   }, [search.tema]);
 
   const faq=FAQ_ITEMS.map(item=>passwordless&&item.pergunta==="Como sugiro um local depois de aderir?"?{...item,resposta:"Na página Embaixadores, escolhe Já tenho acesso, indica o email ou o código e confirma a ligação enviada ao teu email. No painel seleciona Sugerir um local ou Fotografia original. As sugestões sem registo não contam para o selo pessoal."}:item);
-  if(passwordless)faq.push({tema:"afiliados",pergunta:"Como entro no meu painel sem palavra-passe?",resposta:"Indica o email de registo ou o código de afiliado. Recebes uma ligação no email associado à conta, válida durante 15 minutos e utilizável uma vez. Não precisas de guardar uma chave privada. Se expirar, pede outra ligação."});
+  if(passwordless)faq.push({tema:"afiliados",pergunta:"Como entro no meu painel sem palavra-passe?",resposta:"Indica o email de registo ou o código de afiliado. Recebes uma ligação no email associado à conta, válida durante 15 minutos e utilizável uma vez. Não precisas de guardar uma chave privada. Se expirar, pede outra ligação. Se já tinhas uma chave de acesso antiga, podes continuar a utilizá-la como alternativa."});
   const filtradas = faq.filter((item) => {
     const bateTema = temaAtivo === "todos" || item.tema === temaAtivo;
     const termo = query.trim().toLowerCase();

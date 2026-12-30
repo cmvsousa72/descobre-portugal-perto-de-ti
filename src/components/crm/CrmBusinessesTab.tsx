@@ -144,7 +144,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
 
       if (isCreating) {
         const { data,error } = await supabase.from("empresas").insert({ ...payload, origem: "pre_carregada" }).select("id");
-        if (error || data?.length!==1) throw new Error(error?.message||"Criação não confirmada.");
+        if (error || data?.length!==1 || !data[0]?.id) throw new Error(error?.message||"Criação não confirmada.");
         setEditing({...editing,id:String(data[0].id),slug});
         setIsCreating(false);
         setMsg("Nova empresa criada com sucesso!");

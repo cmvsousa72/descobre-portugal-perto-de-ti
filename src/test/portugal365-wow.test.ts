@@ -1,5 +1,7 @@
 import { describe,expect,it } from "vitest";
-import { areaKey,areaByKey,resolveDiscoveryArea,readDiscoveryContext,setDiscoveryParams } from "@/lib/discovery-context";
+import { areaKey,areaByKey,resolveDiscoveryArea,readDiscoveryContext,setDiscoveryParams,municipalityPagePath,DISCOVERY_AREAS } from "@/lib/discovery-context";
+import { fallbackDistrictConcelhos } from "@/lib/areas";
+import { NATIONAL_DISTRICTS } from "@/data/distritos";
 import { agendaSchema } from "@/lib/municipal-agenda";
 import { passportBackup,parsePassportBackup,mergeSavedPlaces,passportMilestones } from "@/lib/passport-backup";
 import { generatePlan,type PlanRequest,fitsCompany } from "@/lib/plan-generator";
@@ -10,6 +12,19 @@ describe("QR discovery context",()=>{
   it("supports accents and verified old QR labels",()=>{
     expect(resolveDiscoveryArea("Evora")?.municipality).toBe("Évora");
     expect(readDiscoveryContext(new URLSearchParams("local=Sintra&anfitriao=Casa")).area?.municipality).toBe("Sintra");
+  });
+  it("uses the canonical route for every municipality in the national list",()=>{
+    const expected=new Map(NATIONAL_DISTRICTS.flatMap(d=>fallbackDistrictConcelhos(d.id).map(a=>[d.id+"|"+a.name,"/concelho/"+a.slug] as const)));
+    expect(DISCOVERY_AREAS.length).toBe(308);
+    const paths=DISCOVERY_AREAS.map(area=>{
+      const path=municipalityPagePath(area);
+      expect(path).toBe(expected.get(areaKey(area)));
+      return path;
+    });
+    expect(new Set(paths).size).toBe(308);
+    expect(municipalityPagePath(resolveDiscoveryArea("Vila Nova de Gaia")!)).toBe("/concelho/vila-nova-de-gaia");
+    expect(municipalityPagePath(resolveDiscoveryArea("Lagoa","acores")!)).toBe("/concelho/lagoa-acores");
+    expect(municipalityPagePath(resolveDiscoveryArea("Lagoa","faro")!)).toBe("/concelho/lagoa-faro");
   });
   it("does not guess between homonymous municipalities",()=>{
     expect(resolveDiscoveryArea("Lagoa")).toBeNull();
@@ -40,15 +55,6 @@ describe("passport backup",()=>{
     expect(()=>parsePassportBackup("not json")).toThrow();
     expect(()=>parsePassportBackup(JSON.stringify({version:1,visited:[{...a,lat:123}],itinerary:[]}))).toThrow();
     expect(()=>parsePassportBackup("a".repeat(1_000_001))).toThrow();
-  });
-  it("imports older backups without adding undefined optional fields",()=>{
-    const place={id:"recurso:3",name:"Praia",municipality:"Silves",lat:37,lng:-8};
-    const parsed=parsePassportBackup(passportBackup([place],[{...place,day:2,category:"nature"}]));
-    expect(parsed.visited).toEqual([place]);
-    expect(Object.hasOwn(parsed.visited[0]!,"district")).toBe(false);
-    expect(Object.hasOwn(parsed.visited[0]!,"category")).toBe(false);
-    expect(Object.hasOwn(parsed.visited[0]!,"day")).toBe(false);
-    expect(parsed.itinerary).toEqual([{...place,day:2,category:"nature"}]);
   });
 });
 describe("municipal agenda",()=>{

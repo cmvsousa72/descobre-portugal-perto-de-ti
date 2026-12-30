@@ -4,6 +4,7 @@ import { FEED_PAGE_SIZE, hydratePoints, supabaseFeedSource } from "@/lib/home-fe
 import { PONTOS_VIEW } from "@/lib/pontos-interesse";
 import { fetchRecursoTuristicoBySlug } from "@/lib/recursos-turisticos";
 import { supabase } from "@/lib/supabase";
+import { municipalityBaseSlug, slugifyArea } from "@/lib/area-slug";
 
 /** SEO views: one row per district / municipality with its counters. */
 export const SEO_DISTRITOS_VIEW = "vw_seo_distritos";
@@ -12,14 +13,7 @@ export const AREA_PAGE_SIZE = FEED_PAGE_SIZE;
 
 type RawRow = Record<string, unknown>;
 
-export function slugifyArea(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+export { slugifyArea } from "@/lib/area-slug";
 
 /** The 20 district and region pages, in the order of the region filter. */
 export const DISTRICT_PAGES: ReadonlyArray<{ id: string; name: string; slug: string }> = NATIONAL_DISTRICTS.map(
@@ -168,7 +162,7 @@ export function fallbackDistrictConcelhos(districtId: string): SeoConcelho[] {
       distrito: district.label.pt,
       distrito_slug: slugifyArea(district.label.pt),
       concelho: name,
-      concelho_slug: slugifyArea(name.replace(/\s*\([^)]*\)$/, "")),
+      concelho_slug: municipalityBaseSlug(name),
       total_locais: 0,
       total_gratuitos: 0,
     })),
@@ -232,7 +226,7 @@ export async function fetchDistritoPage(slug: string): Promise<DistritoPageData 
   const actual = toSeoConcelhos(rows, await sharedSlugsOf(rows));
   const known = knownDistrict ? fallbackDistrictConcelhos(knownDistrict.id) : [];
   const concelhos = [...actual, ...known.filter(item => !actual.some(row => row.slug === item.slug ||
-    slugifyArea(row.name.replace(/\s*\([^)]*\)$/, "")) === slugifyArea(item.name.replace(/\s*\([^)]*\)$/, ""))))]
+    municipalityBaseSlug(row.name) === municipalityBaseSlug(item.name)))]
     .sort((a,b) => a.name.localeCompare(b.name, "pt"));
   const area: SeoDistrito = fromView ?? {
     name: districtName,

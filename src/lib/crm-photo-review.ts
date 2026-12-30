@@ -33,3 +33,17 @@ export function normalizePhotoSearch(value: string) {
 export function canValidatePhoto(loaded: boolean, rights: boolean, validUrl: boolean) {
   return loaded && rights && validUrl;
 }
+
+/** Move through the current ordered review filter without jumping to an unrelated record. */
+export function nextReviewKey(keys: readonly string[], active: string | null): string | null {
+  if (!keys.length) return null;
+  const index = active ? keys.indexOf(active) : -1;
+  if (index < 0) return keys[0] ?? null;
+  return keys[index + 1] ?? null;
+}
+
+export function technicalBatchSummary(keys: readonly string[], checks: Readonly<Record<string, "loaded"|"failed">>) {
+  const loaded=keys.filter(key=>checks[key]==="loaded").length;
+  const failed=keys.filter(key=>checks[key]==="failed").length;
+  return {total:keys.length,loaded,failed,pending:keys.length-loaded-failed};
+}

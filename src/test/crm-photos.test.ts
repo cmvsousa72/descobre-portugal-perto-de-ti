@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { nextReviewKey,technicalBatchSummary } from "@/lib/crm-photo-review";
 import { isPhotoProductionHost, MAX_INPUT_BYTES, photoCounts, photoDimensions, photoFileError, photoStoragePath, recordKey, validPhotoAddress, type PhotoRecord } from "@/lib/crm-photos";
 
 const base: PhotoRecord = { table: "recursos_turisticos", id: "1", nome: "Local", slug: "local", distrito: "faro", concelho: "Silves", imagem_url: null };
 describe("CRM photo review", () => {
+  it("navigates only the current review queue and handles an approved entry leaving the filter",()=>{
+    expect(nextReviewKey(["a","b","c"],"b")).toBe("c");
+    expect(nextReviewKey(["a","b"],"b")).toBeNull();
+    expect(nextReviewKey(["b","c"],"a")).toBe("b");
+    expect(nextReviewKey([],null)).toBeNull();
+  });
+  it("counts only the cards included in the technical test",()=>{
+    expect(technicalBatchSummary(["a","b","c"],{a:"loaded",b:"failed",outside:"loaded"})).toEqual({total:3,loaded:1,failed:1,pending:1});
+  });
   it("counts absent, invalid and repeated URLs separately", () => {
     const valid = "https://example.com/image.jpg";
     const counts = photoCounts([base, {...base,id:"2",imagem_url:"  "},{...base,id:"3",imagem_url:"http://example.com/photo.jpg"},{...base,id:"4",imagem_url:valid},{...base,id:"5",imagem_url:valid},{...base,id:"6",imagem_url:"https://example.com/other.jpg"}]);

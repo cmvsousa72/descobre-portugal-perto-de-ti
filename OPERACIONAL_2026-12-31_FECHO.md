@@ -1,0 +1,9 @@
+# Fecho operacional — Portugal365 (31/12/2026)
+
+- Municípios: a comunicação é direta e distingue contactos em análise de adesões formais. Gerador de endereços comum às páginas territoriais e ao seletor; teste dos 308 concelhos, incluindo homónimos e nomes compostos.
+- Perguntas frequentes: preços e número de fichas dos planos derivados das definições comerciais; os destaques fora dos planos base remetem para contacto para confirmação das condições. FAQ de acesso acompanha a configuração de email.
+- Curadoria: consulta paginada de empresas e adesões; fotografias por rever prioritizadas, teste técnico com lote estável, totais separados da decisão editorial, navegação para a próxima ficha e aviso antes de descartar alterações do editor de fotografia.
+- Inventário (consulta desta sessão): 2 151 fichas nas três tabelas; 81 sem imagem; 25 validadas editorialmente; 2 126 por rever; 19 endereços comuns a 38 fichas. Não se pode concluir que 38 imagens estão erradas. A identidade geográfica e a licença de cada imagem exigem validação editorial. Não houve substituições automáticas neste fecho.
+- Testes: 210 testes automáticos aprovados, verificação TypeScript limpa, cinco testes transacionais de curadoria/CRM/privacidade de fotografias/ciclo QR/submissão executados com rollback. O acesso por email foi validado anteriormente e o proprietário confirmou o recebimento do teste PTisp. Não foram efetuados pagamentos nem criadas adesões reais de teste.
+- Segurança: o advisor não devolveu erros críticos. Os avisos remanescentes incluem funções antigas de `search_path`, extensões e funções públicas intencionais; a proteção contra palavras-passe comprometidas não foi ativada. As tabelas privadas não têm políticas públicas por intenção.
+- Template original preservado na referência documentada em DESIGN_REFERENCIA.md. Não foram introduzidos novos serviços pagos.

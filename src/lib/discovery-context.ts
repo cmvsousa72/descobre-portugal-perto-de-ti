@@ -1,4 +1,5 @@
 import { NATIONAL_DISTRICTS, canonicalMunicipality } from "@/data/distritos";
+import { municipalityBaseSlug, slugifyArea } from "@/lib/area-slug";
 import type { NationalDistrictId } from "@/data/place-types";
 
 export interface DiscoveryArea { district: NationalDistrictId; municipality: string }
@@ -7,11 +8,10 @@ export function normalizeArea(value: string) { return value.normalize("NFD").rep
 export function areaKey(area: DiscoveryArea): string { return `${area.district}|${area.municipality}`; }
 
 export function municipalityPagePath(area: DiscoveryArea): string {
-  const slug = (name: string) => normalizeArea(name.replace(/\s*\([^)]*\)$/, "")).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const name = slug(area.municipality);
-  const shared = DISCOVERY_AREAS.filter(item => slug(item.municipality) === name).length > 1;
+  const name = municipalityBaseSlug(area.municipality);
+  const shared = DISCOVERY_AREAS.filter(item => municipalityBaseSlug(item.municipality) === name).length > 1;
   const district = NATIONAL_DISTRICTS.find(item => item.id === area.district);
-  return "/concelho/" + name + (shared ? "-" + slug(district?.label.pt ?? area.district) : "");
+  return "/concelho/" + name + (shared ? "-" + slugifyArea(district?.label.pt ?? area.district) : "");
 }
 
 export function areaByKey(key: string): DiscoveryArea | null {

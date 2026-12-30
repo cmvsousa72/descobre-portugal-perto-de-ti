@@ -96,6 +96,17 @@ function CuradoriaCrmPage() {
       const loadAllData = async () => {
     if (!supabase) return;
     setLoadingAll(true);
+    const client=supabase;
+    // Do not silently hide older affiliates/businesses when the project grows past the API page limit.
+    async function readAll(table:"empresas"|"comercio_local_sugestoes",dateColumn:"criado_em"|"created_at"){
+      const rows=new Map<string,Record<string,unknown>>();
+      for(let offset=0;;offset+=500){
+        const {data,error}=await client.from(table).select("*").order(dateColumn,{ascending:false}).order("id",{ascending:false}).range(offset,offset+499);
+        if(error)return {data:[...rows.values()],error};
+        for(const row of (data??[]) as Record<string,unknown>[])rows.set(String(row["id"]),row);
+        if((data?.length??0)<500)return {data:[...rows.values()],error:null};
+      }
+    }
     try {
       const [placeResult, eResult, sResult] = await Promise.all([
         (async () => {
@@ -105,14 +116,14 @@ function CuradoriaCrmPage() {
             for(let offset=0;;offset+=500){
               const {data,error}=await supabase!.from(tabela).select("*").order("id").range(offset,offset+499);
               if(error)return {rows,error:tabela+": "+error.message};
-              rows.push(...((data??[]) as Array<Record<string,unknown>>).map(row=>({...row,origem_tabela:tabela,categoria:tabela==="recursos_turisticos"?row.categoria:tabela,subtipo:row.subtipo??row.tipo})));
+              rows.push(...((data??[]) as Array<Record<string,unknown>>).map(row=>({...row,origem_tabela:tabela,categoria:tabela==="recursos_turisticos"?row["categoria"]:tabela,subtipo:row["subtipo"]??row["tipo"]})));
               if((data?.length??0)<500)return {rows,error:null};
             }
           }));
           return {rows:sourceResults.flatMap(r=>r.rows),error:sourceResults.map(r=>r.error).filter(Boolean).join("; ")||null};
         })(),
-        supabase.from("empresas").select("*").order("criado_em", { ascending: false }).limit(1000),
-        supabase.from("comercio_local_sugestoes").select("*").order("created_at", { ascending: false }).limit(1000),
+        readAll("empresas","criado_em"),
+        readAll("comercio_local_sugestoes","created_at"),
       ]);
       setLoadErrors([
         placeResult.error ? "Locais: " + placeResult.error : "",

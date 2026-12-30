@@ -25,7 +25,8 @@ export const suggestPlace = createServerFn({ method: "POST" })
   .inputValidator((data) => suggestionInput.parse(data))
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     if (data.website) return { ok: true };
-    const { website: _website, ...suggestion } = data;
+    const { website: _website, photo, photoDeclared, ...base } = data;
+    const suggestion={...base,...(photo===undefined?{}:{photo}),...(photoDeclared===undefined?{}:{photoDeclared})};
     const ok = await insertCommunitySuggestion(suggestion);
     // The alert is a courtesy: the suggestion is already saved.
     if (ok) await sendPlaceSuggestion(suggestion).catch(() => false);

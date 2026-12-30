@@ -257,8 +257,8 @@ describe("nearby suggestions", () => {
     const fixture: FeedSource = {
       ...source,
       viewAll: async (where) => { bounds = where.box; return rows; },
-      recursoRows: async (slugs) => rows.filter(row => slugs.includes(String(row.slug)))
-        .map(row => row.slug === "moved" ? point("moved", 30) : row),
+      recursoRows: async (slugs) => rows.filter(row => slugs.includes(String(row["slug"])))
+        .map(row => row["slug"] === "moved" ? point("moved", 30) : row),
       comercioAll: async () => [],
     };
     const nearby = await fetchNearbyFeed({

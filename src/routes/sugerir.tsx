@@ -14,7 +14,7 @@ const DESCRIPTION =
   "Conheces um miradouro, jardim, museu ou passeio que falta no Portugal365? Sugere o local em menos de um minuto: a equipa confirma e publica.";
 
 export const Route = createFileRoute("/sugerir")({
-  validateSearch: (search:Record<string,unknown>):{concelho?:string;distrito?:string}=>({...(typeof search.concelho==="string"?{concelho:search.concelho}:{}),...(typeof search.distrito==="string"?{distrito:search.distrito}:{})}),
+  validateSearch: (search:Record<string,unknown>):{concelho?:string;distrito?:string}=>({...(typeof search["concelho"]==="string"?{concelho:search["concelho"]}:{}),...(typeof search["distrito"]==="string"?{distrito:search["distrito"]}:{})}),
   head: () => ({
     meta: [
       { title: TITLE },
