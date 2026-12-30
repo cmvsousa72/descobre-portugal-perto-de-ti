@@ -6,6 +6,7 @@ import {
   FEED_PAGE_SIZE,
   fetchHomeFeedPage,
   fetchNearbyFeed,
+  hydratePoints,
   planFeed,
   wordCondition,
   type ComercioWhere,
@@ -270,5 +271,31 @@ describe("nearby suggestions", () => {
     expect(nearby.map(item => item.place.id)).toEqual(["recurso:near", "recurso:middle"]);
     expect(nearby[0]?.km).toBeCloseTo(0.2);
     expect(nearby[1]?.km).toBeCloseTo(12);
+  });
+});
+
+
+describe("resource provenance in the unified feed", () => {
+  it("hydrates resource monuments and viewpoints, without borrowing legacy data", async () => {
+    const base = { nome: "Local", distrito: "lisboa", concelho: "Lisboa", latitude: 38.72, longitude: -9.14, preco_entrada: "Gratuito", imagem_url: "https://fotos.pt/local.jpg" };
+    const monument = { ...base, slug: "resource-monument", origem_tabela: "recurso", categoria: "monumentos" };
+    const viewpoint = { ...base, slug: "resource-viewpoint", origem_tabela: "recurso", categoria: "miradouros", subtipo: "serra_montanha" };
+    const legacy = { ...base, slug: "legacy-viewpoint", origem_tabela: "miradouro", categoria: "miradouros" };
+    const fullRows = [monument, viewpoint].map(raw => ({ ...raw, morada: "Rua Confirmada", verificado: true, updated_at: "2026-12-30T00:00:00Z", estado_funcionamento: "ativo" }));
+    const mock: FeedSource = { ...source, recursoRows: async slugs => {
+      expect(slugs).toEqual(["resource-monument", "resource-viewpoint"]);
+      return fullRows;
+    }, miradouroTipos: async slugs => {
+      expect(slugs).toEqual(["legacy-viewpoint"]);
+      return { "resource-viewpoint": "costeiro_mar", "legacy-viewpoint": "urbano_historico" };
+    } };
+    const places = await hydratePoints([monument, viewpoint, legacy], mock);
+    expect(places[0]?.inventory?.morada).toBe("Rua Confirmada");
+    expect(places[0]?.inventory?.verificado).toBe(true);
+    expect(places[1]?.subtype).toBe("serra_montanha");
+    expect(places[1]?.inventory?.updated_at).toBe("2026-12-30T00:00:00Z");
+    expect(places[2]?.subtype).toBe("urbano_historico");
+    expect(places[2]?.inventory?.morada).toBeNull();
+    expect(places.map(p => p.id)).toEqual(["monumento:resource-monument", "miradouro:resource-viewpoint", "miradouro:legacy-viewpoint"]);
   });
 });

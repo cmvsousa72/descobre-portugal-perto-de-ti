@@ -35,6 +35,7 @@ import {
   PRICE_KNOWN_PATTERN,
 } from "@/lib/recursos-turisticos";
 import { supabase } from "@/lib/supabase";
+import { usesLegacyMiradouroType, usesRecursoDetails } from "@/lib/inventory-origin";
 
 export const FEED_PAGE_SIZE = 24;
 
@@ -424,10 +425,10 @@ function mapPoints(
 ): Place[] {
   const places: Place[] = [];
   for (const raw of rows) {
-    const tipo = tipos[slugOf(raw)];
+    const tipo = usesLegacyMiradouroType(raw) ? tipos[slugOf(raw)] : undefined;
     const row = normalizePontoRow(tipo ? { ...raw, subtipo: tipo } : raw);
     if (!row) continue;
-    const tableRow = row.categoria === "monumentos" || row.categoria === "miradouros" ? undefined : full.get(row.slug);
+    const tableRow = usesRecursoDetails(raw, row.categoria) ? full.get(row.slug) : undefined;
     const complete = tableRow ? normalizeRecursoRow({ ...tableRow, imagem_url: raw["imagem_url"] }) : null;
     places.push(mapRecursoTuristicoToPlace(complete ?? row));
   }
@@ -439,13 +440,13 @@ function bySlug(rows: readonly RawRow[]): Map<string, RawRow> {
 }
 
 function isMiradouro(raw: RawRow): boolean {
-  return raw["origem_tabela"] === "miradouro" || raw["categoria"] === "miradouros";
+  return usesLegacyMiradouroType(raw);
 }
 
 export async function hydratePoints(rows: readonly RawRow[], source: FeedSource): Promise<Place[]> {
   if (rows.length === 0) return [];
   const [full, tipos] = await Promise.all([
-    source.recursoRows(rows.filter((row) => row["origem_tabela"] !== "monumento" && !isMiradouro(row)).map(slugOf)),
+    source.recursoRows(rows.filter((row) => usesRecursoDetails(row)).map(slugOf)),
     source.miradouroTipos(rows.filter(isMiradouro).map(slugOf)),
   ]);
   return mapPoints(rows, tipos, bySlug(full));
