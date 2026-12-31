@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 import heroPortugal from "@/assets/hero-portugal.webp";
 
 type Revision = { id: string; conteudo: unknown; publicado_em: string };
-export function CrmSiteEditorTab() {
+export function CrmSiteEditorTab({onDirtyChange}:{onDirtyChange?:(dirty:boolean)=>void}={}) {
   const [published, setPublished] = useState<HomeContent>(DEFAULT_HOME_CONTENT);
   const [draft, setDraft] = useState<HomeContent>(DEFAULT_HOME_CONTENT);
   const [savedDraft, setSavedDraft] = useState<HomeContent | null>(null);
@@ -84,6 +84,7 @@ export function CrmSiteEditorTab() {
     finally { setBusy(false); }
   }
   const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft ?? published);
+  useEffect(()=>{onDirtyChange?.(dirty);return()=>onDirtyChange?.(false);},[dirty,onDirtyChange]);
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-display text-2xl font-bold">Editor do site</h2><p className="text-sm text-muted-foreground">Página inicial, cabeçalho, menus, rodapé e botões. O design mantém-se.</p></div>

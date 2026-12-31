@@ -10,15 +10,15 @@ import { isPhotoProductionHost, validPhotoAddress } from "@/lib/crm-photos";
 import { normalizePhotoSearch } from "@/lib/crm-photo-review";
 import { supabase } from "@/lib/supabase";
 
-type Props = { places: CrmPlaceRecord[]; onRefresh: () => Promise<void>; onReviewPhoto: (key:string)=>void };
+type Props = { places: CrmPlaceRecord[]; onRefresh: () => Promise<void>; onReviewPhoto: (key:string)=>void; initialQuery?:string };
 const PAGE = 30;
 const blank = {nome:"",slug:"",categoria:"monumentos",distrito:"",concelho:"",freguesia:"",descricao:"",fonte_oficial:""};
 const cleanSlug = (value:string)=>normalizePhotoSearch(value).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 const originalId = (id:string)=>id.includes(":")?id.split(":").at(-1)??"":id;
 const keyOf = (p:CrmPlaceRecord)=>p.tabela+":"+originalId(p.id);
 
-export function CrmPlacesTab({places,onRefresh,onReviewPhoto}:Props){
-  const [query,setQuery]=useState("");
+export function CrmPlacesTab({places,onRefresh,onReviewPhoto,initialQuery=""}:Props){
+  const [query,setQuery]=useState(initialQuery);
   const [filter,setFilter]=useState<"all"|"missing"|"with">("all");
   const [page,setPage]=useState(0);
   const [target,setTarget]=useState<CrmRecordTarget|null>(null);

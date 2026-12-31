@@ -30,6 +30,7 @@ interface CrmBusinessesTabProps {
   empresas: CrmEmpresaRecord[];
   sugestoes?: CrmSugestaoRecord[];
   onRefresh: () => Promise<void>;
+  initialFilter?:string;
 }
 
 function emptyEmpresa(): CrmEmpresaRecord {
@@ -55,17 +56,18 @@ function emptyEmpresa(): CrmEmpresaRecord {
   };
 }
 
-export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusinessesTabProps) {
+export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh,initialFilter="" }: CrmBusinessesTabProps) {
   const registeredCodes=affiliateCodes(sugestoes);
-  const [statusFilter, setStatusFilter] = useState<string>("todos");
-  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>(initialFilter==="@pending"?"pendente":initialFilter==="@active"?"ativo":initialFilter==="@renewals"?"renovacoes":"todos");
+  const [query, setQuery] = useState(initialFilter.startsWith("@")?"":initialFilter);
   const [editing, setEditing] = useState<CrmEmpresaRecord | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const filtered = empresas.filter((e) => {
-    if (statusFilter !== "todos" && e.estado !== statusFilter) return false;
+    if(statusFilter==="renovacoes"){const expiry=Date.parse(e.data_expiracao??"");if(isTestEmpresa(e)||e.estado!=="ativo"||!(expiry>Date.now()&&expiry<=Date.now()+31*86400000))return false;}
+    else if (statusFilter !== "todos" && e.estado !== statusFilter) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -201,7 +203,7 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap gap-2">
-          {(["todos", "pendente", "ativo", "expirado"] as const).map((st) => (
+          {(["todos", "pendente", "ativo", "expirado", "renovacoes"] as const).map((st) => (
             <button
               key={st}
               type="button"
@@ -210,7 +212,7 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
                 statusFilter === st ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80"
               }`}
             >
-              {st}
+              {st==="renovacoes"?"Renovações próximas":st}
             </button>
           ))}
         </div>

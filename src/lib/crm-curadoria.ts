@@ -1,4 +1,7 @@
 import { supabase } from "@/lib/supabase";
+import { BUSINESS_PLANS } from "@/lib/empresas";
+import { affiliateCommissionRate } from "@/lib/affiliate-commission";
+export { affiliateCommissionRate } from "@/lib/affiliate-commission";
 
 export const PILOT_PENDING_SLUGS = [
   "capela-dos-ossos-alcantarilha-silves",
@@ -113,11 +116,8 @@ export function isLegacyQrContact(suggestion: Pick<CrmSugestaoRecord, "tipo">): 
 }
 
 export function getPlanRevenueEur(plano: string, periodo: string): number {
-  const isHalf = periodo === "semestral";
-  if (plano === "comercio_local") return isHalf ? 59 : 99;
-  if (plano === "operador_turistico" || plano === "profissional") return isHalf ? 119 : 199;
-  if (plano === "multi_experiencia" || plano === "destaque") return isHalf ? 199 : 349;
-  return 0;
+  const planId=plano==="profissional"?"operador_turistico":plano==="destaque"?"multi_experiencia":plano;
+  return BUSINESS_PLANS.find(p=>p.id===planId)?.prices[periodo==="semestral"?"semestral":"anual"].total??0;
 }
 
 export function extractAffiliateRefFromEmpresa(emp: CrmEmpresaRecord): {
@@ -137,9 +137,6 @@ export function isCommerciallyActive(emp: CrmEmpresaRecord, now=Date.now()):bool
 }
 export function affiliateCodes(sugestoes: CrmSugestaoRecord[]):Set<string> {
   return new Set(sugestoes.filter(s=>s.tipo==="afiliado_parceiro"&&s.estado==="ativo").map(s=>s.slug.replace(/^afiliado-/i,"").toLowerCase()));
-}
-export function affiliateCommissionRate(count:number):number {
-  return count>=15?0.20:count>=6?0.15:count>0?0.10:0;
 }
 export function getCommissionEstimate(emp:CrmEmpresaRecord, empresas:CrmEmpresaRecord[], codes:ReadonlySet<string>, now=Date.now()){
   const {refCode,commissionPaid}=extractAffiliateRefFromEmpresa(emp);

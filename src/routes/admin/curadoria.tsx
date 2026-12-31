@@ -1,23 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Award,
-  BarChart3,
-  Building2,
-  BriefcaseBusiness,
-  PencilRuler,
-  Loader2,
-  Images,
-  CalendarDays,
-  ChartColumnIncreasing,
-  Lock,
-  LogOut,
-  MapPin,
-  Megaphone,
-  QrCode,
-  RefreshCw,
-} from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { ArrowUpRight, Loader2, Lock } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CrmWorkspaceShell } from "@/components/crm/CrmWorkspaceShell";
+import { CrmTodayTab } from "@/components/crm/CrmTodayTab";
+import { crmSearch, requiredCrmData, validCrmTab, type CrmTabId } from "@/lib/crm-workspace";
 import { CrmCommunityTab } from "@/components/crm/CrmCommunityTab";
 import { CrmAffiliatesTab } from "@/components/crm/CrmAffiliatesTab";
 import { CrmQrPartnersTab } from "@/components/crm/CrmQrPartnersTab";
@@ -30,8 +16,6 @@ import { CrmIndicatorsTab } from "@/components/crm/CrmIndicatorsTab";
 import { CrmMunicipalAgenda } from "@/components/crm/CrmMunicipalAgenda";
 import { CrmPhotoTab } from "@/components/crm/CrmPhotoTab";
 import { CrmPlacesTab } from "@/components/crm/CrmPlacesTab";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,17 +31,15 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin/curadoria")({
-  validateSearch: (search:Record<string,unknown>):{tab?:"empresas"}=>search["tab"]==="empresas"?{tab:"empresas"}:{},
+  validateSearch: crmSearch,
   head: () => ({
     meta: [
-      { title: "CRM & Curadoria Empresarial — Portugal365" },
+      { title: "Portugal365 — Gestão" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: CuradoriaCrmPage,
 });
-
-type CrmTabId = "dashboard" | "locais" | "empresas" | "afiliados" | "sugestoes" | "marketing" | "comercial" | "editor" | "fotografias" | "indicadores" | "agenda" | "qr-partners";
 
 /** Before the optional external SQL is installed, preserve access for the existing verified owner only.
  * New modules are always protected by database RLS; their controls are disabled when their tables are absent.
@@ -83,21 +65,32 @@ function CuradoriaCrmPage() {
 
   const [production,setProduction]=useState(false);
   useEffect(()=>setProduction(isPhotoProductionHost(window.location.hostname)),[]);
-  const requestedTab=Route.useSearch().tab;
-  const [activeTab, setActiveTab] = useState<CrmTabId>(requestedTab??"dashboard");
-  const [photoTarget,setPhotoTarget]=useState<string|null>(null);
-  function openPhoto(key:string){setPhotoTarget(key);setActiveTab("fotografias");}
-  const [loadingAll, setLoadingAll] = useState(false);
-  const [loadErrors, setLoadErrors] = useState<string[]>([]);
-
-  const [places, setPlaces] = useState<CrmPlaceRecord[]>([]);
-  const [empresas, setEmpresas] = useState<CrmEmpresaRecord[]>([]);
-  const [sugestoes, setSugestoes] = useState<CrmSugestaoRecord[]>([]);
-  const [marketingPosts, setMarketingPosts] = useState<CrmMarketingPost[]>([]);
-
-      const loadAllData = async () => {
-    if (!supabase) return;
-    setLoadingAll(true);
+  const activeTab=Route.useSearch().tab??"hoje";
+  const navigate=Route.useNavigate();
+  const [selection,setSelection]=useState<{tab:CrmTabId;filter?:string;photo?:string;revision:number}>({tab:activeTab,revision:0});
+  const [refresh,setRefresh]=useState(0);
+  const [editorDirty,setEditorDirty]=useState(false);
+  const [loadingAll,setLoadingAll]=useState(false);
+  const [loadedFor,setLoadedFor]=useState<CrmTabId|null>(null);
+  const [loadErrors,setLoadErrors]=useState<string[]>([]);
+  const requestId=useRef(0);
+  const [places,setPlaces]=useState<CrmPlaceRecord[]>([]);
+  const [empresas,setEmpresas]=useState<CrmEmpresaRecord[]>([]);
+  const [sugestoes,setSugestoes]=useState<CrmSugestaoRecord[]>([]);
+  const marketingPosts:CrmMarketingPost[]=[];
+  const filter=selection.tab===activeTab?selection.filter??"":"";
+  function go(tab:CrmTabId,filter?:string,photo?:string){
+    if(editorDirty&&!window.confirm("Tens alterações por guardar no editor. Queres sair sem as gravar?"))return;
+    setEditorDirty(false);
+    setSelection(previous=>({tab,...(filter!==undefined?{filter}:{}),...(photo!==undefined?{photo}:{}),revision:previous.revision+1}));
+    void navigate({search:{tab}});
+  }
+  function openPhoto(key:string){go("fotografias",undefined,key);}
+  const loadAllData=async()=>{
+    const needed=requiredCrmData(activeTab);
+    if(!supabase||!needed.length){setLoadErrors([]);setLoadedFor(activeTab);setLoadingAll(false);return;}
+    const run=++requestId.current;
+    setLoadingAll(true);setLoadErrors([]);
     const client=supabase;
     // Do not silently hide older affiliates/businesses when the project grows past the API page limit.
     async function readAll(table:"empresas"|"comercio_local_sugestoes",dateColumn:"criado_em"|"created_at"){
@@ -112,6 +105,7 @@ function CuradoriaCrmPage() {
     try {
       const [placeResult, eResult, sResult] = await Promise.all([
         (async () => {
+          if(!needed.includes("places"))return {rows:[] as Record<string,unknown>[],error:null};
           if (!supabase) return { rows: [] as Array<Record<string, unknown>>, error: "Supabase indisponível." };
           const sourceResults = await Promise.all(PHOTO_TABLES.map(async tabela=>{
             const rows: Array<Record<string, unknown>>=[];
@@ -124,9 +118,10 @@ function CuradoriaCrmPage() {
           }));
           return {rows:sourceResults.flatMap(r=>r.rows),error:sourceResults.map(r=>r.error).filter(Boolean).join("; ")||null};
         })(),
-        readAll("empresas","criado_em"),
-        readAll("comercio_local_sugestoes","created_at"),
+        needed.includes("empresas")?readAll("empresas","criado_em"):Promise.resolve({data:[],error:null}),
+        needed.includes("sugestoes")?readAll("comercio_local_sugestoes","created_at"):Promise.resolve({data:[],error:null}),
       ]);
+      if(run!==requestId.current)return;
       setLoadErrors([
         placeResult.error ? "Locais: " + placeResult.error : "",
         eResult.error ? "Empresas: " + eResult.error.message : "",
@@ -135,9 +130,9 @@ function CuradoriaCrmPage() {
       const allPlaceRows = placeResult.rows;
       const eRows = eResult.data;
       const sRows = sResult.data;
-      setPlaces(allPlaceRows.map(mapRowToCrmPlace));
+      if(needed.includes("places"))setPlaces(allPlaceRows.map(mapRowToCrmPlace));
 
-      setEmpresas(
+      if(needed.includes("empresas"))setEmpresas(
         ((eRows ?? []) as Array<Record<string, unknown>>).map((r) => ({
           id: String(r["id"] ?? ""),
           nome: String(r["nome"] ?? ""),
@@ -163,7 +158,7 @@ function CuradoriaCrmPage() {
         })),
       );
 
-      setSugestoes(
+      if(needed.includes("sugestoes"))setSugestoes(
         ((sRows ?? []) as Array<Record<string, unknown>>).map((r) => ({
           id: String(r["id"] ?? ""),
           slug: String(r["slug"] ?? ""),
@@ -183,11 +178,10 @@ function CuradoriaCrmPage() {
         })),
       );
 
-      setMarketingPosts([]);
     } catch (error) {
-      setLoadErrors([error instanceof Error ? error.message : "Não foi possível carregar os dados."]);
+      if(run===requestId.current)setLoadErrors([error instanceof Error ? error.message : "Não foi possível carregar os dados."]);
     } finally {
-      setLoadingAll(false);
+      if(run===requestId.current){setLoadedFor(activeTab);setLoadingAll(false);}
     }
   };
 
@@ -198,9 +192,18 @@ function CuradoriaCrmPage() {
       if (!mail || !supabase) return;
       if (!await checkAdminAccess()) { setAuthError("Acesso restrito ao administrador autorizado. Verifica a configuração do CRM."); return; }
       setUserEmail(mail);
-      void loadAllData();
     });
   }, []);
+  useEffect(()=>{
+    if(!userEmail)return;
+    void loadAllData();
+    return()=>{requestId.current++;};
+  },[userEmail,activeTab,refresh]);
+  useEffect(()=>{
+    if(!editorDirty)return;
+    const guard=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
+    window.addEventListener("beforeunload",guard);return()=>window.removeEventListener("beforeunload",guard);
+  },[editorDirty]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -220,156 +223,46 @@ function CuradoriaCrmPage() {
       }
       setUserEmail(data.user.email ?? email.trim());
       setPassword("");
-      await loadAllData();
     } finally {
       setLoggingIn(false);
     }
   };
 
-  const handleLogout = async () => {
-    if (supabase) await supabase.auth.signOut();
-    setUserEmail(null);
-    setPassword("");
-    setPlaces([]);
-    setEmpresas([]);
-    setSugestoes([]);
-    setMarketingPosts([]);
-    setLoadErrors([]);
-    setActiveTab("dashboard");
+  const handleLogout=async()=>{
+    if(editorDirty&&!window.confirm("Terminar sessão sem gravar as alterações do editor?"))return;
+    requestId.current++;if(supabase)await supabase.auth.signOut();setUserEmail(null);setPassword("");setPlaces([]);setEmpresas([]);setSugestoes([]);setLoadErrors([]);setLoadedFor(null);setEditorDirty(false);
   };
+  function reload(){
+    if(activeTab!=="hoje"&&!window.confirm("Atualizar este módulo? As alterações ainda não guardadas podem perder-se."))return;
+    setEditorDirty(false);setRefresh(r=>r+1);
+  }
+  if(!userEmail)return <main className="min-h-screen bg-[#f5f7f5] text-foreground grid place-items-center px-4 py-10"><div className="w-full max-w-[440px]">
+    <div className="mb-7 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-xl bg-[#164634] text-white font-bold">P365</div><div><h1 className="font-display text-2xl font-bold">Portugal365</h1><p className="text-sm font-medium text-muted-foreground">Gestão</p></div></div>
+    <form onSubmit={handleLogin} className="space-y-5 rounded-2xl border bg-card p-6 shadow-sm sm:p-8"><div className="flex items-center gap-2 text-primary"><Lock className="h-5 w-5"/><h2 className="text-xl font-bold">Entrar na área de gestão</h2></div><p className="text-sm text-muted-foreground">Acesso reservado à administração do Portugal365.</p>
+      {authError&&<p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{authError}</p>}
+      <div className="space-y-2"><Label htmlFor="crm-email">Email</Label><Input id="crm-email" name="email" autoComplete="username" type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></div>
+      <div className="space-y-2"><Label htmlFor="crm-pass">Palavra-passe</Label><Input id="crm-pass" name="password" autoComplete="current-password" type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></div>
+      <Button type="submit" disabled={loggingIn} className="w-full">{loggingIn&&<Loader2 className="h-4 w-4 animate-spin"/>} Entrar no CRM</Button>
+    </form><Link className="mt-5 inline-flex items-center gap-1 text-sm text-muted-foreground" to="/">Ver site público <ArrowUpRight className="h-4 w-4"/></Link></div></main>;
 
-  const pendingEmpCount = empresas.filter((e) => e.estado === "pendente").length;
-  const pendingContribCount = sugestoes.filter(
-    (s) => (s.tipo === "afiliado_ficha" || s.tipo === "afiliado_foto") && s.estado === "pendente",
-  ).length;
-
-  const tabs: Array<{ id: CrmTabId; label: string; badge?: number; icon: typeof BarChart3 }> = [
-    { id: "dashboard", label: "Resumo e relatórios", icon: BarChart3 },
-    { id: "locais", label: "Fichas do guia", badge: places.length, icon: MapPin },
-    { id: "fotografias", label: "Curadoria de fotografias", icon: Images },
-    { id: "indicadores", label: "Impacto & Qualidade", icon: ChartColumnIncreasing },
-    { id: "agenda", label: "Agenda municipal", icon: CalendarDays },
-    { id: "comercial", label: "CRM Comercial", icon: BriefcaseBusiness },
-    { id: "editor", label: "Editor do site", icon: PencilRuler },
-    { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
-    { id: "afiliados", label: "Afiliados & Embaixadores", ...(pendingContribCount ? { badge: pendingContribCount } : {}), icon: Award },
-    { id: "qr-partners", label: "Pré-adesões & QR", icon: QrCode },
-    { id: "sugestoes", label: "Sugestões", icon: QrCode },
-    { id: "marketing", label: "Marketing & Posts", icon: Megaphone },
-  ];
-
-  const groups:{name:string;ids:CrmTabId[]}[]=[
-    {name:"Painel",ids:["dashboard","indicadores"]},
-    {name:"Conteúdos",ids:["locais","fotografias","agenda","sugestoes"]},
-    {name:"Comercial",ids:["comercial","empresas"]},
-    {name:"Comunidade",ids:["afiliados","qr-partners"]},
-    {name:"Gestão do site",ids:["editor","marketing"]},
-  ];
-
-  return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader currentPath="/admin/curadoria" />
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-            <ArrowLeft className="h-4 w-4" />
-            Voltar ao Portugal365
-          </Link>
-          {userEmail ? (
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={loadAllData} disabled={loadingAll} className="gap-1.5 rounded-full">
-                <RefreshCw className={`h-3.5 w-3.5 ${loadingAll ? "animate-spin" : ""}`} />
-                Sincronizar
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={handleLogout} className="gap-1.5 rounded-full">
-                <LogOut className="h-3.5 w-3.5" />
-                Sair ({userEmail})
-              </Button>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="mt-4">
-          <h1 className="font-display text-3xl font-bold text-foreground">CRM & Curadoria Empresarial</h1>
-          <p className="text-sm text-muted-foreground">Controlo integral de locais, fotografias, empresas, comissões, embaixadores e relatórios executivos.</p>
-        </div>
-
-        {!userEmail ? (
-          <form onSubmit={handleLogin} className="mt-8 max-w-md space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-primary">
-              <Lock className="h-5 w-5" />
-              <h2 className="font-display text-lg font-bold">Entrar com Conta Admin Supabase</h2>
-            </div>
-            {authError ? <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{authError}</div> : null}
-            <div className="space-y-2">
-              <Label htmlFor="crm-email">Email</Label>
-              <Input id="crm-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="crm-pass">Password</Label>
-              <Input id="crm-pass" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            <Button type="submit" disabled={loggingIn} className="w-full rounded-full">
-              {loggingIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Entrar no CRM
-            </Button>
-          </form>
-        ) : (
-          <div className="mt-6 space-y-6">
-            {loadErrors.length > 0 && <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Existem dados que não foram carregados. Os indicadores podem estar incompletos.</p><ul className="list-disc pl-5">{loadErrors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
-            <nav aria-label="Áreas da curadoria" className="space-y-3 border-b border-border pb-4">
-              <div className="flex flex-wrap gap-2">
-                {groups.map(group=><button key={group.name} type="button" aria-pressed={group.ids.includes(activeTab)} onClick={()=>{setPhotoTarget(null);setActiveTab(group.ids[0]!);}} className={`rounded-lg border px-4 py-2 text-sm font-bold ${group.ids.includes(activeTab)?"border-primary bg-primary text-primary-foreground":"bg-card"}`}>{group.name}</button>)}
-              </div>
-              <div className="flex flex-wrap gap-2">
-              {tabs.filter(tab=>groups.find(group=>group.ids.includes(activeTab))?.ids.includes(tab.id)).map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {setPhotoTarget(null);setActiveTab(tab.id);}}
-                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition ${
-                      active ? "bg-primary text-primary-foreground shadow-xs" : "border border-border bg-card text-foreground/80 hover:bg-muted"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {tab.label}
-                    {tab.badge ? (
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] ${active ? "bg-white/20 text-white" : "bg-primary/10 text-primary"}`}>
-                        {tab.badge}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-              </div>
-            </nav>
-
-            {activeTab === "dashboard" ? (
-              <CrmDashboardTab places={places} empresas={empresas} sugestoes={sugestoes} onNavigateTab={(t) => setActiveTab(t as CrmTabId)} />
-            ) : null}
-            {!production && ["comercial","empresas","afiliados","sugestoes"].includes(activeTab) && <p className="rounded-lg border bg-muted p-3 text-sm">Nesta pré-visualização, os módulos antigos ficam em leitura para proteger os dados reais. Os novos editores permitem simulações.</p>}
-            {activeTab === "comercial" ? <fieldset disabled={!production}><CrmCommercialTab /></fieldset> : null}
-            {activeTab === "editor" ? <CrmSiteEditorTab /> : null}
-            {activeTab === "fotografias" ? <CrmPhotoTab initialSelected={photoTarget} onChanged={()=>void loadAllData()}/> : null}
-            {activeTab === "locais" ? <CrmPlacesTab places={places} onRefresh={loadAllData} onReviewPhoto={openPhoto}/> : null}
-            {activeTab === "empresas" ? <fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} sugestoes={sugestoes} onRefresh={loadAllData} /></fieldset> : null}
-            {activeTab === "indicadores" ? <CrmIndicatorsTab onReviewPhoto={openPhoto}/> : null}
-            {activeTab === "qr-partners" ? <CrmQrPartnersTab empresas={empresas} production={production}/> : null}
-            {activeTab === "agenda" ? <CrmMunicipalAgenda /> : null}
-            {activeTab === "marketing" ? <CrmMarketingStudio places={places} /> : null}
-            {activeTab === "sugestoes" && <fieldset disabled={!production}><CrmCommunityTab onRefresh={loadAllData}/></fieldset>}
-            {activeTab === "afiliados" || activeTab === "sugestoes" ? (
-              <fieldset disabled={!production}><CrmAffiliatesTab mode={activeTab} sugestoes={sugestoes} marketingPosts={marketingPosts} onRefresh={loadAllData} /></fieldset>
-            ) : null}
-          </div>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
+  const blocked=requiredCrmData(activeTab).length>0&&loadedFor!==activeTab;
+  const moduleKey=activeTab+":"+refresh+":"+(selection.tab===activeTab?selection.revision:0);
+  return <CrmWorkspaceShell tab={activeTab} onNavigate={go} production={production} email={userEmail} busy={loadingAll} onRefresh={reload} onLogout={()=>void handleLogout()}>
+    {loadErrors.length>0&&<div role="alert" className="mb-4 rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Existem dados que não foram carregados.</p><ul className="list-disc pl-5">{loadErrors.map(error=><li key={error}>{error}</li>)}</ul></div>}
+    {blocked ? <p role="status" className="flex gap-2 rounded-xl border bg-card p-5 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin"/> A consultar este módulo…</p> : <div key={moduleKey} className="min-w-0 space-y-5">
+      {activeTab==="hoje"&&<CrmTodayTab onNavigate={go} refresh={refresh}/>}
+      {activeTab==="dashboard"&&<CrmDashboardTab places={places} empresas={empresas} sugestoes={sugestoes} onNavigateTab={t=>{if(validCrmTab(t))go(t);}}/>}
+      {activeTab==="comercial"&&<CrmCommercialTab initialFilter={filter} production={production}/>}
+      {activeTab==="editor"&&<CrmSiteEditorTab onDirtyChange={setEditorDirty}/>}
+      {activeTab==="fotografias"&&<CrmPhotoTab initialSelected={selection.tab===activeTab?selection.photo??null:null} initialFilter={filter} onChanged={()=>void loadAllData()}/>}
+      {activeTab==="locais"&&<CrmPlacesTab places={places} onRefresh={loadAllData} onReviewPhoto={openPhoto} initialQuery={filter}/>}
+      {activeTab==="empresas"&&<fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} sugestoes={sugestoes} onRefresh={loadAllData} initialFilter={filter}/></fieldset>}
+      {activeTab==="indicadores"&&<CrmIndicatorsTab onReviewPhoto={openPhoto}/>}
+      {activeTab==="qr-partners"&&<CrmQrPartnersTab empresas={empresas} production={production} initialQuery={filter} onCreateOpportunity={value=>go("comercial",value)}/>}
+      {activeTab==="agenda"&&<CrmMunicipalAgenda/>}
+      {activeTab==="marketing"&&<CrmMarketingStudio places={places}/>}
+      {activeTab==="sugestoes"&&<fieldset disabled={!production}><CrmCommunityTab onRefresh={loadAllData}/></fieldset>}
+      {(activeTab==="afiliados"||activeTab==="sugestoes")&&<fieldset disabled={!production}><CrmAffiliatesTab mode={activeTab} sugestoes={sugestoes} marketingPosts={marketingPosts} onRefresh={loadAllData}/></fieldset>}
+    </div>}
+  </CrmWorkspaceShell>;
 }

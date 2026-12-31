@@ -43,6 +43,7 @@ const PHOTO_FIELD = /^(imagem_url|foto_capa|foto_url)$/;
 export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onReviewPhoto }: CrmRecordEditorProps) {
   const [row, setRow] = useState<Record<string, unknown> | null>(null);
   const [draft, setDraft] = useState<RecordDraft>({});
+  const [advanced,setAdvanced]=useState(false);
   const [match, setMatch] = useState<{ column: "id" | "slug"; value: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -54,6 +55,7 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
     let cancelled = false;
     const client = supabase;
     setRow(null);
+    setAdvanced(false);
     setMatch(null);
     setMsg(null);
     setLoading(true);
@@ -127,13 +129,16 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
     }
   };
 
+  const essentials=new Set(["nome","categoria","subtipo","tipo","distrito","concelho","freguesia","morada","latitude","longitude","descricao","descricao_pt","descricao_en","imagem_url","horarios","horario","website","contactos","fonte_oficial","verificado","estado_funcionamento","gratuito","preco","preco_min","preco_max","acesso","acessibilidade"]);
+  const dirty=Boolean(row&&Object.keys(row).some(key=>draft[key]!==undefined&&draft[key]!==toDraftValue(row[key])));
+  function leave(action:()=>void){if(saving)return;if(dirty&&!window.confirm("Descartar as alterações não guardadas desta ficha?"))return;action();}
   return (
-    <Dialog open={target !== null} onOpenChange={(open) => (open || saving ? undefined : onClose())}>
+    <Dialog open={target !== null} onOpenChange={(open) => {if(!open)leave(onClose);}}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display">Ficha completa — {target?.title}</DialogTitle>
           <DialogDescription>
-            Todos os campos de <strong>{target?.table}</strong>. Só o que alterares é gravado.
+            Edita os dados essenciais. Só os campos alterados são gravados; os restantes estão nas opções avançadas.
           </DialogDescription>
         </DialogHeader>
 
@@ -162,13 +167,14 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
             }}
             className="space-y-4"
           >
+            <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{advanced?"Todos os campos":"Dados essenciais"}</p><Button type="button" size="sm" variant="outline" onClick={()=>setAdvanced(v=>!v)}>{advanced?"Mostrar apenas essenciais":"Opções avançadas"}</Button></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {Object.keys(row).map((key) => {
+              {Object.keys(row).filter(key=>advanced||essentials.has(key)).map((key) => {
                 const kind = getFieldKind(row[key], key);
                 const value = draft[key];
                 const fieldId = `crm-field-${key}`;
                 if (key === "imagem_url" && target && isPhotoTable(target.table)) {
-                  return <div key={key} className="space-y-2 sm:col-span-2 rounded-lg border p-3"><Label>Fotografia da ficha</Label><p className="text-xs text-muted-foreground">A decisão e a substituição são feitas na curadoria de fotografias, com histórico.</p>{typeof row[key]==="string" && row[key].startsWith("https://") && <img src={row[key]} alt={target.title} className="h-40 w-full rounded-lg object-contain"/>}{onReviewPhoto && <Button type="button" variant="outline" onClick={()=>onReviewPhoto(target)}>Rever fotografia</Button>}</div>;
+                  return <div key={key} className="space-y-2 sm:col-span-2 rounded-lg border p-3"><Label>Fotografia da ficha</Label><p className="text-xs text-muted-foreground">A decisão e a substituição são feitas na curadoria de fotografias, com histórico.</p>{typeof row[key]==="string" && row[key].startsWith("https://") && <img src={row[key]} alt={target.title} className="h-40 w-full rounded-lg object-contain"/>}{onReviewPhoto && <Button type="button" variant="outline" onClick={()=>leave(()=>onReviewPhoto(target))}>Rever fotografia</Button>}</div>;
                 }
                 if (READ_ONLY_RECORD_FIELDS.includes(key)) {
                   return (
@@ -222,6 +228,7 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+              <Button type="button" variant="outline" size="sm" disabled={saving} onClick={()=>leave(onClose)}>Descartar e fechar</Button>
               {actions.map((action) => (
                 <Button
                   key={action.label}
@@ -238,7 +245,7 @@ export function CrmRecordEditor({ target, actions = [], onClose, onSaved, onRevi
               ))}
               <Button type="submit" size="sm" disabled={saving} className="gap-1.5 rounded-full">
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                Guardar ficha
+                {test?"Simular gravação":"Guardar alterações"}
               </Button>
             </div>
           </form>

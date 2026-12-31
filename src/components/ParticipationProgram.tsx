@@ -34,6 +34,7 @@ import {
   submitAffiliateContribution,
   updateAmbassadorProfile,
 } from "@/lib/afiliados.functions";
+import { AffiliateIncomeSimulator } from "@/components/AffiliateIncomeSimulator";
 import { CommunityPhotoField } from "@/components/CommunityPhotoField";
 import { ACCESS_KEY_PATTERN } from "@/lib/affiliate-access";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -78,8 +79,6 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
   const [emailSentBanner, setEmailSentBanner] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const [simComercio, setSimComercio] = useState(4);
-  const [simOperadores, setSimOperadores] = useState(2);
 
   // Estados de gamificação & embaixador
   const [goal, setGoal] = useState(5);
@@ -345,9 +344,6 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const totalAdesoes = simComercio + simOperadores;
-  const taxaComissao = totalAdesoes >= 15 ? 0.2 : totalAdesoes >= 6 ? 0.15 : 0.1;
-  const ganhoEstimado = (simComercio * 99 + simOperadores * 199) * taxaComissao;
   const progressPercent = Math.min(100, Math.round((approvedCount / goal) * 100));
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -779,47 +775,7 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
                 </div>
               </div>
 
-              <div className="space-y-4 rounded-xl border border-border bg-card p-5">
-                <h3 className="font-display text-lg font-bold">Simulador de Rendimento</h3>
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <div className="flex justify-between font-medium">
-                      <span>Comércio Local / AL / Mobilidade (99 €/ano):</span>
-                      <span className="font-bold text-primary">{simComercio} adesões</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={25}
-                      value={simComercio}
-                      onChange={(e) => setSimComercio(Number(e.target.value))}
-                      className="mt-1 w-full accent-primary"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex justify-between font-medium">
-                      <span>Operadores Turísticos (199 €/ano):</span>
-                      <span className="font-bold text-primary">{simOperadores} adesões</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={15}
-                      value={simOperadores}
-                      onChange={(e) => setSimOperadores(Number(e.target.value))}
-                      className="mt-1 w-full accent-primary"
-                    />
-                  </div>
-                </div>
-                <div className="rounded-xl bg-primary/10 p-4 text-center">
-                  <p className="text-xs font-semibold uppercase text-muted-foreground">
-                    Patamar atingido: {(taxaComissao * 100).toFixed(0)}% de comissão
-                  </p>
-                  <p className="mt-1 font-display text-3xl font-bold text-primary">
-                    {ganhoEstimado.toFixed(2).replace(".", ",")} €
-                  </p>
-                </div>
-              </div>
+              <AffiliateIncomeSimulator />
             </div>}
           </section>
         )}

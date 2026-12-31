@@ -73,7 +73,7 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
     finally { setBusy(false); }
   }
 
-  async function save(action: PhotoReviewAction) {
+  async function save(action: PhotoReviewAction, advance=false) {
     if (busy || !available) return;
     if (action === "validar" && (!canValidatePhoto(currentCheck === "loaded", rights, Boolean(validPhotoAddress(row.imagem_url))) || changed)) return;
     if (action === "substituir" && (!changed || !candidateValid)) return;
@@ -84,7 +84,7 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
     if (test) {
       if (action === "substituir" && blob) { setMessage("Simulação concluída: ficheiro preparado, não enviado para o Supabase."); setFailed(false); return; }
       onSaved({id:crypto.randomUUID(),tabela:row.table,local_id:row.id,imagem_url:next,anterior_url:row.imagem_url,estado:action==="validar"||action==="substituir"?"validada":action==="incorreta"?"incorreta":"por_rever",acao:action,nota:note,criado_em:new Date().toISOString()});
-      setMessage("Simulação guardada apenas nesta sessão."); setFailed(false); setRights(false); return;
+      setMessage("Simulação guardada apenas nesta sessão."); setFailed(false); setRights(false); if(advance)onNext?.(); return;
     }
     if (!supabase) return;
     setBusy(true); setMessage(""); setFailed(false);
@@ -105,6 +105,7 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
       if (!record?.id || record.local_id !== row.id || record.tabela !== row.table || record.imagem_url !== next) throw new Error("A alteração não foi confirmada. Sincroniza antes de continuar.");
       onSaved(record); setAddress(next ?? ""); setBlob(null); setRights(false); setNote(""); if(next!==row.imagem_url)setCurrentCheck(undefined); setCandidateCheck(undefined);
       setMessage(action === "substituir" || action === "repor" ? "Fotografia atualizada e registada no histórico." : "Decisão guardada no histórico. A fotografia pública não foi alterada.");
+      if(advance)onNext?.();
     } catch (e) {
       setFailed(true);
       setMessage((e instanceof Error ? e.message : "Falha ao guardar.") + (uploaded ? " O ficheiro foi enviado mas a associação não foi confirmada; o endereço foi mantido." : ""));
@@ -113,6 +114,7 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
 
   return <section id="crm-photo-editor-top" className="scroll-mt-24 space-y-4 rounded-2xl border-2 border-primary/30 bg-card p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-display text-xl font-bold">{row.nome}</h3><p className="text-sm text-muted-foreground">{row.concelho} · {TABLE_LABELS[row.table]} · {currentState.replace("_"," ")}</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" type="button" disabled={busy} onClick={()=>leave(onClose)}>Fechar ficha</Button>{onNext && <Button type="button" disabled={busy} onClick={()=>leave(onNext)}>Próxima ficha</Button>}</div></div>
+    <div className="flex flex-wrap gap-3 text-sm"><a className="underline text-primary" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(row.nome+" "+row.concelho)} target="_blank" rel="noreferrer">Confirmar localização no mapa</a>{row.slug&&<a className="underline text-primary" href={"/local/"+encodeURIComponent(row.slug)} target="_blank" rel="noreferrer">Ver ficha pública</a>}</div>
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1"><h4 className="text-sm font-semibold">1. Fotografia atual</h4><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} eager contain onResult={setCurrentCheck}/>{photoSourceWarning(row.imagem_url)&&<p className="text-xs text-amber-700">{photoSourceWarning(row.imagem_url)}</p>}<p className="text-xs text-muted-foreground">{currentCheck==="loaded"?"Carrega corretamente":currentCheck==="failed"?"Falhou neste navegador":validPhotoAddress(row.imagem_url)?"A testar...":"Sem endereço válido"}</p>{validPhotoAddress(row.imagem_url) && <a className="block truncate text-xs text-primary hover:underline" href={validPhotoAddress(row.imagem_url)} target="_blank" rel="noreferrer">Abrir fotografia original</a>}</div>
       <div className="space-y-1"><h4 className="text-sm font-semibold">2. Substituição (opcional)</h4>{previewUrl ? <img src={previewUrl} onLoad={()=>setCandidateCheck("loaded")} onError={()=>setCandidateCheck("failed")} className="aspect-[4/3] w-full rounded-lg bg-muted object-contain" alt="Nova fotografia" /> : changed ? <PhotoPreview key={address} value={address} alt="Nova fotografia" eager contain onResult={setCandidateCheck}/> : <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Nenhuma alteração preparada</div>}
@@ -133,7 +135,7 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
       <label className="block space-y-1 text-sm">Nota / fonte / autor / licença (obrigatório se incorreta)<Input maxLength={1000} disabled={busy} value={note} onChange={e=>setNote(e.target.value)} placeholder="Ex.: corresponde à igreja; autor e licença CC BY-SA"/></label>
       {!available && <p role="alert" className="text-sm text-destructive">Histórico indisponível. Escrita bloqueada; sincroniza ou verifica a instalação da base de dados.</p>}
       <div className="flex flex-wrap gap-2">
-        {changed ? <Button type="button" disabled={busy||!available||!candidateValid} onClick={()=>void save("substituir")}>{test?"Simular substituição":"Publicar substituição"}</Button> : <Button type="button" disabled={busy||!available||!canValidatePhoto(currentCheck==="loaded",rights,Boolean(validPhotoAddress(row.imagem_url)))} onClick={()=>void save("validar")}>Validar fotografia atual</Button>}
+        {changed ? <Button type="button" disabled={busy||!available||!candidateValid} onClick={()=>void save("substituir",Boolean(onNext))}>{test?"Simular substituição":onNext?"Substituir e avançar":"Publicar substituição"}</Button> : <Button type="button" disabled={busy||!available||!canValidatePhoto(currentCheck==="loaded",rights,Boolean(validPhotoAddress(row.imagem_url)))} onClick={()=>void save("validar",Boolean(onNext))}>{onNext?"Validar e avançar":"Validar fotografia atual"}</Button>}
         <Button type="button" variant="outline" disabled={busy||!available||!row.imagem_url||!note.trim()} onClick={()=>void save("incorreta")}>Marcar incorreta</Button>
         <Button type="button" variant="outline" disabled={busy||!available||currentState==="por_rever"} onClick={()=>void save("reabrir")}>Voltar a rever</Button>
         <Button type="button" variant="outline" disabled={busy} onClick={()=>{chooseUrl(row.imagem_url??"");setNote("");setFailed(false);setMessage("Alterações descartadas.");}}>Descartar</Button>
@@ -147,13 +149,13 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
   </section>;
 }
 
-export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: string | null; onChanged?: () => void} = {}) {
+export function CrmPhotoTab({initialSelected, initialFilter, onChanged}: {initialSelected?: string | null; initialFilter?:string; onChanged?: () => void} = {}) {
   const [rows, setRows] = useState<PhotoRecord[]>([]);
   const [reviews, setReviews] = useState<PhotoReview[]>([]);
   const [reviewReady, setReviewReady] = useState(false);
   const [query, setQuery] = useState("");
   const [tableFilter, setTableFilter] = useState<PhotoTable | "all">("all");
-  const [filter, setFilter] = useState<Filter>("pending");
+  const [filter, setFilter] = useState<Filter>(initialFilter==="@missing"?"missing":"pending");
   const [mode, setMode] = useState<"audit" | "library">("audit");
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [page, setPage] = useState(0);

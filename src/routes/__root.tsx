@@ -171,7 +171,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: () => getPublishedHome().catch(() => DEFAULT_HOME_CONTENT),
+  loader: ({location}) => location.pathname.startsWith("/admin/") ? DEFAULT_HOME_CONTENT : getPublishedHome().catch(() => DEFAULT_HOME_CONTENT),
   staleTime: 30_000,
   head: ({ matches }) => {
     const currentMatch = matches[matches.length - 1];
@@ -182,6 +182,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         .map(([key,value])=>[key,String(value)])).toString();
     const canonicalHref = getCanonicalUrl(pathname);
     const isVariantUrl = hasPersonalizationParams(searchStr);
+    const admin=pathname.startsWith("/admin/");
 
     return {
       meta: [
@@ -202,7 +203,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
         {
           name: "robots",
-          content: isVariantUrl
+          content: admin ? "noindex, nofollow" : isVariantUrl
             ? "noindex, follow"
             : "index, follow, max-image-preview:large",
         },
@@ -235,7 +236,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "stylesheet", href: appCss },
         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       ],
-      scripts: [
+      scripts: admin ? [] : [
         { type: "application/ld+json", children: STRUCTURED_DATA_JSON },
         {
           children: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='${GTM_SCRIPT_SRC}';f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-MNJC94DV');`,
@@ -257,6 +258,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const admin=useRouterState({select:s=>s.location.pathname.startsWith("/admin/")});
   return (
     <html lang="pt">
       <head>
@@ -264,14 +266,14 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <noscript>
+        {!admin&&<noscript>
           <iframe
             src={GTM_IFRAME_SRC}
             height="0"
             width="0"
             style={{ display: "none", visibility: "hidden" }}
           />
-        </noscript>
+        </noscript>}
         {children}
         <Scripts />
       </body>
@@ -283,10 +285,12 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const cms = Route.useLoaderData() ?? DEFAULT_HOME_CONTENT;
   const locationHref = useRouterState({ select: (s) => s.location.href });
+  const admin=useRouterState({select:s=>s.location.pathname.startsWith("/admin/")});
 
   useEffect(() => {
-    captureAffiliateRefFromUrl();
-  }, [locationHref]);
+    if(!admin)captureAffiliateRefFromUrl();
+  }, [locationHref,admin]);
+  if(admin)return <QueryClientProvider client={queryClient}><LanguageProvider><Outlet/><Toaster position="bottom-center"/></LanguageProvider></QueryClientProvider>;
 
   return (
     <QueryClientProvider client={queryClient}>

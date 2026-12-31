@@ -1,0 +1,19 @@
+import { describe,it,expect,vi,beforeEach } from "vitest";
+import { render,screen,fireEvent,within,waitFor } from "@testing-library/react";
+import { CRM_GROUPS, appendCrmActivity, crmGroup, crmSearch, requiredCrmData, relativeLisbonDay, isDue, cleanCrmSearch, qrOpportunityFilter, readQrOpportunity } from "@/lib/crm-workspace";
+const {from,insert,update}=vi.hoisted(()=>({from:vi.fn(),insert:vi.fn(),update:vi.fn()}));
+vi.mock("@/lib/supabase",()=>({supabase:{from}}));
+import { CrmTodayTab } from "@/components/crm/CrmTodayTab";
+import { CrmCommercialTab } from "@/components/crm/CrmCommercialTab";
+const qr={id:"12345678-1234-1234-1234-123456789abc",name:"Café de teste",municipality:"Silves",affiliate:"abc"};
+beforeEach(()=>{vi.clearAllMocks();from.mockImplementation((table:string)=>{
+ const builder:any={select:vi.fn().mockReturnThis(),not:vi.fn().mockReturnThis(),lte:vi.fn().mockReturnThis(),lt:vi.fn().mockReturnThis(),gt:vi.fn().mockReturnThis(),eq:vi.fn().mockReturnThis(),or:vi.fn().mockReturnThis(),in:vi.fn().mockReturnThis(),order:vi.fn().mockReturnThis(),limit:vi.fn().mockResolvedValue({data:[],error:null}),range:vi.fn().mockResolvedValue({data:[],error:null}),insert,update,then:(resolve:any)=>Promise.resolve(table==="sugestoes_comunidade"?{count:null,error:{message:"not available"}}:{count:2,error:null}).then(resolve)};return builder;
+});});
+describe("independent CRM workspace",()=>{
+ it("preserves every existing tab and supports direct links",()=>{const tabs=CRM_GROUPS.flatMap(g=>g.tabs.map(t=>t.id));expect(new Set(tabs).size).toBe(13);expect(CRM_GROUPS).toHaveLength(6);for(const tab of tabs)expect(crmSearch({tab})).toEqual({tab});expect(crmSearch({tab:"unknown"})).toEqual({});expect(crmGroup("empresas").id).toBe("clientes");});
+ it("loads no full inventory on the daily dashboard",()=>{expect(requiredCrmData("hoje")).toEqual([]);expect(requiredCrmData("comercial")).toEqual([]);expect(requiredCrmData("locais")).toEqual(["places"]);expect(requiredCrmData("empresas")).toEqual(["empresas","sugestoes"]);});
+ it("uses Lisbon dates and excludes closed opportunities",()=>{expect(relativeLisbonDay(0,new Date("2026-07-01T23:30:00Z"))).toBe("2026-07-02");expect(isDue("ganho","2026-01-01","2026-02-01")).toBe(false);expect(isDue("contactado","2026-02-01","2026-02-01")).toBe(true);expect(cleanCrmSearch("abc%_(),def")).toBe("abc def");});
+ it("prepares QR opportunities and appends diary entries",()=>{expect(readQrOpportunity(qrOpportunityFilter(qr))).toEqual(qr);expect(readQrOpportunity('@qr:{bad}')).toBeNull();expect(appendCrmActivity("Notas","Chamada","Conversa",new Date("2026-12-31T12:00:00Z"))).toContain("Notas\n[31/12/26");});
+ it("shows unavailable counters honestly and opens filtered work",async()=>{const jump=vi.fn();render(<CrmTodayTab onNavigate={jump}/>);await screen.findByText(/Sem confirmação de: Sugestões por rever/);const card=screen.getByRole("button",{name:/Adesões por validar/});expect(within(card).getByText("2")).toBeTruthy();fireEvent.click(card);expect(jump).toHaveBeenCalledWith("empresas","@pending");expect(within(screen.getByRole("button",{name:/Sugestões por rever/})).getByText("—")).toBeTruthy();});
+ it("creates and moves QR leads in preview without writing to Supabase",async()=>{render(<CrmCommercialTab initialFilter={qrOpportunityFilter(qr)} production={false}/>);await screen.findByDisplayValue(qr.name);fireEvent.click(screen.getByRole("button",{name:"Guardar"}));await screen.findByText(/Simulação: oportunidade guardada/);const move=screen.getByLabelText("Mover "+qr.name);fireEvent.change(move,{target:{value:"contactado"}});await screen.findByText(/Simulação: etapa alterada/);expect(screen.getByLabelText("Mover "+qr.name)).toHaveValue("contactado");expect(insert).not.toHaveBeenCalled();expect(update).not.toHaveBeenCalled();});
+});
