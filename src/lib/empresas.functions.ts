@@ -15,6 +15,8 @@ const formInput = z.object({
     "viana_do_castelo", "vila_real", "viseu", "madeira", "acores",
   ]),
   municipality: z.string().min(1).max(80),
+  parish: z.string().max(120).optional(),
+  businessCategory: z.enum(["atividades","gastronomia_comercio","alojamento","mobilidade","outros"]).optional(),
   category: z.enum(["gardens", "markets", "events", "tours", "gastronomy"]),
   priceFrom: z.string().max(12),
   whatsapp: z.string().min(1).max(40),

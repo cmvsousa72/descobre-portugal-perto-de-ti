@@ -2,7 +2,7 @@ import { useEffect,useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
-import { QR_PARTNER_COLUMNS,qrListingActive,qrPartnerUrl,validQrPhoto,qrUpgradeUrl,type QrPartner,type QrAction } from "@/lib/qr-partners";
+import { QR_PARTNER_COLUMNS,qrListingActive,qrPartnerUrl,validQrPhoto,qrUpgradeUrl,plan0Available,type QrPartner,type QrAction } from "@/lib/qr-partners";
 import { areaByKey,normalizeArea } from "@/lib/discovery-context";
 import { lisbonDate } from "@/lib/municipal-agenda";
 import { type CrmEmpresaRecord } from "@/lib/crm-curadoria";
@@ -13,21 +13,25 @@ const LABELS:Record<QrAction,string>={qr_download:"Downloads",qr_open:"Aberturas
 const PAGE=20,PAID=["comercio_local","operador_turistico","multi_experiencia","profissional","destaque"];
 type Metric={parceiro_id:string;evento:QrAction;total:number};
 type Conversion={parceiro_id:string;empresa_id:string|null;confirmado_em:string};
+type AdminContact={parceiro_id:string;categoria_fixa:string;freguesia:string;email:string;telefone:string;website:string;contactos_autorizados:boolean;contactos_expiram_em:string};
 export function CrmQrPartnersTab({empresas,production}:{empresas:CrmEmpresaRecord[];production:boolean}){
   const [rows,setRows]=useState<QrPartner[]>([]),[metrics,setMetrics]=useState<Metric[]>([]),[conversions,setConversions]=useState<Conversion[]>([]);
   const [page,setPage]=useState(0),[search,setSearch]=useState(""),[query,setQuery]=useState(""),[more,setMore]=useState(false),[count,setCount]=useState(0);
+  const [contacts,setContacts]=useState<AdminContact[]>([]),[v2,setV2]=useState(false);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[period,setPeriod]=useState(30);
   const [editing,setEditing]=useState<QrPartner|null>(null),[photo,setPhoto]=useState(""),[library,setLibrary]=useState(false),[empresa,setEmpresa]=useState("");
   async function load(){
-    if(!supabase)return;setBusy(true);setMessage("");setMetrics([]);setConversions([]);
+    if(!supabase)return;setBusy(true);setMessage("");setMetrics([]);setConversions([]);setContacts([]);
     try{
       let req=supabase.from("pt365_qr_parceiros").select(QR_PARTNER_COLUMNS,{count:"exact"}).order("ativado_em",{ascending:false}).order("id").range(page*PAGE,page*PAGE+PAGE);
       if(query)req=req.ilike("nome","%"+query.replace(/[%_]/g,"")+"%");
       const {data,error,count:total}=await req;
       if(error)throw error;
       const all=(data??[]) as QrPartner[];const shown=all.slice(0,PAGE);setRows(shown);setMore(all.length>PAGE);setCount(total??0);
+      const ready=await plan0Available();setV2(ready);
       if(!shown.length)return;
       const ids=shown.map(x=>x.id);
+      if(ready){const contactResult=await supabase.from("pt365_qr_contactos").select("parceiro_id,categoria_fixa,freguesia,email,telefone,website,contactos_autorizados,contactos_expiram_em").in("parceiro_id",ids);if(contactResult.error)throw contactResult.error;setContacts((contactResult.data??[]) as AdminContact[]); }
       const start=new Date();start.setDate(start.getDate()-period+1);
       const [c]=await Promise.all([supabase.from("pt365_qr_conversoes").select("parceiro_id,empresa_id,confirmado_em").in("parceiro_id",ids)]);
       if(c.error)throw c.error;setConversions((c.data??[]) as Conversion[]);
@@ -60,12 +64,13 @@ export function CrmQrPartnersTab({empresas,production}:{empresas:CrmEmpresaRecor
   const eligible=empresas.filter(e=>e.estado==="ativo"&&PAID.includes(e.plano));
   const candidates=editing?eligible.filter(e=>normalizeArea(e.nome)===normalizeArea(editing.nome)&&normalizeArea(e.concelho)===normalizeArea(areaByKey(editing.area)?.municipality??"")):[];
   return <section className="space-y-4">
-    <div><h2 className="font-display text-2xl font-bold">Pré-adesões & QR</h2><p className="text-sm text-muted-foreground">Fichas não verificadas, válidas por 30 dias. Conserva o afiliado original e consulta as ações indicativas por QR. A confirmação comercial é manual após validação do pagamento; não paga comissões automaticamente.</p></div>
+    <div><h2 className="font-display text-2xl font-bold">Plano 0 & QR</h2><p className="text-sm text-muted-foreground">{v2?"As fichas não verificadas permanecem no diretório; a visibilidade dos contactos termina após 30 dias. Os contactos arquivados são exclusivos da Curadoria.":"Pré-adesões não verificadas, válidas por 30 dias. A separação dos contactos aguarda a nova integração."} Conserva o afiliado original; a conversão comercial é manual, após validação do pagamento.</p></div>
     {!production&&<p className="text-xs text-muted-foreground">Pré-visualização: edição de registos reais bloqueada.</p>}
     <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setQuery(search.trim());setPage(0);}}><Input className="max-w-xs" placeholder="Pesquisar estabelecimento" value={search} onChange={e=>setSearch(e.target.value)}/><Button type="submit" variant="outline">Pesquisar</Button><select aria-label="Período dos indicadores" className="h-10 rounded-md border bg-background px-2" value={period} onChange={e=>setPeriod(Number(e.target.value))}><option value={1}>Hoje</option><option value={30}>Últimos 30 dias</option><option value={365}>Último ano</option></select><Button type="button" variant="outline" onClick={()=>void load()}>Atualizar</Button></form>
     <p className="text-sm text-muted-foreground">{busy?"A consultar…":count+" pré-adesões registadas neste filtro"}</p>{message&&<p role="status" className="text-sm">{message}</p>}
-    {rows.map(row=>{const converted=conversions.find(c=>c.parceiro_id===row.id);const status=converted?"Conversão confirmada":row.oculto?"Oculta":qrListingActive(row)?"Visível":"Expirada";
-      return <article key={row.id} className="space-y-3 rounded-xl border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-display text-lg font-bold">{row.nome}</h3><p className="text-xs text-muted-foreground">{row.categoria} · {areaByKey(row.area)?.municipality} · {status}</p><p className="text-xs">Validade: {new Date(row.expira_em).toLocaleDateString("pt-PT")} · Afiliado original: <strong>{row.afiliado_ref||"Sem afiliado"}</strong></p>{converted&&<p className="text-xs">Empresa associada: {empresas.find(e=>e.id===converted.empresa_id)?.nome??"Registo não disponível"}</p>}</div><div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><a href={qrPartnerUrl(row)}>Abrir QR</a></Button><Button asChild size="sm" variant="outline"><a href={qrUpgradeUrl(row)}>Ligação comercial</a></Button><Button size="sm" variant="outline" disabled={!production||!!converted||(!row.oculto&&!qrListingActive(row))} onClick={()=>void setHidden(row)}>{row.oculto?"Restaurar":"Ocultar"}</Button><Button size="sm" disabled={!production} onClick={()=>{setEditing(row);setPhoto(row.imagem_url);setEmpresa(converted?.empresa_id??"");setLibrary(false);}}>Gerir ficha</Button></div></div>
+    {rows.map(row=>{const converted=conversions.find(c=>c.parceiro_id===row.id);const contact=contacts.find(item=>item.parceiro_id===row.id);const status=converted?"Conversão confirmada":row.oculto?"Oculta":qrListingActive(row)?"Visível":v2?"Sem contactos públicos":"Expirada";
+      return <article key={row.id} className="space-y-3 rounded-xl border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-display text-lg font-bold">{row.nome}</h3><p className="text-xs text-muted-foreground">{row.categoria} · {areaByKey(row.area)?.municipality}{contact?.freguesia?" · "+contact.freguesia:""} · {status}</p><p className="text-xs">{v2?"Visibilidade dos contactos até: ":"Validade: "} {new Date(row.expira_em).toLocaleDateString("pt-PT")} · Afiliado original: <strong>{row.afiliado_ref||"Sem afiliado"}</strong></p>{converted&&<p className="text-xs">Empresa associada: {empresas.find(e=>e.id===converted.empresa_id)?.nome??"Registo não disponível"}</p>}</div><div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><a href={qrPartnerUrl(row)}>Abrir QR</a></Button><Button asChild size="sm" variant="outline"><a href={qrUpgradeUrl(row)}>Ligação comercial</a></Button><Button size="sm" variant="outline" disabled={!production||!!converted||(!v2&&!row.oculto&&!qrListingActive(row))} onClick={()=>void setHidden(row)}>{row.oculto?"Restaurar":"Ocultar"}</Button><Button size="sm" disabled={!production} onClick={()=>{setEditing(row);setPhoto(row.imagem_url);setEmpresa(converted?.empresa_id??"");setLibrary(false);}}>Gerir ficha</Button></div></div>
+      {contact&&<div className="rounded-lg bg-muted p-3 text-xs"><strong>Contactos fornecidos · consulta interna</strong><p>{[contact.email,contact.telefone,contact.website].filter(Boolean).join(" · ")||"Sem contactos"}</p><p>{!row.oculto&&contact.contactos_autorizados&&Date.parse(contact.contactos_expiram_em)>Date.now()?"Autorizados dentro do prazo":"Não públicos"}</p></div>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{EVENTS.map(e=><div key={e} className="rounded-lg bg-muted p-2"><p className="text-xs text-muted-foreground">{LABELS[e]}</p><strong>{busy||message.startsWith("Não foi possível carregar")?"—":metrics.filter(m=>m.parceiro_id===row.id&&m.evento===e).reduce((n,m)=>n+m.total,0)}</strong></div>)}</div></article>;
     })}
     {editing&&<div className="space-y-4 rounded-xl border border-primary/40 bg-card p-4"><div className="flex justify-between"><h3 className="font-semibold">Gerir {editing.nome}</h3><Button size="sm" variant="outline" onClick={()=>setEditing(null)}>Fechar</Button></div><label className="block text-sm">Fotografia própria validada (opcional)<Input value={photo} onChange={e=>setPhoto(e.target.value)} placeholder="Vazio = mostrar QR"/></label><div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>setLibrary(v=>!v)}>Biblioteca</Button><Button size="sm" disabled={!production||!validQrPhoto(photo)} onClick={()=>void savePhoto()}>Guardar imagem</Button></div>{library&&<CrmPhotoLibrary onSelect={url=>{setPhoto(url);setLibrary(false);}}/>}

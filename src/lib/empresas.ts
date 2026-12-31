@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CategoryId, DistrictId, PlaceDistrictId } from "@/data/place-types";
 import type { BilingualText, Language } from "@/lib/i18n";
+import type { BusinessCategory } from "@/lib/business-categories";
 
 /** Plans sold today. Single source of truth for the values written to empresas.plano. */
 export const EMPRESA_PLAN_IDS = ["comercio_local", "operador_turistico", "multi_experiencia"] as const;
@@ -195,6 +196,8 @@ export interface EmpresaFormValues {
   name: string;
   district: PlaceDistrictId;
   municipality: string;
+  parish?: string;
+  businessCategory?: BusinessCategory;
   category: CategoryId;
   priceFrom: string;
   whatsapp: string;
@@ -210,6 +213,8 @@ export interface EmpresaInsert {
   categoria: CategoryId;
   distrito: PlaceDistrictId;
   concelho: string;
+  freguesia?: string;
+  categoria_comercial?: BusinessCategory;
   whatsapp: string;
   email: string;
   website: string | null;
@@ -288,6 +293,8 @@ export function validateEmpresaForm(form: EmpresaFormValues, lang: Language): st
       : "Website URL must start with https:// or http://.";
   }
 
+  if (form.parish && (form.parish.length > 120 || /[\x00-\x1f\x7f<>@]|https?:\/\/|[0-9](?:[ .()+-]*[0-9]){8,}/i.test(form.parish))) return lang === "pt" ? "Indica uma freguesia real, sem contactos." : "Enter a real parish without contact details.";
+
   if (!isEmpresaArea(form.area)) {
     return lang === "pt"
       ? "Escolhe uma área válida: Turismo ou Comércio Local."
@@ -313,6 +320,8 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, extras: Empre
     categoria: form.category,
     distrito: form.district,
     concelho: form.municipality.trim(),
+    ...(form.parish?.trim() ? { freguesia: form.parish.trim() } : {}),
+    ...(form.businessCategory ? { categoria_comercial: form.businessCategory } : {}),
     whatsapp: form.whatsapp.trim(),
     email: form.email.trim(),
     website: website ? website : null,
@@ -331,7 +340,7 @@ export function buildEmpresaInsertPayload(form: EmpresaFormValues, extras: Empre
  * update, used when that update has not been run yet so registrations are never lost.
  */
 export function toLegacyPayload(payload: EmpresaInsert): EmpresaInsert {
-  const { periodo: _periodo, codigo_fundador: _codigo, token_aprovacao: _token, ...rest } = payload;
+  const { periodo: _periodo, codigo_fundador: _codigo, token_aprovacao: _token, freguesia: _parish, categoria_comercial: _commercial, ...rest } = payload;
   return { ...rest, plano: payload.plano === "multi_experiencia" ? "destaque" : "profissional" };
 }
 
@@ -402,6 +411,8 @@ export async function submitEmpresa(
     } else if (error.code === "23514" && toLegacyDistrict(payload).distrito !== payload.distrito) {
       payload = toLegacyDistrict(payload);
     } else if (!legacy && SCHEMA_ERROR_CODES.includes(error.code ?? "")) {
+      // Do not downgrade a paid plan or silently discard newer geographic/category data.
+      if(payload.freguesia || payload.categoria_comercial)return {ok:false,reason:"insert_failed",message:"A nova integração de categorias e freguesias ainda não está disponível. Confirma a configuração antes de tentar novamente."};
       legacy = true;
     } else {
       return { ok: false, reason: "insert_failed", message: formatSupabaseError(error) };

@@ -20,7 +20,7 @@ describe("BusinessPlanSelector", () => {
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
     expect(screen.getByRole("heading", { name: "Plano 0 · QR Grátis" })).toBeTruthy();
     const free = screen.getByRole("link", { name: "Criar QR grátis" });
-    expect(free.getAttribute("href")).toBe("#plano-0");
+    expect(free.getAttribute("href")).toBe("/kit-qr");
     fireEvent.click(free);
     expect(onSelectPlan).not.toHaveBeenCalled();
     for (const plan of BUSINESS_PLANS) {

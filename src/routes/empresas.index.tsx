@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
@@ -14,9 +14,9 @@ import {
   Sparkles,
   Store,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { QrPartnerDirectory } from "@/components/QrPartnerDirectory";
-import { normalizeReferral } from "@/lib/qr-partners";
+import { normalizeReferral, plan0Available, safeQrDisplayText } from "@/lib/qr-partners";
 import { BusinessPlanSelector } from "@/components/BusinessPlanSelector";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -47,8 +47,9 @@ import {
 import { submitEmpresaRegistration } from "@/lib/empresas.functions";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { getMunicipalitiesForDistrict } from "@/lib/places-filter";
+import { BUSINESS_CATEGORIES as FIXED_BUSINESS_CATEGORIES, businessCategoryFromText, type BusinessCategory } from "@/lib/business-categories";
+import { getParishesForArea } from "@/lib/home-feed.functions";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { supabase } from "@/lib/supabase";
 
 const STRIPE_HOST = "buy." + "stripe.com";
 const RENEWAL_LINK = "https://" + STRIPE_HOST + "/fZu7sDgO6aRW04xcOH43S03";
@@ -100,16 +101,6 @@ const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; 
   { id: "markets", label: { pt: "Loja, alojamento, mobilidade e comércio local", en: "Shop, accommodation, mobility and local trade" } },
 ];
 
-const QR_BUSINESS_TYPES = [
-  "Alojamento Local (AL)",
-  "Restaurante / Snack-Bar",
-  "Café / Pastelaria",
-  "Hotel / Turismo Rural",
-  "Táxi / Transfer",
-  "Loja / Comércio Local",
-  "Partilha Pessoal (Amigos & Família)",
-];
-
 interface Saved {
   slug: string;
   nome: string;
@@ -117,28 +108,20 @@ interface Saved {
   emailSent: boolean;
 }
 
-function buildRefCode(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 28);
-}
 export function ForBusinessesPage() {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
-  const navigate = useNavigate();
   const search = useSearch({ strict: false }) as EmpresasSearch;
   const paid = search.pagamento === "sucesso";
   const submit = useServerFn(submitEmpresaRegistration);
 
-  const [freeHostName, setFreeHostName] = useState(search.negocio ?? "");
-  const [freeBusinessType, setFreeBusinessType] = useState("");
-  const [freeMunicipality, setFreeMunicipality] = useState(search.concelho ?? "");
-  const [freeContact, setFreeContact] = useState("");
-  const [freeSubmitting, setFreeSubmitting] = useState(false);
+  const [plan0Ready,setPlan0Ready]=useState(false);
+  useEffect(()=>{let active=true;void plan0Available().then(ready=>{if(active)setPlan0Ready(ready);}).catch(()=>{});return()=>{active=false;};},[]);
+  const qrParams=new URLSearchParams();
+  if(search.negocio)qrParams.set("anfitriao",safeQrDisplayText(search.negocio));
+  if(search.concelho){qrParams.set("local",search.concelho);qrParams.set("concelho",search.concelho);}
+  if(normalizeReferral(search.ref))qrParams.set("ref",normalizeReferral(search.ref));
+  const freeQrHref="/kit-qr"+(qrParams.size?"?"+qrParams.toString():"");
 
   const [form, setForm] = useState<EmpresaFormValues>(() => {
     const plan: EmpresaPlanId = isEmpresaPlan(search.plano) ? search.plano : "operador_turistico";
@@ -159,6 +142,8 @@ export function ForBusinessesPage() {
       description: "",
     };
   });
+  const [parishes,setParishes]=useState<string[]>([]);
+  useEffect(()=>{let active=true;setParishes([]);if(paid&&plan0Ready)void getParishesForArea({data:{district:form.district,municipality:form.municipality}}).then(list=>{if(active)setParishes(list);}).catch(()=>{});return()=>{active=false;};},[form.district,form.municipality,paid,plan0Ready]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -171,48 +156,8 @@ export function ForBusinessesPage() {
       plan,
       area: getAreaForPlan(plan),
       category: plan === "comercio_local" ? "markets" : prev.category === "markets" ? "tours" : prev.category,
+      businessCategory: undefined,
     }));
-
-  const handleFreeQrOnboarding = async (e: FormEvent) => {
-    e.preventDefault();
-    const cleanHost = freeHostName.trim();
-    const cleanType = freeBusinessType.trim();
-    const cleanLocal = freeMunicipality.trim();
-    if (!cleanHost) return;
-
-    setFreeSubmitting(true);
-    const isPersonal = cleanType.toLowerCase().includes("pessoal");
-    const refCode = isPersonal ? "" : normalizeReferral(search.ref);
-
-    try {
-      if (supabase && freeContact.trim()) {
-        await supabase.from("comercio_local_sugestoes").insert({
-          slug: `qr-${buildRefCode(cleanHost) || "local"}-${Date.now().toString(36)}`,
-          distrito: getNationalDistrictForMunicipality(cleanLocal) ?? "faro",
-          nome: cleanHost,
-          concelho: cleanLocal || "Portugal",
-          tipo: isPersonal ? "partilha_qr_pessoal" : "parceiro_qr_gratis",
-          email_contacto: freeContact.includes("@") ? freeContact.trim() : null,
-          telefone: !freeContact.includes("@") ? freeContact.trim() : null,
-          descricao_pt: `Kit QR Grátis (${cleanType || "Geral"})${refCode ? ` — ref: ${refCode}` : ""}`,
-          estado: "pendente",
-        });
-      }
-    } catch {
-      // Continua para o gerador mesmo se a gravação opcional falhar
-    } finally {
-      setFreeSubmitting(false);
-      void navigate({
-        to: "/kit-qr",
-        search: {
-          anfitriao: cleanHost,
-          ...(cleanType ? { negocio: cleanType } : {}),
-          ...(cleanLocal ? { local: cleanLocal } : {}),
-          ...(refCode ? { ref: refCode } : {}),
-        },
-      });
-    }
-  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -224,7 +169,8 @@ export function ForBusinessesPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const result = await submit({ data: form });
+      const data = plan0Ready ? {...form,businessCategory:form.businessCategory??businessCategoryFromText(form.category)} : form;
+      const result = await submit({ data });
       if (result.ok) setSaved(result);
       else setError(result.message);
     } catch {
@@ -305,6 +251,8 @@ export function ForBusinessesPage() {
 
             <BusinessPlanSelector
               selectedPlan={form.plan}
+              freeQrHref={freeQrHref}
+              plan0Ready={plan0Ready}
               period={form.period}
               onSelectPlan={selectPlan}
               onChangePeriod={(period) => setForm((prev) => ({ ...prev, period }))}
@@ -331,7 +279,7 @@ export function ForBusinessesPage() {
                       value={form.district}
                       onValueChange={(v) => {
                         const district = v as NationalDistrictId;
-                        setForm((p) => ({ ...p, district, municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
+                        setForm((p) => ({ ...p, district, parish: "", municipality: getMunicipalitiesForDistrict(district)[0] ?? "" }));
                       }}
                     >
                       <SelectTrigger aria-label={pt ? "Distrito" : "District"}><SelectValue /></SelectTrigger>
@@ -342,13 +290,30 @@ export function ForBusinessesPage() {
                   </p>
                   <p className="space-y-2">
                     <Label>{pt ? "Concelho *" : "Municipality *"}</Label>
-                    <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v }))}>
+                    <Select value={form.municipality} onValueChange={(v) => setForm((p) => ({ ...p, municipality: v, parish: "" }))}>
                       <SelectTrigger aria-label={pt ? "Concelho" : "Municipality"}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {municipalities.map((m) => (<SelectItem key={m} value={m}>{m}</SelectItem>))}
                       </SelectContent>
                     </Select>
                   </p>
+                  {plan0Ready ? <>
+                    <div className="space-y-2">
+                      <Label htmlFor="biz-parish">{pt?"Freguesia (opcional)":"Parish (optional)"}</Label>
+                      <Input id="biz-parish" list="paid-parishes" maxLength={120} value={form.parish??""} onChange={event=>setForm(prev=>({...prev,parish:event.target.value}))}/>
+                      <datalist id="paid-parishes">{parishes.map(item=><option key={item} value={item}/>)}</datalist>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{pt?"Categoria do negócio *":"Business category *"}</Label>
+                      <Select value={form.businessCategory??businessCategoryFromText(form.category)} onValueChange={(v)=>{
+                        const businessCategory=v as BusinessCategory;
+                        setForm(prev=>({...prev,businessCategory,category:businessCategory==="atividades"?"tours":businessCategory==="gastronomia_comercio"?"gastronomy":"markets"}));
+                      }}>
+                        <SelectTrigger aria-label={pt?"Categoria do negócio":"Business category"}><SelectValue/></SelectTrigger>
+                        <SelectContent>{FIXED_BUSINESS_CATEGORIES.map(item=><SelectItem key={item.id} value={item.id}>{t(item.label)}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  </> : <>
                   <p className="space-y-2">
                     <Label>{pt ? "Tipo de negócio *" : "Business type *"}</Label>
                     <Select value={form.category} onValueChange={(v) => setForm((p) => ({ ...p, category: v as CategoryId }))}>
@@ -358,6 +323,7 @@ export function ForBusinessesPage() {
                       </SelectContent>
                     </Select>
                   </p>
+                  </>}
                   <p className="space-y-2">
                     <Label htmlFor="biz-whatsapp">WhatsApp / {pt ? "Telefone" : "Phone"} *</Label>
                     <Input id="biz-whatsapp" required value={form.whatsapp} onChange={(e) => setForm((p) => ({ ...p, whatsapp: e.target.value }))} />
@@ -389,81 +355,6 @@ export function ForBusinessesPage() {
             )}
           </div>
         )}
-        <section id="plano-0" aria-labelledby="plano-0-heading" className="mt-8 scroll-mt-24 rounded-2xl border border-free/40 bg-card p-6 sm:p-7">
-          <div className="space-y-4">
-            <div className="max-w-3xl space-y-2">
-              <h2 id="plano-0-heading" className="font-display text-xl font-bold text-foreground">
-                {pt ? "Criar o teu QR grátis" : "Create your free QR"}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {pt ? "Preenche os dados para personalizar o cartaz. No passo seguinte podes optar por publicar uma pré-adesão comercial." : "Fill in your details to customise the poster. In the next step you can choose to publish a business trial listing."}
-              </p>
-            </div>
-
-            <form onSubmit={handleFreeQrOnboarding} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-              <div className="space-y-1">
-                <Label htmlFor="free-host" className="text-xs font-semibold">
-                  {pt ? "Nome do Espaço / Serviço *" : "Venue / Service Name *"}
-                </Label>
-                <Input
-                  id="free-host"
-                  required
-                  placeholder="Ex: Casa da Serra"
-                  value={freeHostName}
-                  onChange={(e) => setFreeHostName(e.target.value)}
-                  className="bg-background"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="free-type" className="text-xs font-semibold">
-                  {pt ? "Tipo de Negócio (opcional)" : "Business Type (optional)"}
-                </Label>
-                <Input
-                  id="free-type"
-                  list="qr-business-types"
-                  placeholder="Ex: Alojamento Local"
-                  value={freeBusinessType}
-                  onChange={(e) => setFreeBusinessType(e.target.value)}
-                  className="bg-background"
-                />
-                <datalist id="qr-business-types">
-                  {QR_BUSINESS_TYPES.map((item) => (
-                    <option key={item} value={item} />
-                  ))}
-                </datalist>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="free-local" className="text-xs font-semibold">
-                  {pt ? "Localidade no Cartaz" : "Town on Poster"}
-                </Label>
-                <Input
-                  id="free-local"
-                  placeholder="Ex: Sintra"
-                  value={freeMunicipality}
-                  onChange={(e) => setFreeMunicipality(e.target.value)}
-                  className="bg-background"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="free-contact" className="text-xs font-semibold">
-                  {pt ? "Email ou WhatsApp (opcional)" : "Email or WhatsApp (optional)"}
-                </Label>
-                <Input
-                  id="free-contact"
-                  placeholder="Ex: contacto@exemplo.pt"
-                  value={freeContact}
-                  onChange={(e) => setFreeContact(e.target.value)}
-                  className="bg-background"
-                />
-              </div>
-              <Button type="submit" size="lg" variant="free" disabled={freeSubmitting} className="gap-2 rounded-full font-bold shadow-sm">
-                {freeSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-                {pt ? "Gerar Kit QR" : "Generate QR"}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-          </div>
-        </section>
         <QrPartnerDirectory/>
       </main>
       <SiteFooter />

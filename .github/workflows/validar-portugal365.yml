@@ -32,3 +32,37 @@ jobs:
         run: bun run test
       - name: Compilar projeto
         run: bun run build
+
+  validar-plano0-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: portugal365_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_ci_only
+      PGDATABASE: portugal365_test
+    steps:
+      - name: Obter código
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Testar esquema e ciclo do Plano 0 na base isolada
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/test_plano0_ci_fixture.sql
+          psql -v ON_ERROR_STOP=1 -f db/pt365_qr_preadesoes_20261230.sql
+          psql -v ON_ERROR_STOP=1 -f db/pt365_plano0_contactos_proposta.sql
+          psql -v ON_ERROR_STOP=1 -f db/test_plano0_contactos_transacional.sql

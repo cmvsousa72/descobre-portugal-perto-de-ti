@@ -17,12 +17,14 @@ import { useLanguage } from "@/lib/i18n";
 
 interface BusinessPlanSelectorProps {
   selectedPlan: EmpresaPlanId;
+  freeQrHref?: string;
+  plan0Ready?: boolean;
   period: BillingPeriod;
   onSelectPlan: (plan: EmpresaPlanId) => void;
   onChangePeriod: (period: BillingPeriod) => void;
 }
 
-export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onChangePeriod }: BusinessPlanSelectorProps) {
+export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onChangePeriod, freeQrHref="/kit-qr", plan0Ready=false }: BusinessPlanSelectorProps) {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
   const [affiliateRef, setAffiliateRef] = useState("");
@@ -75,8 +77,8 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
             </p>
             <ul className="space-y-2 text-sm text-foreground/85">
               {(pt
-                ? ["QR personalizado para o teu negócio ou partilha pessoal", "Descarrega, imprime e partilha o cartaz", "Pré-adesão comercial opcional com presença no diretório durante 30 dias", "O QR continua disponível para explorar Portugal"]
-                : ["Custom QR for your business or personal use", "Download, print and share your poster", "Optional business trial listing in the directory for 30 days", "The QR remains available to explore Portugal"]
+                ? ["QR personalizado para o teu negócio ou partilha pessoal", "Descarrega, imprime e partilha o cartaz", plan0Ready ? "Contactos comerciais autorizados durante 30 dias; a ficha permanece sem contactos" : "Pré-adesão comercial opcional com presença no diretório durante 30 dias", "O QR continua disponível para explorar Portugal"]
+                : ["Custom QR for your business or personal use", "Download, print and share your poster", plan0Ready ? "Authorised business contacts for 30 days; listing remains without contact details" : "Optional business trial listing in the directory for 30 days", "The QR remains available to explore Portugal"]
               ).map((feature) => (
                 <li key={feature} className="flex items-start gap-2">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-free" aria-hidden="true" />
@@ -86,7 +88,7 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
             </ul>
           </div>
           <Button asChild variant="outline" className="mt-5 h-11 gap-2 rounded-full border-free/50">
-            <a href="#plano-0">
+            <a href={freeQrHref}>
               <QrCode className="h-4 w-4" aria-hidden="true" />
               {pt ? "Criar QR grátis" : "Create free QR"}
             </a>

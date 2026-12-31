@@ -16,6 +16,8 @@ import {
   type ContextChip,
 } from "@/lib/place-meta";
 
+import { businessCategoryForPlace, type BusinessCategory } from "@/lib/business-categories";
+
 export type IntentFilter = "all" | "free" | "partners";
 
 export interface PlaceFilterState {
@@ -23,6 +25,7 @@ export interface PlaceFilterState {
   district: PlaceDistrictId | "all";
   municipality: string;
   parish: string;
+  commercialCategory?: BusinessCategory | "all";
   intent: IntentFilter;
   theme: ThemeId | "all";
   context: ContextChip | null;
@@ -34,6 +37,7 @@ export const DEFAULT_FILTERS: PlaceFilterState = {
   district: "all",
   municipality: "all",
   parish: "all",
+  commercialCategory: "all",
   intent: "all",
   theme: "all",
   context: null,
@@ -93,6 +97,7 @@ export function filterPlaces(
     if (filters.municipality !== "all" && place.municipality !== filters.municipality) return false;
     const placeParish = (place.parish ?? place.inventory?.freguesia ?? "").trim();
     if (filters.parish !== "all" && placeParish !== filters.parish) return false;
+    if (filters.commercialCategory && filters.commercialCategory !== "all" && businessCategoryForPlace(place) !== filters.commercialCategory) return false;
     if (filters.intent === "free" && !isFreeAccess(place)) return false;
     if (filters.intent === "partners" && !isPartner(place)) return false;
     if (filters.kinds && !filters.kinds.includes(getDiscoveryKind(place))) return false;

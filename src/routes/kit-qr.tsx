@@ -10,7 +10,10 @@ import { Label } from "@/components/ui/label";
 import { DISCOVERY_AREAS, areaByKey, areaKey, resolveDiscoveryArea, setDiscoveryParams } from "@/lib/discovery-context";
 import { recordMetric } from "@/lib/pt365-metrics";
 import { getStoredAffiliateRef } from "@/lib/affiliate-tracking";
-import { registerQrPartner, recordQrPartnerAction, qrUpgradeUrl, qrPartnerInputError, type QrPartnerRegistration } from "@/lib/qr-partners";
+import { registerQrPartner, recordQrPartnerAction, qrUpgradeUrl, qrPartnerInputError, plan0Available, safeQrDisplayText, type QrPartnerRegistration, type QrContactDetails } from "@/lib/qr-partners";
+import { BUSINESS_CATEGORIES, businessCategoryFromText, businessCategoryLabel, type BusinessCategory } from "@/lib/business-categories";
+import { getParishesForArea } from "@/lib/home-feed.functions";
+import { NATIONAL_DISTRICTS } from "@/data/distritos";
 
 const SITE_URL = "https://portugal365.pt";
 
@@ -33,6 +36,7 @@ interface KitQrSearch {
   local?: string;
   distrito?: string;
   concelho?: string;
+  freguesia?: string;
   ref?: string;
 }
 
@@ -45,6 +49,7 @@ export const Route = createFileRoute("/kit-qr")({
       ...(typeof search["negocio"] === "string" ? { negocio: search["negocio"].slice(0, 60) } : {}),
       ...(typeof search["distrito"] === "string" ? { distrito: search["distrito"].slice(0,40) } : {}),
       ...(typeof search["concelho"] === "string" ? { concelho: search["concelho"].slice(0,80) } : {}),
+      ...(typeof search["freguesia"] === "string" ? { freguesia: search["freguesia"].slice(0,120) } : {}),
       ...(typeof search["local"] === "string" ? { local: search["local"].slice(0, 60) } : {}),
     };
   },
@@ -74,11 +79,18 @@ function KitQrPage() {
   const search = Route.useSearch();
   const isSocialFromUrl = Boolean(search.negocio && search.negocio.toLowerCase().includes("pessoal"));
   const [mode, setMode] = useState<"business" | "social">(isSocialFromUrl ? "social" : "business");
-  const [hostName, setHostName] = useState(search.anfitriao ?? "");
-  const [businessType, setBusinessType] = useState(isSocialFromUrl ? "" : (search.negocio ?? ""));
+  const [hostName, setHostName] = useState(safeQrDisplayText(search.anfitriao ?? ""));
+  const [businessCategory, setBusinessCategory] = useState<BusinessCategory|"">(() => isSocialFromUrl||!search.negocio?"":businessCategoryFromText(search.negocio));
+  const businessType=businessCategory?businessCategoryLabel(businessCategory):"";
   const [locationLabel, setLocationLabel] = useState(search.local ?? "");
   const [areaSelection, setAreaSelection] = useState(() => { const area = resolveDiscoveryArea(search.concelho ?? search.local, search.distrito); return area ? areaKey(area) : ""; });
-  const selectedArea = areaByKey(areaSelection) ?? resolveDiscoveryArea(locationLabel);
+  const [businessDistrict,setBusinessDistrict]=useState(areaByKey(areaSelection)?.district??search.distrito??"");
+  const selectedArea = areaByKey(areaSelection) ?? resolveDiscoveryArea(locationLabel,businessDistrict||null);
+  const [details,setDetails]=useState<QrContactDetails>({parish:search.freguesia??"",email:"",phone:"",website:"",consent:false});
+  const [parishes,setParishes]=useState<string[]>([]);
+  const [v2,setV2]=useState(false);
+  useEffect(()=>{let active=true;void plan0Available().then(ready=>{if(active)setV2(ready);}).catch(()=>{});return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;setParishes([]);if(selectedArea)void getParishesForArea({data:{district:selectedArea.district,municipality:selectedArea.municipality}}).then(list=>{if(active)setParishes(list);}).catch(()=>{});return()=>{active=false;};},[selectedArea?.district,selectedArea?.municipality]);
   const [shareOrigin,setShareOrigin] = useState(SITE_URL);
   useEffect(() => {
     if (!["portugal365.pt","www.portugal365.pt"].includes(window.location.hostname)) setShareOrigin(window.location.origin);
@@ -96,8 +108,8 @@ function KitQrPage() {
   const [partner,setPartner]=useState<{signature:string;registration:QrPartnerRegistration}|null>(null);
   const [registering,setRegistering]=useState(false);
   const [registrationMessage,setRegistrationMessage]=useState("");
-  const signature=JSON.stringify([hostName.trim(),businessType.trim(),selectedArea?areaKey(selectedArea):""]);
-  const activePartner=mode==="business" && partner?.signature===signature && Date.parse(partner.registration.expira_em)>Date.now() ? partner.registration : null;
+  const signature=JSON.stringify([hostName.trim(),businessType.trim(),selectedArea?areaKey(selectedArea):"",v2?details:null]);
+  const activePartner=mode==="business" && partner?.signature===signature ? partner.registration : null;
 
   const shareUrl = useMemo(() => {
     const url = new URL("/", shareOrigin);
@@ -106,12 +118,12 @@ function KitQrPage() {
       url.searchParams.set("parceiro_qr",activePartner.id);
       if(activePartner.afiliado_ref) url.searchParams.set("ref",activePartner.afiliado_ref);
     } else if (refCode) url.searchParams.set("ref", refCode);
-    const cleanHost = hostName.trim();
+    const cleanHost = mode==="business"?safeQrDisplayText(hostName):hostName.trim();
     if (cleanHost) url.searchParams.set("anfitriao", cleanHost.slice(0, 60));
     if (mode === "business") {
       const cleanType = businessType.trim();
       if (cleanType) url.searchParams.set("negocio", cleanType.slice(0, 60));
-      const cleanLoc = locationLabel.trim();
+      const cleanLoc = safeQrDisplayText(locationLabel);
       if (cleanLoc) url.searchParams.set("local", cleanLoc.slice(0, 60));
       setDiscoveryParams(url.searchParams, selectedArea);
     } else {
@@ -152,17 +164,17 @@ function KitQrPage() {
   };
   const preparePartner = async () => {
     if(mode!=="business"||!publishConsent) return {url:shareUrl,registration:activePartner,created:false};
-    if(activePartner && Date.parse(activePartner.expira_em)>Date.now())return {url:shareUrl,registration:activePartner,created:false};
+    if(activePartner)return {url:shareUrl,registration:activePartner,created:false};
     const invalid=qrPartnerInputError(hostName,businessType,selectedArea);
     if(invalid){setRegistrationMessage(invalid);return null;}
     setRegistering(true);setRegistrationMessage("");
     try {
-      const registration=await registerQrPartner(hostName,businessType,selectedArea,true,refCode);
+      const registration=await registerQrPartner(hostName,businessType,selectedArea,true,refCode,v2?details:undefined);
       setPartner({signature,registration});
       const url=new URL(shareUrl);url.searchParams.set("parceiro_qr",registration.id);
       url.searchParams.delete("ref");
       if(registration.afiliado_ref)url.searchParams.set("ref",registration.afiliado_ref);
-      setRegistrationMessage(registration.existente?"A ficha já existe; os 30 dias originais mantêm-se.":"Ficha publicada por 30 dias. O QR já tem identificação própria.");
+      setRegistrationMessage(registration.existente?"A ficha já existe. Foram mantidos os dados, o QR e o prazo originais. Para corrigir dados contacta a Curadoria.":registration.versao===2?"Ficha publicada. O QR mantém-se e os contactos autorizados expiram ao fim de 30 dias.":"Pré-adesão publicada por 30 dias. O QR mantém a sua identificação.");
       return {url:url.toString(),registration,created:true};
     }catch(error){setRegistrationMessage((error as Error).message);return null;}
     finally{setRegistering(false);}
@@ -255,14 +267,11 @@ function KitQrPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="biz-type">Tipo de Negócio / Categoria</Label>
-                  <Input
-                    id="biz-type"
-                    maxLength={60}
-                    placeholder="Ex: Alojamento Local"
-                    value={businessType}
-                    onChange={(e) => setBusinessType(e.target.value)}
-                  />
+                  <Label htmlFor="biz-type">Categoria do negócio</Label>
+                  <select id="biz-type" className="block h-10 w-full rounded-md border bg-background px-2" value={businessCategory} onChange={event=>setBusinessCategory(event.target.value as BusinessCategory|"")}>
+                    <option value="">Seleciona uma categoria</option>
+                    {BUSINESS_CATEGORIES.map(item=><option key={item.id} value={item.id}>{item.label.pt}</option>)}
+                  </select>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="loc-label">Localidade no Cartaz</Label>
@@ -270,15 +279,26 @@ function KitQrPage() {
                     id="loc-label"
                     placeholder="Ex: Sintra"
                     value={locationLabel}
-                    onChange={(e) => {setLocationLabel(e.target.value);setAreaSelection("");}}
+                    onChange={(e) => {setLocationLabel(e.target.value);setAreaSelection("");setDetails(old=>({...old,parish:""}));}}
                   />
                 </div>
-                <label className="block space-y-1.5 text-sm font-medium">Concelho que o visitante irá explorar
-                  <select className="block h-10 w-full rounded-md border bg-background px-2" value={selectedArea ? areaKey(selectedArea) : ""} onChange={(e) => {setAreaSelection(e.target.value);const area=areaByKey(e.target.value);if(area) setLocationLabel(area.municipality);else setLocationLabel("");}}>
-                    <option value="">Portugal inteiro</option>
-                    {DISCOVERY_AREAS.map((area) => <option key={areaKey(area)} value={areaKey(area)}>{area.municipality} · {area.district.replaceAll("_"," ")}</option>)}
+                <label className="block space-y-1.5 text-sm font-medium">Distrito ou região
+                  <select className="block h-10 w-full rounded-md border bg-background px-2" value={businessDistrict} onChange={event=>{setBusinessDistrict(event.target.value);setAreaSelection("");setLocationLabel("");setDetails(old=>({...old,parish:""}));}}>
+                    <option value="">Todo o Portugal</option>
+                    {NATIONAL_DISTRICTS.map(district=><option key={district.id} value={district.id}>{district.label.pt}</option>)}
                   </select>
-                  <span className="block text-xs text-muted-foreground">Ao ler o QR, o guia abre diretamente nas descobertas gratuitas desse concelho.</span>
+                </label>
+                <label className="block space-y-1.5 text-sm font-medium">Concelho que o visitante irá explorar
+                  <select className="block h-10 w-full rounded-md border bg-background px-2" value={selectedArea ? areaKey(selectedArea) : ""} onChange={event=>{setAreaSelection(event.target.value);const area=areaByKey(event.target.value);setLocationLabel(area?.municipality??"");if(area)setBusinessDistrict(area.district);setDetails(old=>({...old,parish:""}));}}>
+                    <option value="">Portugal inteiro</option>
+                    {DISCOVERY_AREAS.filter(area=>!businessDistrict||area.district===businessDistrict).map(area=><option key={areaKey(area)} value={areaKey(area)}>{area.municipality}</option>)}
+                  </select>
+                  <span className="block text-xs text-muted-foreground">Ao ler o QR, o guia abre nas descobertas gratuitas deste concelho.</span>
+                </label>
+                <label className="block space-y-1.5 text-sm font-medium">Freguesia (opcional)
+                  <Input list="qr-parishes" maxLength={120} disabled={!selectedArea||!v2} value={details.parish} onChange={event=>setDetails(old=>({...old,parish:event.target.value}))} placeholder="Indica a freguesia real"/>
+                  <datalist id="qr-parishes">{parishes.map(item=><option key={item} value={item}/>)}</datalist>
+                  <span className="block text-xs text-muted-foreground">As sugestões vêm do inventário existente. A freguesia indicada pelo negócio fica por verificar.</span>
                 </label>
               </div>
             ) : (
@@ -371,11 +391,19 @@ function KitQrPage() {
             </div>
 
             {mode==="business" && <div className="space-y-3 rounded-xl border border-free/40 bg-free-soft/60 p-4 print:hidden">
-              <h2 className="font-display text-lg font-bold">Ficha gratuita durante 30 dias</h2>
-              <p className="text-sm text-muted-foreground">Ao criares ou descarregares o QR com esta opção selecionada, publicamos apenas o nome comercial, categoria, concelho e QR. É uma pré-adesão não verificada, sem pagamento nem renovação automática. A fotografia do cartaz fica no teu dispositivo; no site será usado o QR, ou uma fotografia validada pela curadoria.</p>
-              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={publishConsent} onChange={e=>setPublishConsent(e.target.checked)}/><span>Represento este estabelecimento e autorizo a publicação destes dados comerciais por 30 dias.</span></label>
+              <h2 className="font-display text-lg font-bold">{v2?"Plano 0 · Ficha comercial gratuita":"Ficha gratuita durante 30 dias"}</h2>
+              <p className="text-sm text-muted-foreground">{v2?"A ficha e o QR ficam disponíveis no diretório. Os contactos comerciais que autorizares são públicos durante 30 dias; depois deixam de ser apresentados. Não existe renovação automática.":"Publica o nome comercial, categoria, concelho e QR durante 30 dias. A fotografia do cartaz fica no teu dispositivo. O QR permanece utilizável após o período de pré-adesão."}</p>
+              <fieldset disabled={!v2||!!activePartner} className="space-y-2 rounded-lg border p-3">
+                <legend className="px-1 text-sm font-semibold">Contactos comerciais (opcionais)</legend>
+                {!v2&&<p className="text-xs text-muted-foreground">A publicação de contactos e a permanência da ficha serão ativadas quando a nova integração estiver disponível. A geração do QR continua gratuita.</p>}
+                <label className="block text-sm">Email comercial<Input value={details.email} maxLength={254} type="email" placeholder="contacto@exemplo.pt" onChange={event=>setDetails(old=>({...old,email:event.target.value}))}/></label>
+                <label className="block text-sm">Telefone / WhatsApp comercial<Input value={details.phone} maxLength={25} type="tel" placeholder="+351…" onChange={event=>setDetails(old=>({...old,phone:event.target.value}))}/></label>
+                <label className="block text-sm">Website público<Input value={details.website} maxLength={500} type="url" placeholder="https://…" onChange={event=>setDetails(old=>({...old,website:event.target.value}))}/></label>
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={details.consent} onChange={event=>setDetails(old=>({...old,consent:event.target.checked}))}/><span>Autorizo que estes contactos comerciais sejam públicos durante os primeiros 30 dias.</span></label>
+              </fieldset>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={publishConsent} onChange={e=>setPublishConsent(e.target.checked)}/><span>Represento este estabelecimento e autorizo a publicação da ficha {v2?"e a permanência do nome, categoria, localização e QR após os 30 dias":"por 30 dias"}. A informação é fornecida pelo próprio e ainda não foi verificada.</span></label>
               <Button type="button" variant="free" className="w-full" disabled={!publishConsent||registering||!!activePartner} onClick={()=>void preparePartner()}>{activePartner?"Ficha criada":registering?"A criar ficha…":"Criar ficha grátis + QR"}</Button>
-              {activePartner&&selectedArea&&<div className="space-y-1 text-sm"><p>Disponível até {new Date(activePartner.expira_em).toLocaleDateString("pt-PT")}.</p><a className="font-semibold text-primary underline" href={qrUpgradeUrl({id:activePartner.id,nome:hostName.trim(),area:areaKey(selectedArea),afiliado_ref:activePartner.afiliado_ref})}>Quero uma ficha comercial completa</a></div>}
+              {activePartner&&selectedArea&&<div className="space-y-1 text-sm"><p>{activePartner.versao===2?"Fim da visibilidade dos contactos: ":"Fim da pré-adesão: "}{new Date(activePartner.expira_em).toLocaleDateString("pt-PT")}. O QR continua disponível.</p><a className="font-semibold text-primary underline" href={qrUpgradeUrl({id:activePartner.id,nome:hostName.trim(),area:areaKey(selectedArea),afiliado_ref:activePartner.afiliado_ref})}>Quero uma ficha comercial completa</a></div>}
               {registrationMessage&&<p role="status" className="text-sm">{registrationMessage}</p>}
             </div>}
             <div className="flex flex-wrap gap-2 pt-2">
