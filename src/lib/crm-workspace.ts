@@ -2,7 +2,7 @@ export const CRM_GROUPS = [
   { id: "hoje", label: "Hoje", tabs: [{id:"hoje",label:"O meu dia"},{id:"dashboard",label:"Relatórios"},{id:"indicadores",label:"Impacto e qualidade"}] },
   { id: "comercial", label: "Comercial", tabs: [{id:"comercial",label:"Oportunidades"},{id:"qr-partners",label:"Pré-adesões e QR"}] },
   { id: "clientes", label: "Clientes e pagamentos", tabs: [{id:"empresas",label:"Empresas e comissões"}] },
-  { id: "conteudos", label: "Conteúdos", tabs: [{id:"locais",label:"Fichas do guia"},{id:"fotografias",label:"Fotografias"},{id:"sugestoes",label:"Sugestões"},{id:"agenda",label:"Agenda municipal"}] },
+  { id: "conteudos", label: "Conteúdos", tabs: [{id:"locais",label:"Fichas do guia"},{id:"crescimento",label:"Crescimento nacional"},{id:"fotografias",label:"Fotografias"},{id:"sugestoes",label:"Sugestões"},{id:"agenda",label:"Agenda municipal"}] },
   { id: "comunidade", label: "Comunidade", tabs: [{id:"afiliados",label:"Afiliados e embaixadores"}] },
   { id: "site", label: "Gestão do site", tabs: [{id:"editor",label:"Editor do site"},{id:"marketing",label:"Marketing"}] },
 ] as const;

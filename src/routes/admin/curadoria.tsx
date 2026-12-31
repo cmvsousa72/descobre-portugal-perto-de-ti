@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Loader2, Lock } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CrmWorkspaceShell } from "@/components/crm/CrmWorkspaceShell";
+import { CrmGrowthTab } from "@/components/crm/CrmGrowthTab";
 import { CrmTodayTab } from "@/components/crm/CrmTodayTab";
 import { crmSearch, requiredCrmData, validCrmTab, type CrmTabId } from "@/lib/crm-workspace";
 import { CrmCommunityTab } from "@/components/crm/CrmCommunityTab";
@@ -257,7 +258,8 @@ function CuradoriaCrmPage() {
       {activeTab==="fotografias"&&<CrmPhotoTab initialSelected={selection.tab===activeTab?selection.photo??null:null} initialFilter={filter} onChanged={()=>void loadAllData()}/>}
       {activeTab==="locais"&&<CrmPlacesTab places={places} onRefresh={loadAllData} onReviewPhoto={openPhoto} initialQuery={filter}/>}
       {activeTab==="empresas"&&<fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} sugestoes={sugestoes} onRefresh={loadAllData} initialFilter={filter}/></fieldset>}
-      {activeTab==="indicadores"&&<CrmIndicatorsTab onReviewPhoto={openPhoto}/>}
+      {activeTab==="indicadores"&&<CrmIndicatorsTab onReviewPhoto={openPhoto} onGrowth={()=>go("crescimento")}/>}
+      {activeTab==="crescimento"&&<CrmGrowthTab onNavigate={go}/>}
       {activeTab==="qr-partners"&&<CrmQrPartnersTab empresas={empresas} production={production} initialQuery={filter} onCreateOpportunity={value=>go("comercial",value)}/>}
       {activeTab==="agenda"&&<CrmMunicipalAgenda/>}
       {activeTab==="marketing"&&<CrmMarketingStudio places={places}/>}
