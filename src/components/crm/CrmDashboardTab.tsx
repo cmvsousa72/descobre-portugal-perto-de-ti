@@ -34,7 +34,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
 
   const activeEmpresas = empresas.filter((e) => e.estado === "ativo");
   const pendingEmpresas = empresas.filter((e) => e.estado === "pendente");
-  const annualRevenue = activeEmpresas.reduce((sum, e) => sum + getPlanRevenueEur(e.plano, e.periodo), 0);
+  const annualRevenue = activeEmpresas.reduce((sum, e) => sum + getPlanRevenueEur(e.plano, e.periodo) * (e.periodo === "semestral" ? 2 : 1), 0);
 
   const affiliates = sugestoes.filter((s) => s.tipo === "afiliado_parceiro");
   const pendingContributions = sugestoes.filter(
@@ -148,7 +148,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
 
         <button type="button" onClick={() => onNavigateTab("empresas")} className="rounded-2xl border border-border bg-card p-5 text-left transition hover:border-primary/40">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase">
-            <span>Receita Anual Ativa</span>
+            <span>Receita anualizada estimada</span>
             <Euro className="h-4 w-4 text-emerald-600" />
           </div>
           <p className="mt-2 font-display text-3xl font-bold text-emerald-700 tabular-nums">{annualRevenue}€</p>

@@ -244,7 +244,7 @@ export function ForBusinessesPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/empresas" />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <div className="max-w-3xl space-y-3">
           <p className="text-xs font-semibold tracking-[0.18em] text-paid-ink uppercase">{t(UI_COPY.bizEyebrow)}</p>
           <h1 className="font-display text-3xl font-bold text-primary sm:text-5xl">{t(UI_COPY.bizTitle)}</h1>
@@ -255,90 +255,6 @@ export function ForBusinessesPage() {
           </p>
         </div>
 
-        <section className="mt-8 rounded-2xl border-2 border-free/40 bg-free-soft/70 p-6 sm:p-7">
-          <div className="space-y-4">
-            <div className="max-w-3xl space-y-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-free px-3 py-0.5 text-xs font-bold text-free-foreground uppercase">
-                <QrCode className="h-3.5 w-3.5" />
-                {pt ? "Plano GRÁTIS • Kit QR Personalizado" : "FREE Plan • Custom QR Kit"}
-              </div>
-              <h2 className="font-display text-2xl font-bold text-foreground">
-                {pt
-                  ? "Gera já o teu Cartaz QR GRÁTIS para o teu espaço comercial ou para partilhar com amigos"
-                  : "Generate your FREE QR Poster now for your venue or to share with friends"}
-              </h2>
-              <p className="text-sm text-foreground/85">
-                {pt
-                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o cartaz e ativa, se quiseres, uma ficha comercial de pré-adesão por 30 dias, sem pagamento."
-                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster and optionally publish a free 30-day trial listing."}
-              </p>
-            </div>
-
-            <form onSubmit={handleFreeQrOnboarding} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-              <div className="space-y-1">
-                <Label htmlFor="free-host" className="text-xs font-semibold">
-                  {pt ? "Nome do Espaço / Serviço *" : "Venue / Service Name *"}
-                </Label>
-                <Input
-                  id="free-host"
-                  required
-                  placeholder="Ex: Casa da Serra"
-                  value={freeHostName}
-                  onChange={(e) => setFreeHostName(e.target.value)}
-                  className="bg-background"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="free-type" className="text-xs font-semibold">
-                  {pt ? "Tipo de Negócio (opcional)" : "Business Type (optional)"}
-                </Label>
-                <Input
-                  id="free-type"
-                  list="qr-business-types"
-                  placeholder="Ex: Alojamento Local"
-                  value={freeBusinessType}
-                  onChange={(e) => setFreeBusinessType(e.target.value)}
-                  className="bg-background"
-                />
-                <datalist id="qr-business-types">
-                  {QR_BUSINESS_TYPES.map((item) => (
-                    <option key={item} value={item} />
-                  ))}
-                </datalist>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="free-local" className="text-xs font-semibold">
-                  {pt ? "Localidade no Cartaz" : "Town on Poster"}
-                </Label>
-                <Input
-                  id="free-local"
-                  placeholder="Ex: Sintra"
-                  value={freeMunicipality}
-                  onChange={(e) => setFreeMunicipality(e.target.value)}
-                  className="bg-background"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="free-contact" className="text-xs font-semibold">
-                  {pt ? "Email ou WhatsApp (opcional)" : "Email or WhatsApp (optional)"}
-                </Label>
-                <Input
-                  id="free-contact"
-                  placeholder="Ex: contacto@exemplo.pt"
-                  value={freeContact}
-                  onChange={(e) => setFreeContact(e.target.value)}
-                  className="bg-background"
-                />
-              </div>
-              <Button type="submit" size="lg" variant="free" disabled={freeSubmitting} className="gap-2 rounded-full font-bold shadow-sm">
-                {freeSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-                {pt ? "Gerar Kit QR" : "Generate QR"}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-          </div>
-        </section>
-        <QrPartnerDirectory/>
         {saved ? (
           <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-free/30 bg-free-soft p-6 sm:p-8">
             <div className="flex items-start gap-3">
@@ -467,12 +383,88 @@ export function ForBusinessesPage() {
             ) : (
               <p className="rounded-2xl border border-dashed border-border bg-sand/50 p-5 text-sm text-muted-foreground">
                 {pt
-                  ? "O formulário da ficha abre depois de subscreveres um plano através do pagamento Stripe."
-                  : "The listing form opens after you subscribe to a plan through Stripe payment."}
+                  ? "Nos planos pagos, o formulário da ficha abre depois de subscreveres através do Stripe."
+                  : "For paid plans, the listing form opens after you subscribe through Stripe."}
               </p>
             )}
           </div>
         )}
+        <section id="plano-0" aria-labelledby="plano-0-heading" className="mt-8 scroll-mt-24 rounded-2xl border border-free/40 bg-card p-6 sm:p-7">
+          <div className="space-y-4">
+            <div className="max-w-3xl space-y-2">
+              <h2 id="plano-0-heading" className="font-display text-xl font-bold text-foreground">
+                {pt ? "Criar o teu QR grátis" : "Create your free QR"}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {pt ? "Preenche os dados para personalizar o cartaz. No passo seguinte podes optar por publicar uma pré-adesão comercial." : "Fill in your details to customise the poster. In the next step you can choose to publish a business trial listing."}
+              </p>
+            </div>
+
+            <form onSubmit={handleFreeQrOnboarding} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+              <div className="space-y-1">
+                <Label htmlFor="free-host" className="text-xs font-semibold">
+                  {pt ? "Nome do Espaço / Serviço *" : "Venue / Service Name *"}
+                </Label>
+                <Input
+                  id="free-host"
+                  required
+                  placeholder="Ex: Casa da Serra"
+                  value={freeHostName}
+                  onChange={(e) => setFreeHostName(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="free-type" className="text-xs font-semibold">
+                  {pt ? "Tipo de Negócio (opcional)" : "Business Type (optional)"}
+                </Label>
+                <Input
+                  id="free-type"
+                  list="qr-business-types"
+                  placeholder="Ex: Alojamento Local"
+                  value={freeBusinessType}
+                  onChange={(e) => setFreeBusinessType(e.target.value)}
+                  className="bg-background"
+                />
+                <datalist id="qr-business-types">
+                  {QR_BUSINESS_TYPES.map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="free-local" className="text-xs font-semibold">
+                  {pt ? "Localidade no Cartaz" : "Town on Poster"}
+                </Label>
+                <Input
+                  id="free-local"
+                  placeholder="Ex: Sintra"
+                  value={freeMunicipality}
+                  onChange={(e) => setFreeMunicipality(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="free-contact" className="text-xs font-semibold">
+                  {pt ? "Email ou WhatsApp (opcional)" : "Email or WhatsApp (optional)"}
+                </Label>
+                <Input
+                  id="free-contact"
+                  placeholder="Ex: contacto@exemplo.pt"
+                  value={freeContact}
+                  onChange={(e) => setFreeContact(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <Button type="submit" size="lg" variant="free" disabled={freeSubmitting} className="gap-2 rounded-full font-bold shadow-sm">
+                {freeSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+                {pt ? "Gerar Kit QR" : "Generate QR"}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </form>
+          </div>
+        </section>
+        <QrPartnerDirectory/>
       </main>
       <SiteFooter />
     </div>
