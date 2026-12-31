@@ -249,7 +249,7 @@ export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: str
   const test = typeof window === "undefined" || !isPhotoProductionHost(window.location.hostname);
 
   return <section className="space-y-4">
-    <div className="flex flex-wrap justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">Curadoria de fotografias</h2><p className="text-sm text-muted-foreground">Verifica o local, a imagem e a licença; guarda cada decisão separadamente.</p></div><Button variant="outline" type="button" disabled={busy} onClick={() => void load()}><RefreshCw className="h-4 w-4" /> Sincronizar</Button></div>
+    <div className="flex flex-wrap justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">Curadoria de fotografias</h2><p className="text-sm text-muted-foreground">Abre uma ficha, decide se a fotografia corresponde ao local e guarda. Se estiver errada, marca-a ou substitui-a; depois avança para a próxima.</p></div><Button variant="outline" type="button" disabled={busy} onClick={() => void load()}><RefreshCw className="h-4 w-4" /> Sincronizar</Button></div>
     {test && <p className="rounded-lg border bg-muted p-3 text-sm">Versão de teste: as decisões e substituições são simulações, sem escrever no Supabase.</p>}
     {errors.length > 0 && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">Inventário incompleto: {errors.join("; ")}</div>}
     <div className="flex flex-wrap gap-2"><Button variant={mode === "audit" ? "default" : "outline"} onClick={() => setMode("audit")}>Fila de revisão</Button><Button variant={mode === "library" ? "default" : "outline"} onClick={() => setMode("library")}>Biblioteca de fotografias</Button></div>
@@ -257,7 +257,7 @@ export function CrmPhotoTab({initialSelected, onChanged}: {initialSelected?: str
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {([["Por rever",pending,"pending"],["Validadas",approved,"approved"],["Incorretas",wrong,"wrong"],["Sem fotografia",summary.missing,"missing"]] as const).map(([label,count,id])=><button type="button" key={id} onClick={()=>{setFilter(id);setPage(0);setTestBatch(null);}} className={"rounded-xl border bg-card p-3 text-left "+(filter===id?"border-primary ring-1 ring-primary":"")}><p className="text-xs text-muted-foreground">{label}</p><p className="text-2xl font-bold">{busy || (!reviewReady&&id!=="missing") ? "…" : count}</p></button>)}
       </div>
-      <p className="text-xs text-muted-foreground">{rows.length} fichas no inventário · A validação editorial é manual. Imagens visíveis são testadas no navegador; carregar não significa corresponder ao local.</p>
+      <p className="text-xs text-muted-foreground">{rows.length} fichas no inventário · O teste técnico verifica se a imagem abre. Só a tua validação confirma o local e os direitos de utilização.</p>
       <div className="flex flex-wrap gap-2">
         {([["priority",`Prioridade (${highPriority})`],["source",`Fonte a confirmar (${sourceWarnings})`],["all","Todas"],["invalid",`URL inválido (${summary.invalid})`],["repeated",`URL repetido (${summary.matched})`],["failed",`Falha técnica (${failedCount})`]] as const).map(([id,label]) => <Button size="sm" key={id} variant={filter === id ? "default" : "outline"} onClick={() => {setFilter(id);setPage(0);setTestBatch(null);}}>{label}</Button>)}
       </div>

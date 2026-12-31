@@ -47,7 +47,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin/curadoria")({
-  validateSearch: (search:Record<string,unknown>):{tab?:"empresas"}=>search.tab==="empresas"?{tab:"empresas"}:{},
+  validateSearch: (search:Record<string,unknown>):{tab?:"empresas"}=>search["tab"]==="empresas"?{tab:"empresas"}:{},
   head: () => ({
     meta: [
       { title: "CRM & Curadoria Empresarial — Portugal365" },
