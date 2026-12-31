@@ -14,6 +14,8 @@ import {
   downloadCsvFile,
   extractAffiliateRefFromEmpresa,
   getPlanRevenueEur,
+  isTestEmpresa,
+  isLegacyQrContact,
   type CrmEmpresaRecord,
   type CrmPlaceRecord,
   type CrmSugestaoRecord,
@@ -32,9 +34,10 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
   const placesMissingPhoto = totalPlaces - placesWithPhoto;
   const photoCoveragePct = totalPlaces > 0 ? Math.round((placesWithPhoto / totalPlaces) * 100) : 0;
 
-  const activeEmpresas = empresas.filter((e) => e.estado === "ativo");
-  const pendingEmpresas = empresas.filter((e) => e.estado === "pendente");
-  const annualRevenue = activeEmpresas.reduce((sum, e) => sum + getPlanRevenueEur(e.plano, e.periodo), 0);
+  const testEmpresas = empresas.filter(isTestEmpresa);
+  const activeEmpresas = empresas.filter((e) => !isTestEmpresa(e) && e.estado === "ativo");
+  const pendingEmpresas = empresas.filter((e) => !isTestEmpresa(e) && e.estado === "pendente");
+  const activePlanValue = activeEmpresas.reduce((sum, e) => sum + getPlanRevenueEur(e.plano, e.periodo), 0);
 
   const affiliates = sugestoes.filter((s) => s.tipo === "afiliado_parceiro");
   const pendingContributions = sugestoes.filter(
@@ -109,10 +112,10 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
   const handleExportEmpresas = () => {
     downloadCsvFile(
       `portugal365-empresas-comissoes-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Nome", "Plano", "Periodo", "Valor_EUR", "Distrito", "Concelho", "Email", "WhatsApp", "Estado", "Afiliado_Ref", "Comissao_Paga"],
+      ["Nome", "Plano", "Periodo", "Valor_indicativo_EUR", "Registo_teste", "Distrito", "Concelho", "Email", "WhatsApp", "Estado", "Afiliado_Ref", "Comissao_Paga"],
       empresas.map((e) => {
         const ref = extractAffiliateRefFromEmpresa(e);
-        return [e.nome, e.plano, e.periodo, getPlanRevenueEur(e.plano, e.periodo), e.distrito, e.concelho, e.email, e.whatsapp, e.estado, ref.refCode, ref.commissionPaid];
+        return [e.nome, e.plano, e.periodo, isTestEmpresa(e)?0:getPlanRevenueEur(e.plano, e.periodo), isTestEmpresa(e), e.distrito, e.concelho, e.email, e.whatsapp, e.estado, ref.refCode, ref.commissionPaid];
       }),
     );
   };
@@ -122,7 +125,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
         <div>
           <h2 className="font-display text-xl font-bold text-foreground">Relatórios Executivos & Inteligência de Negócio</h2>
-          <p className="text-xs text-muted-foreground">Visão consolidada em tempo real de cobertura nacional, adesões, receita e rede de afiliados.</p>
+          <p className="text-xs text-muted-foreground">Visão consolidada em tempo real de cobertura nacional, adesões, valor indicativo dos planos e rede de afiliados.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleExportPlaces} className="gap-1.5 rounded-full">
@@ -148,11 +151,12 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
 
         <button type="button" onClick={() => onNavigateTab("empresas")} className="rounded-2xl border border-border bg-card p-5 text-left transition hover:border-primary/40">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase">
-            <span>Receita Anual Ativa</span>
+            <span>Valor dos planos ativos</span>
             <Euro className="h-4 w-4 text-emerald-600" />
           </div>
-          <p className="mt-2 font-display text-3xl font-bold text-emerald-700 tabular-nums">{annualRevenue}€</p>
+          <p className="mt-2 font-display text-3xl font-bold text-emerald-700 tabular-nums">{activePlanValue}€</p>
           <p className="mt-1 text-xs text-muted-foreground">{activeEmpresas.length} empresas ativas • {pendingEmpresas.length} pendentes</p>
+          <p className="mt-1 text-xs text-muted-foreground">Não comprova pagamentos. {testEmpresas.length} registos de teste excluídos.</p>
         </button>
 
         <button type="button" onClick={() => onNavigateTab("afiliados")} className="rounded-2xl border border-border bg-card p-5 text-left transition hover:border-primary/40">
@@ -162,7 +166,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
           </div>
           <p className="mt-2 font-display text-3xl font-bold text-foreground tabular-nums">{affiliates.length}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {sugestoes.filter((s) => s.tipo === "parceiro_qr_gratis" || s.tipo === "partilha_qr_pessoal").length} QRs gerados • {pendingCommissionsEur.toFixed(2)}€ comissões
+            {sugestoes.filter(isLegacyQrContact).length} contactos do formulário QR • {pendingCommissionsEur.toFixed(2)}€ comissões estimadas
           </p>
         </button>
       </div>
@@ -171,13 +175,13 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500" />
-            <h3 className="font-display text-base font-bold">Atividade ao Minuto (Adesões, QR Grátis, Afiliados & Contribuições)</h3>
+            <h3 className="font-display text-base font-bold">Atividade recente (adesões, contactos QR e contribuições)</h3>
           </div>
           <span className="text-xs text-muted-foreground">Últimos 15 movimentos registados no site</span>
         </div>
         <div className="mt-3 divide-y divide-border/60 text-xs">
           {[
-            ...empresas.map((e) => {
+            ...empresas.filter(e=>!isTestEmpresa(e)).map((e) => {
               const ref = extractAffiliateRefFromEmpresa(e);
               return {
                 id: `emp-${e.id}`,
@@ -195,12 +199,12 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
                 s.tipo === "afiliado_parceiro"
                   ? "Novo Afiliado"
                   : s.tipo === "parceiro_qr_gratis" || s.tipo === "partilha_qr_pessoal"
-                    ? "QR Grátis Gerado"
+                    ? "Contacto QR (sem aprovação)"
                     : s.tipo === "afiliado_ficha" || s.tipo === "afiliado_foto"
                       ? "Contribuição 0/5 -> 5/5"
                       : "Sugestão Local",
               title: s.nome,
-              sub: `${s.concelho} (${s.distrito}) • ${s.fonte || ""} • Estado: ${s.estado}`,
+              sub: `${s.concelho} (${s.distrito}) • ${s.fonte || ""} • ${isLegacyQrContact(s) ? "Contacto recebido" : "Estado: "+s.estado}`,
               tab: s.tipo === "afiliado_parceiro" || s.tipo.startsWith("afiliado_") ? "afiliados" : "sugestoes",
             })),
           ]
@@ -272,14 +276,14 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
           <div className="rounded-2xl border border-border bg-card p-5">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-emerald-600" />
-              <h3 className="font-display text-base font-bold">Faturação por Plano Comercial</h3>
+              <h3 className="font-display text-base font-bold">Valor indicativo por Plano Comercial</h3>
             </div>
             <div className="mt-3 divide-y divide-border/60 text-sm">
               {planBreakdown.map((pl) => (
                 <div key={pl.label} className="flex items-center justify-between py-2.5">
                   <div>
                     <p className="font-semibold text-foreground">{pl.label}</p>
-                    <p className="text-xs text-muted-foreground">{pl.count} subscrições ativas</p>
+                    <p className="text-xs text-muted-foreground">{pl.count} fichas ativas</p>
                   </div>
                   <span className="font-display text-base font-bold text-emerald-700 tabular-nums">{pl.eur}€</span>
                 </div>

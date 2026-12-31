@@ -100,6 +100,15 @@ export interface WikiPhotoCandidate {
   fullUrl: string;
 }
 
+/** The two explicitly identified historical demo listings. Keep the records for audit, not reporting. */
+export function isTestEmpresa(emp: Pick<CrmEmpresaRecord, "slug">): boolean {
+  return emp.slug === "passeios-teste-algarve" || emp.slug === "passeios-teste-algarve-b51p";
+}
+
+export function isLegacyQrContact(suggestion: Pick<CrmSugestaoRecord, "tipo">): boolean {
+  return suggestion.tipo === "parceiro_qr_gratis" || suggestion.tipo === "partilha_qr_pessoal";
+}
+
 export function getPlanRevenueEur(plano: string, periodo: string): number {
   const isHalf = periodo === "semestral";
   if (plano === "comercio_local") return isHalf ? 59 : 99;

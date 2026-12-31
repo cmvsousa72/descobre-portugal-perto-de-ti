@@ -2,6 +2,7 @@ import type { Language } from "@/lib/i18n";
 import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
 import type { Place } from "@/data/places";
 import { isFreeAccess, rotationOrder } from "@/lib/place-meta";
+import { ownPhoto, coverSources } from "@/lib/place-cover";
 
 type Category = { id: string; pt: string; en: string; theme: PlaceFilterState["theme"]; query: string };
 /** A single source of truth for home, navigation and footer; no new DB categories. */
@@ -64,4 +65,23 @@ export function selectNationalHighlights(candidates: readonly Place[], seed: num
     if (!used.has(place.id)) add(place);
   }
   return picked;
+}
+
+
+export type HeroSlide = { src: string; fallback: string; caption: string };
+/** Reuses the real filtered catalogue, with no new API calls. Distinct photos only. */
+export function selectHeroSlides(places: readonly Place[], lang: Language, limit = 4): HeroSlide[] {
+  if (limit <= 0) return [];
+  const seen = new Set<string>();
+  const result: HeroSlide[] = [];
+  for (const place of places) {
+    const url = ownPhoto(place.image);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    const [src = url] = coverSources(url, 1280);
+    const name = lang === "pt" ? place.name.pt : place.name.en || place.name.pt;
+    result.push({src, fallback:url, caption:`${name} · ${place.municipality}`});
+    if (result.length >= limit) break;
+  }
+  return result;
 }

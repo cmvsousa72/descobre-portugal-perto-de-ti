@@ -25,7 +25,7 @@ import {
   AMBASSADOR_GOAL,
   extractAffiliateCode,
 } from "@/lib/afiliados";
-import type { CrmMarketingPost, CrmSugestaoRecord } from "@/lib/crm-curadoria";
+import { isLegacyQrContact, type CrmMarketingPost, type CrmSugestaoRecord } from "@/lib/crm-curadoria";
 import { createAccessKey, hashAccessKey } from "@/lib/affiliate-access";
 import { supabase } from "@/lib/supabase";
 
@@ -71,8 +71,9 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
   const contributions = sugestoes.filter((s) => s.tipo === "afiliado_ficha" || s.tipo === "afiliado_foto");
   const pendingContributions = contributions.filter((c) => c.estado === "pendente");
 
+  const legacyQrContacts = sugestoes.filter(isLegacyQrContact);
   const publicSuggestions = sugestoes.filter(
-    (s) => s.tipo !== AFFILIATE_TIPO && s.tipo !== "afiliado_ficha" && s.tipo !== "afiliado_foto",
+    (s) => s.tipo !== AFFILIATE_TIPO && s.tipo !== "afiliado_ficha" && s.tipo !== "afiliado_foto" && !isLegacyQrContact(s),
   );
 
   const getApprovedCountForCode = (code: string) =>
@@ -260,10 +261,16 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="font-display text-xl font-bold">Sugestões Públicas & Kit QR Grátis ({publicSuggestions.length})</h2>
-          <p className="text-xs text-muted-foreground">Pedidos de cartazes QR gratuitos (espaços e particulares) e sugestões de locais enviadas pelos visitantes.</p>
+          <h2 className="font-display text-xl font-bold">Sugestões públicas ({publicSuggestions.length})</h2>
+          <p className="text-xs text-muted-foreground">Sugestões de locais enviadas pelos visitantes. A aprovação não está relacionada com o QR Grátis.</p>
         </div>
 
+        <section className="space-y-3 rounded-xl border bg-card p-4">
+          <h3 className="font-display text-lg font-bold">Contactos do formulário QR ({legacyQrContacts.length})</h3>
+          <p className="text-sm text-muted-foreground">O QR Grátis não precisa de aprovação. Estes registos são apenas contactos recebidos pelo formulário de adesão; não comprovam que um QR foi gerado ou uma ficha publicada. Consulta as fichas automáticas de 30 dias em Pré-adesões & QR.</p>
+          {legacyQrContacts.map(sug=><article key={sug.id} className="rounded-lg border p-3"><strong>{sug.nome}</strong><span className="ml-2 rounded-full bg-muted px-2 py-1 text-xs">Contacto recebido</span><p className="text-xs text-muted-foreground">{sug.concelho} ({sug.distrito}) · {sug.email_contacto || sug.telefone || "Sem contacto"}</p><p className="text-sm">{sug.descricao_pt}</p></article>)}
+        </section>
+        {msg && <p role="status" className="text-sm">{msg}</p>}
         <div className="space-y-3">
           {publicSuggestions.map((sug) => (
             <div key={sug.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center">

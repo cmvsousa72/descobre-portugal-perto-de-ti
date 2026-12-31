@@ -249,7 +249,7 @@ function CuradoriaCrmPage() {
     { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
     { id: "afiliados", label: "Afiliados & Embaixadores", ...(pendingContribCount ? { badge: pendingContribCount } : {}), icon: Award },
     { id: "qr-partners", label: "Pré-adesões & QR", icon: QrCode },
-    { id: "sugestoes", label: "Sugestões & Kit QR", icon: QrCode },
+    { id: "sugestoes", label: "Sugestões & contactos QR", icon: QrCode },
     { id: "marketing", label: "Marketing & Posts", icon: Megaphone },
   ];
 

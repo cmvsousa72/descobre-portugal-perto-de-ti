@@ -269,8 +269,8 @@ export function ForBusinessesPage() {
               </h2>
               <p className="text-sm text-foreground/85">
                 {pt
-                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o cartaz e ativa, se quiseres, uma ficha comercial de pré-adesão por 30 dias, sem pagamento."
-                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster and optionally publish a free 30-day trial listing."}
+                  ? "Ideal para Alojamentos Locais, Hotéis, Snack-Bars, Cafés, Táxis e também para particulares partilharem com amigos e família. Gera imediatamente o cartaz, sem aprovação, e ativa, se quiseres, uma ficha comercial de pré-adesão por 30 dias, sem pagamento."
+                  : "Ideal for Local Accommodations, Hotels, Snack-Bars, Cafés, Taxis and also for individuals sharing with friends and family. Generate your ready-to-print poster without approval and optionally publish a free 30-day trial listing."}
               </p>
             </div>
 

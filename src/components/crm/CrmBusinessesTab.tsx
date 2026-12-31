@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   extractAffiliateRefFromEmpresa,
   getPlanRevenueEur,
+  isTestEmpresa,
   type CrmEmpresaRecord,
 } from "@/lib/crm-curadoria";
 import { supabase } from "@/lib/supabase";
@@ -226,7 +227,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="max-h-[700px] space-y-2.5 overflow-y-auto pr-1 lg:col-span-5">
           {filtered.map((emp) => {
-            const rev = getPlanRevenueEur(emp.plano, emp.periodo);
+            const rev = isTestEmpresa(emp) ? 0 : getPlanRevenueEur(emp.plano, emp.periodo);
             const { refCode, commissionPaid } = extractAffiliateRefFromEmpresa(emp);
             const commEur = Math.round(rev * 0.1 * 100) / 100;
             return (
@@ -242,7 +243,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-bold text-foreground">{emp.nome}</p>
+                    <p className="font-bold text-foreground">{emp.nome}{isTestEmpresa(emp) && <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs">Teste — conservado</span>}</p>
                     <p className="text-xs text-muted-foreground">{emp.concelho} ({emp.distrito}) • {emp.plano} ({rev}€)</p>
                   </div>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${emp.estado === "ativo" ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>

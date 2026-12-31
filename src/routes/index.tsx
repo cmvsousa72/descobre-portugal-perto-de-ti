@@ -2,9 +2,7 @@ import { ClientOnly, createFileRoute, Link, useNavigate } from "@tanstack/react-
 import {
   LayoutGrid,
   Route as RouteIcon,
-  QrCode,
-  Building2,
-  HeartHandshake, Award, TrendingUp, ArrowRight,
+  ArrowRight,
   Compass,
   LocateFixed,
   Map as MapIcon,
@@ -15,7 +13,7 @@ import {
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import heroPortugal from "@/assets/hero-portugal.webp";
+import { HomeParticipation } from "@/components/HomeParticipation";
 import { HomeHero } from "@/components/HomeHero";
 import { GygWidget } from "@/components/GygWidget";
 import { DiscoveryMiniCard } from "@/components/DiscoveryMiniCard";
@@ -23,7 +21,7 @@ import { readDiscoveryContext, openTodayPlanner, resolveDiscoveryArea } from "@/
 import { recordMetric } from "@/lib/pt365-metrics";
 import { recordQrPartnerAction } from "@/lib/qr-partners";
 import { QrPartnerDirectory } from "@/components/QrPartnerDirectory";
-import { DISCOVERY_CATEGORIES, discoveryFilter, selectNationalHighlights } from "@/lib/home-discovery-design";
+import { DISCOVERY_CATEGORIES, discoveryFilter, selectNationalHighlights, selectHeroSlides } from "@/lib/home-discovery-design";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -46,13 +44,14 @@ import {
   getParishesForArea,
   type HomeStart,
 } from "@/lib/home-feed.functions";
-import { cmsActionConfig, localizeHomeText } from "@/lib/cms-home";
+import { localizeHomeText } from "@/lib/cms-home";
 import { useCmsContent } from "@/lib/cms-context";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
 import { DISCOVERY_KINDS, NEARBY_RADIUS_KM, distanceKm, getLocalSlug, sortByProximity, type Coordinates, type DiscoveryKind } from "@/lib/place-meta";
 import { mergeNearbyByProximity } from "@/lib/proximity";
 import {
   DEFAULT_FILTERS,
+  filterPlaces,
   getMunicipalitiesForDistrict,
   type IntentFilter,
   type PlaceFilterState,
@@ -145,11 +144,6 @@ function HomePage() {
   const rawInitial = Route.useLoaderData();
   const initial = rawInitial ?? EMPTY_HOME_START;
   const heroContent = useCmsContent();
-  const qrAction = cmsActionConfig(heroContent.site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
-  const affiliateAction = cmsActionConfig(heroContent.site, "footerAffiliates", lang, pt ? "Afiliados" : "Affiliates", "/afiliados");
-  const ambassadorAction = cmsActionConfig(heroContent.site, "footerAmbassadors", lang, pt?"Embaixadores":"Ambassadors", "/afiliados");
-  const commerceAction = cmsActionConfig(heroContent.site, "footerCommerce", lang, pt?"Gastronomia e Comércio Local":"Food & local businesses", "/empresas");
-  const municipalAction = cmsActionConfig(heroContent.site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
   const [seed, setSeed] = useState(initial.seed ?? 0);
   const [nationalFreeTotal, setNationalFreeTotal] = useState(initial.page.total);
   const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
@@ -238,6 +232,7 @@ function HomePage() {
     filters.theme !== "all" ||
     filters.context !== null;
   const nationalDefault = !hasActiveFilters && userCoords === null;
+  const heroSlides=useMemo(()=>selectHeroSlides(filterPlaces(visiblePlaces,filters,now??new Date()),lang),[visiblePlaces,filters,now,lang]);
   const splitPlaces = useMemo(() => nationalDefault && feed.nationalFreeReady && feed.mapSettled && viewMode === "split"
     ? selectNationalHighlights([...feed.mapPlaces.filter(hasValidPhoto), ...visiblePlaces], seed)
     : displayedPlaces.slice(0, 8), [nationalDefault, feed.nationalFreeReady, feed.mapSettled, feed.mapPlaces, viewMode, visiblePlaces, displayedPlaces, hasValidPhoto, seed]);
@@ -363,6 +358,8 @@ function HomePage() {
           hostBusiness={hostBusiness}
           hostLocal={hostLocal}
           socialMsg={socialMsg}
+          slides={heroSlides}
+          regional={!nationalDefault}
         />
         <div className="relative z-20 mx-auto -mt-14 w-full max-w-7xl px-4 pb-3 sm:-mt-16 sm:px-7">
           <form
@@ -767,15 +764,7 @@ function HomePage() {
           <div className="min-w-0 flex-1"><h2 className="font-display text-xl font-bold text-primary sm:text-2xl">{pt ? "O que fazer hoje?" : "What to do today?"}</h2><p className="mt-1 text-sm text-muted-foreground">{pt ? "Cria um roteiro à tua medida, com lugares reais e opções gratuitas." : "Build a personal itinerary with real places and free options."}</p></div>
           <Button onClick={() => openTodayPlanner(currentArea)} className="w-full gap-2 rounded-lg sm:w-auto"><RouteIcon className="h-4 w-4"/>{pt ? "Criar roteiro" : "Build itinerary"}</Button>
         </section>
-        <section className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5" aria-label={pt ? "Participar no Portugal365" : "Join Portugal365"}>
-          {([
-            {to:qrAction.href,visible:qrAction.visible,icon:QrCode,title:qrAction.label,text:pt?"Descobre e partilha Portugal com um QR.":"Discover and share with a QR.",tone:"#103d51",image:heroPortugal},
-            {to:ambassadorAction.href==="/afiliados"?"/afiliados?modo=embaixador":ambassadorAction.href,visible:ambassadorAction.visible,icon:Award,title:ambassadorAction.label,text:pt?"Partilha as tuas raízes. Portugal é de todos.":"Share your roots. Portugal is for everyone.",tone:"#214c23",image:initial.page.items.find(p=>p.theme==="natureza")?.image??heroPortugal},
-            {to:affiliateAction.href,visible:affiliateAction.visible,icon:TrendingUp,title:affiliateAction.label,text:pt?"Promove Portugal e gera rendimento.":"Promote Portugal and earn income.",tone:"#153b58",image:initial.page.items.find(p=>p.category==="miradouros")?.image??heroPortugal},
-            {to:commerceAction.href,visible:commerceAction.visible,icon:Store,title:commerceAction.label,text:pt?"Dá visibilidade ao teu negócio.":"Showcase your business.",tone:"#6c3e19",image:initial.page.items.find(p=>p.theme==="mercados")?.image??heroPortugal},
-            {to:municipalAction.href,visible:municipalAction.visible,icon:Building2,title:municipalAction.label,text:pt?"Valoriza o teu território.":"Showcase your region.",tone:"#294f60",image:initial.page.items.find(p=>p.category==="monumentos")?.image??heroPortugal},
-          ] as const).filter(action => action.visible).map(({to,icon:Icon,title,text,tone,image}) => <a key={title} href={to} className="group relative isolate flex min-h-32 min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 p-3.5 text-white shadow-xs transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring sm:p-4" style={{backgroundColor:tone}}>{image&&<img src={image} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-65 transition group-hover:scale-105"/>}<span className="absolute inset-0 -z-10" style={{background:`linear-gradient(100deg,${tone} 0%,${tone}e8 40%,${tone}66 100%)`}}/><Icon className="mb-1.5 h-6 w-6 shrink-0 text-[#f9e3a8]" strokeWidth={1.8} aria-hidden="true"/><h3 className="font-display text-base font-bold leading-tight">{title}</h3><p className="mt-1 flex-1 text-xs leading-relaxed text-white/95">{text}</p><span className="mt-2 inline-flex items-center gap-1 text-xs font-bold">{pt?"Saber mais":"Learn more"}<ArrowRight className="h-3.5 w-3.5"/></span></a>)}
-        </section>
+        <HomeParticipation site={heroContent.site} lang={lang}/>
         <a href="/sugerir" className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm text-primary hover:bg-sand"><span><strong>{pt?"Sugerir um local":"Suggest a place"}</strong><span className="ml-2 hidden text-muted-foreground sm:inline">{pt?"Ajuda os Embaixadores a dar a conhecer Portugal.":"Help our ambassadors share Portugal."}</span></span><ArrowRight className="h-4 w-4 shrink-0"/></a>
         <QrPartnerDirectory compact territory={currentArea}/>
         {showGygTop ? (
