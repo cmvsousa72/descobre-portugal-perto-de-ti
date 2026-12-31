@@ -47,6 +47,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin/curadoria")({
+  validateSearch: (search:Record<string,unknown>):{tab?:"empresas"}=>search.tab==="empresas"?{tab:"empresas"}:{},
   head: () => ({
     meta: [
       { title: "CRM & Curadoria Empresarial — Portugal365" },
@@ -82,7 +83,8 @@ function CuradoriaCrmPage() {
 
   const [production,setProduction]=useState(false);
   useEffect(()=>setProduction(isPhotoProductionHost(window.location.hostname)),[]);
-  const [activeTab, setActiveTab] = useState<CrmTabId>("dashboard");
+  const requestedTab=Route.useSearch().tab;
+  const [activeTab, setActiveTab] = useState<CrmTabId>(requestedTab??"dashboard");
   const [photoTarget,setPhotoTarget]=useState<string|null>(null);
   function openPhoto(key:string){setPhotoTarget(key);setActiveTab("fotografias");}
   const [loadingAll, setLoadingAll] = useState(false);
@@ -155,6 +157,9 @@ function CuradoriaCrmPage() {
           origem: String(r["origem"] ?? ""),
           destaque: Boolean(r["destaque"]),
           created_at: String(r["criado_em"] ?? r["created_at"] ?? ""),
+          data_expiracao: typeof r["data_expiracao"]==="string"?r["data_expiracao"]:null,
+          pt365_ativado_em: typeof r["pt365_ativado_em"]==="string"?r["pt365_ativado_em"]:null,
+          pt365_bonus_lancamento: Boolean(r["pt365_bonus_lancamento"]),
         })),
       );
 
@@ -239,7 +244,7 @@ function CuradoriaCrmPage() {
   ).length;
 
   const tabs: Array<{ id: CrmTabId; label: string; badge?: number; icon: typeof BarChart3 }> = [
-    { id: "dashboard", label: "Relatórios & Gráficos", icon: BarChart3 },
+    { id: "dashboard", label: "Resumo e relatórios", icon: BarChart3 },
     { id: "locais", label: "Fichas do guia", badge: places.length, icon: MapPin },
     { id: "fotografias", label: "Curadoria de fotografias", icon: Images },
     { id: "indicadores", label: "Impacto & Qualidade", icon: ChartColumnIncreasing },
@@ -249,8 +254,16 @@ function CuradoriaCrmPage() {
     { id: "empresas", label: "Empresas & Comissões", ...(pendingEmpCount ? { badge: pendingEmpCount } : {}), icon: Building2 },
     { id: "afiliados", label: "Afiliados & Embaixadores", ...(pendingContribCount ? { badge: pendingContribCount } : {}), icon: Award },
     { id: "qr-partners", label: "Pré-adesões & QR", icon: QrCode },
-    { id: "sugestoes", label: "Sugestões & contactos QR", icon: QrCode },
+    { id: "sugestoes", label: "Sugestões", icon: QrCode },
     { id: "marketing", label: "Marketing & Posts", icon: Megaphone },
+  ];
+
+  const groups:{name:string;ids:CrmTabId[]}[]=[
+    {name:"Painel",ids:["dashboard","indicadores"]},
+    {name:"Conteúdos",ids:["locais","fotografias","agenda","sugestoes"]},
+    {name:"Comercial",ids:["comercial","empresas"]},
+    {name:"Comunidade",ids:["afiliados","qr-partners"]},
+    {name:"Gestão do site",ids:["editor","marketing"]},
   ];
 
   return (
@@ -305,8 +318,12 @@ function CuradoriaCrmPage() {
         ) : (
           <div className="mt-6 space-y-6">
             {loadErrors.length > 0 && <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Existem dados que não foram carregados. Os indicadores podem estar incompletos.</p><ul className="list-disc pl-5">{loadErrors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
-            <nav className="flex flex-wrap gap-2 border-b border-border pb-4">
-              {tabs.map((tab) => {
+            <nav aria-label="Áreas da curadoria" className="space-y-3 border-b border-border pb-4">
+              <div className="flex flex-wrap gap-2">
+                {groups.map(group=><button key={group.name} type="button" aria-pressed={group.ids.includes(activeTab)} onClick={()=>{setPhotoTarget(null);setActiveTab(group.ids[0]!);}} className={`rounded-lg border px-4 py-2 text-sm font-bold ${group.ids.includes(activeTab)?"border-primary bg-primary text-primary-foreground":"bg-card"}`}>{group.name}</button>)}
+              </div>
+              <div className="flex flex-wrap gap-2">
+              {tabs.filter(tab=>groups.find(group=>group.ids.includes(activeTab))?.ids.includes(tab.id)).map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
                 return (
@@ -328,6 +345,7 @@ function CuradoriaCrmPage() {
                   </button>
                 );
               })}
+              </div>
             </nav>
 
             {activeTab === "dashboard" ? (
@@ -338,7 +356,7 @@ function CuradoriaCrmPage() {
             {activeTab === "editor" ? <CrmSiteEditorTab /> : null}
             {activeTab === "fotografias" ? <CrmPhotoTab initialSelected={photoTarget} onChanged={()=>void loadAllData()}/> : null}
             {activeTab === "locais" ? <CrmPlacesTab places={places} onRefresh={loadAllData} onReviewPhoto={openPhoto}/> : null}
-            {activeTab === "empresas" ? <fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} onRefresh={loadAllData} /></fieldset> : null}
+            {activeTab === "empresas" ? <fieldset disabled={!production}><CrmBusinessesTab empresas={empresas} sugestoes={sugestoes} onRefresh={loadAllData} /></fieldset> : null}
             {activeTab === "indicadores" ? <CrmIndicatorsTab onReviewPhoto={openPhoto}/> : null}
             {activeTab === "qr-partners" ? <CrmQrPartnersTab empresas={empresas} production={production}/> : null}
             {activeTab === "agenda" ? <CrmMunicipalAgenda /> : null}

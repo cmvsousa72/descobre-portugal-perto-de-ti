@@ -29,14 +29,14 @@ export async function sendToInbox(subject: string, html: string): Promise<boolea
 }
 
 /** Alerts the Portugal365 inbox about a pending listing. Never throws: the listing is already saved. */
-async function sendApprovalEmail(record: EmpresaInsert, origin: string, canApprove: boolean): Promise<boolean> {
+async function sendApprovalEmail(record: EmpresaInsert, origin: string): Promise<boolean> {
   if (!isEmailConfigured()) {
     console.error("[registo] Email não está ligado: alerta de nova ficha não enviado.");
     return false;
   }
   const plan = getPlanById(record.plano);
   const period = record.periodo ?? "anual";
-  const approveUrl = `${origin}/api/public/aprovar-empresa?slug=${encodeURIComponent(record.slug)}&token=${encodeURIComponent(record.token_aprovacao ?? "")}`;
+  const approveUrl = `${origin}/admin/curadoria?tab=empresas`;
   const rows: Array<[string, string]> = [
     ["Negócio", record.nome],
     [
@@ -62,11 +62,7 @@ async function sendApprovalEmail(record: EmpresaInsert, origin: string, canAppro
         `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;font-weight:bold;vertical-align:top">${escapeHtml(label)}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;color:#222">${escapeHtml(value)}</td></tr>`,
     )
     .join("")}</table>
-${
-  canApprove
-    ? `<p style="margin:24px 0"><a href="${escapeHtml(approveUrl)}" style="background:#1E7E53;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Aprovar ficha com 1 clique</a></p>`
-    : `<p style="margin:24px 0;color:#D95D39"><strong>Aprovação num clique indisponível:</strong> a atualização da base de dados ainda não foi executada. Aprova esta ficha manualmente no Supabase (estado = 'ativo').</p>`
-}
+<p style="margin:24px 0"><a href="${escapeHtml(approveUrl)}" style="background:#1E7E53;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Consultar na curadoria e confirmar pagamento</a></p>
 </div>`;
   return sendToInbox(`Nova ficha pendente: ${record.nome} (${record.concelho})`, html);
 }
@@ -76,7 +72,7 @@ export type RegisterEmpresaResult =
   | { ok: false; message: string };
 
 export async function registerEmpresa(form: EmpresaFormValues, origin: string): Promise<RegisterEmpresaResult> {
-  const result = await submitEmpresa(supabase, form, { approvalToken: crypto.randomUUID() });
+  const result = await submitEmpresa(supabase, form);
   if (!result.ok) {
     return {
       ok: false,
@@ -86,7 +82,7 @@ export async function registerEmpresa(form: EmpresaFormValues, origin: string): 
           : `Não foi possível gravar o registo na base de dados: ${result.message}`,
     };
   }
-  const emailSent = await sendApprovalEmail(result.data, origin, !result.legacy);
+  const emailSent = await sendApprovalEmail(result.data, origin);
   return {
     ok: true,
     slug: result.data.slug,
@@ -94,12 +90,4 @@ export async function registerEmpresa(form: EmpresaFormValues, origin: string): 
     concelho: result.data.concelho,
     emailSent,
   };
-}
-
-/** Publishes a pending listing when the slug and its one-time token match. */
-export async function approveEmpresa(slug: string, token: string): Promise<boolean> {
-  if (!supabase) return false;
-  const { data, error } = await supabase.rpc("aprovar_empresa", { p_slug: slug, p_token: token });
-  if (error) console.error(`[registo] aprovação falhou: ${error.message}`);
-  return !error && data === true;
 }

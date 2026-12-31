@@ -15,6 +15,9 @@ import {
   extractAffiliateRefFromEmpresa,
   getPlanRevenueEur,
   isTestEmpresa,
+  isCommerciallyActive,
+  affiliateCodes,
+  getCommissionEstimate,
   isLegacyQrContact,
   type CrmEmpresaRecord,
   type CrmPlaceRecord,
@@ -35,7 +38,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
   const photoCoveragePct = totalPlaces > 0 ? Math.round((placesWithPhoto / totalPlaces) * 100) : 0;
 
   const testEmpresas = empresas.filter(isTestEmpresa);
-  const activeEmpresas = empresas.filter((e) => !isTestEmpresa(e) && e.estado === "ativo");
+  const activeEmpresas = empresas.filter((e) => isCommerciallyActive(e));
   const pendingEmpresas = empresas.filter((e) => !isTestEmpresa(e) && e.estado === "pendente");
   const activePlanValue = activeEmpresas.reduce((sum, e) => sum + getPlanRevenueEur(e.plano, e.periodo), 0);
 
@@ -44,11 +47,8 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
     (s) => (s.tipo === "afiliado_ficha" || s.tipo === "afiliado_foto") && s.estado === "pendente",
   );
 
-  const pendingCommissionsEur = activeEmpresas.reduce((sum, emp) => {
-    const { refCode, commissionPaid } = extractAffiliateRefFromEmpresa(emp);
-    if (!refCode || commissionPaid) return sum;
-    return sum + Math.round(getPlanRevenueEur(emp.plano, emp.periodo) * 0.1 * 100) / 100;
-  }, 0);
+  const registeredCodes=affiliateCodes(sugestoes);
+  const pendingCommissionsEur = activeEmpresas.reduce((sum, emp) => sum + getCommissionEstimate(emp,empresas,registeredCodes).estimated, 0);
 
   const byDistrictMap = new Map<string, { total: number; withPhoto: number }>();
   for (const p of places) {
@@ -166,7 +166,7 @@ export function CrmDashboardTab({ places, empresas, sugestoes, onNavigateTab }: 
           </div>
           <p className="mt-2 font-display text-3xl font-bold text-foreground tabular-nums">{affiliates.length}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {sugestoes.filter(isLegacyQrContact).length} contactos do formulário QR • {pendingCommissionsEur.toFixed(2)}€ comissões estimadas
+            {sugestoes.filter(isLegacyQrContact).length} contactos do formulário QR • {pendingCommissionsEur.toFixed(2)}€ comissões indicativas (patamar atual)
           </p>
         </button>
       </div>
