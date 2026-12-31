@@ -2,7 +2,7 @@ import { useEffect,useState } from "react";
 import { QrCode,MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { areaByKey,areaKey,DISCOVERY_AREAS,type DiscoveryArea } from "@/lib/discovery-context";
-import { QR_PARTNER_COLUMNS,qrPartnerUrl,qrListingActive,validQrPhoto,type QrPartner } from "@/lib/qr-partners";
+import { QR_PARTNER_COLUMNS,qrPartnerUrl,qrListingActive,validQrText,validQrPhoto,type QrPartner } from "@/lib/qr-partners";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
 
@@ -26,7 +26,7 @@ export function QrPartnerDirectory({compact=false,territory=null}:{compact?:bool
     if(!supabase){setLoading(false);setFailed(true);return;}
     let query=supabase.from("pt365_qr_parceiros").select(QR_PARTNER_COLUMNS).eq("oculto",false).gt("expira_em",new Date().toISOString()).order("ativado_em",{ascending:false}).order("id").range(page*pageSize,page*pageSize+pageSize);
     if(wanted)query=query.eq("area",wanted);
-    void query.then(({data,error})=>{if(!alive)return;setLoading(false);setFailed(!!error);const active=((data??[]) as QrPartner[]).filter(row=>qrListingActive(row));setMore(active.length>pageSize);setRows(active.slice(0,pageSize));});
+    void query.then(({data,error})=>{if(!alive)return;setLoading(false);setFailed(!!error);const active=((data??[]) as QrPartner[]).filter(row=>qrListingActive(row)&&validQrText(row.nome)&&validQrText(row.categoria));setMore(active.length>pageSize);setRows(active.slice(0,pageSize));});
     return()=>{alive=false;};
   },[wanted,page,pageSize]);
   if(compact&&(loading||failed||!rows.length))return null;

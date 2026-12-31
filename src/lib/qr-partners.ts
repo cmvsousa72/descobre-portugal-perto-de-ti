@@ -16,9 +16,10 @@ export function normalizeReferral(value:unknown) {
   return typeof value==="string" && /^[a-z0-9-]{1,40}$/i.test(value.trim()) ? value.trim().toLowerCase() : "";
 }
 export function cleanQrText(value:string) { return value.trim().replace(/\s+/g," "); }
+export function hasQrContactNumber(value:string) { return /\d(?:[\s().+-]*\d){8}/.test(value); }
 export function validQrText(value:string) {
   const clean=cleanQrText(value);
-  return value.length<=60 && clean.length>=2 && !/[\x00-\x1f\x7f<>@]|https?:\/\//i.test(value);
+  return value.length<=60 && clean.length>=2 && !/[\x00-\x1f\x7f<>@]|https?:\/\//i.test(value) && !hasQrContactNumber(value);
 }
 export function qrPartnerInputError(name:string,category:string,area:DiscoveryArea|null) {
   if(!validQrText(name)||!validQrText(category)) return "Indica o nome comercial e a categoria (2–60 caracteres), sem contactos, emails ou links.";

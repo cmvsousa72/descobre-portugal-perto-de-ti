@@ -13,7 +13,7 @@ import { DISCOVERY_CATEGORIES, discoveryHref } from "@/lib/home-discovery-design
 const navClass = "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-sand hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:px-3";
 
 export function SiteHeader({ currentPath = "/" }: {
-  currentPath?: "/" | "/empresas" | "/locais" | "/experiencias" | "/admin/curadoria" | "/kit-qr" | "/afiliados" | "/ajuda";
+  currentPath?: "/" | "/empresas" | "/locais" | "/experiencias" | "/admin/curadoria" | "/kit-qr" | "/afiliados" | "/embaixadores" | "/ajuda";
 }) {
   const { lang, setLang, t } = useLanguage();
   const pt = lang === "pt";
@@ -64,7 +64,7 @@ export function SiteHeader({ currentPath = "/" }: {
               {experiences.visible && <DropdownMenuItem asChild><Link to={experiences.href}>{experiences.label}</Link></DropdownMenuItem>}
               {suggest.visible && <DropdownMenuItem asChild><Link to={suggest.href}><span className="sm:hidden">{cmsText(site, "suggestShort", lang, site?.actions?.navSuggest?.label?.[lang] || t(UI_COPY.navSuggestShort))}</span><span className="hidden sm:inline">{suggest.label}</span></Link></DropdownMenuItem>}
               {currentPath === "/empresas" ? <DropdownMenuItem asChild><Link to="/">{cmsText(site, "back", lang, t(UI_COPY.backToGuide))}</Link></DropdownMenuItem> : join.visible && <DropdownMenuItem asChild><Link to={join.href}>{join.label}</Link></DropdownMenuItem>}
-              <DropdownMenuItem asChild><a href="/afiliados?modo=embaixador">{pt ? "Embaixadores" : "Ambassadors"}</a></DropdownMenuItem>
+              <DropdownMenuItem asChild><a href="/embaixadores">{pt ? "Embaixadores" : "Ambassadors"}</a></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/afiliados">{pt ? "Afiliados" : "Affiliates"}</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/municipios">{pt ? "Municípios" : "Municipalities"}</Link></DropdownMenuItem>
             </DropdownMenuContent>

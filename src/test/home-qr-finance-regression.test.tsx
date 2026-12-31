@@ -39,7 +39,9 @@ describe("restoration of approved homepage and CRM semantics",()=>{
     const {rerender}=render(<HomeParticipation lang="pt"/>);
     const cards=screen.getByTestId("participation-cards");
     const links=within(cards).getAllByRole("link");
-    expect(links.map(l=>l.getAttribute("href"))).toEqual(["/kit-qr","/afiliados","/afiliados?modo=embaixador","/empresas","/municipios"]);
+    expect(links.map(l=>l.getAttribute("href"))).toEqual(["/kit-qr","/afiliados","/embaixadores","/empresas","/municipios"]);
+    rerender(<HomeParticipation lang="pt" site={{actions:{footerAmbassadors:{href:"/afiliados"}}}}/>);
+    expect(within(cards).getAllByRole("link")[2]).toHaveAttribute("href","/embaixadores");
     rerender(<HomeParticipation lang="pt" site={{actions:{footerAffiliates:{hidden:true}}}}/>);
     expect(within(cards).getAllByRole("link")).toHaveLength(4);
   });

@@ -128,11 +128,18 @@ export const registerAfiliado = createServerFn({ method: "POST" })
 
     const passwordless=affiliatePasswordlessReady();
     const role=data.modo==="embaixador"?"Embaixador":"Afiliado";
+    const welcomeHtml=role==="Embaixador"?`<div style="font-family:Arial,sans-serif;color:#173c2b;max-width:560px">
+      <h2>Bem-vindo à comunidade de Embaixadores Portugal365!</h2>
+      <p>Olá <strong>${escapeHtml(cleanName)}</strong>, partilha os lugares, as tradições e as fotografias originais do Portugal que conheces.</p>
+      <p>O teu código de acesso: <strong>${escapeHtml(code)}</strong></p>
+      <p><a href="https://portugal365.pt/embaixadores#aderir">Aceder ao painel de Embaixador</a> para sugerir locais e acompanhar as tuas contribuições.</p>
+      <p>Com cinco contribuições aprovadas, desbloqueias o perfil público de Embaixador.</p>
+    </div>`:affiliateHtml;
     // Independent notifications: failure of one does not prevent the other or the registration.
     const [emailSent, adminEmailSent]=await Promise.all([
       (passwordless
-        ? issueAffiliateLogin(code,data.modo??"afiliado",affiliateHtml)
-        : sendPortugal365Email(cleanEmail,`O teu Código de Afiliado Portugal365: ${code}`,affiliateHtml)).catch(()=>false),
+        ? issueAffiliateLogin(code,data.modo??"afiliado",welcomeHtml)
+        : sendPortugal365Email(cleanEmail,`O teu código de ${role} Portugal365: ${code}`,welcomeHtml)).catch(()=>false),
       sendToInbox(
         `Portugal365 — Novo ${role}: ${cleanName} (${code})`,
         `<h2>Nova adesão — ${role}</h2><p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p><p><a href="https://portugal365.pt/admin/curadoria">Consultar adesão na curadoria</a></p>`,

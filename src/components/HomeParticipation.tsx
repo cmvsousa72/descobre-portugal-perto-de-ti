@@ -9,12 +9,12 @@ export function HomeParticipation({site,lang}:{site?:SiteLayout|undefined;lang:L
   const pt=lang==="pt";
   const qr=cmsActionConfig(site,"footerQr",lang,pt?"QR Grátis":"Free QR","/kit-qr");
   const affiliate=cmsActionConfig(site,"footerAffiliates",lang,pt?"Afiliados":"Affiliates","/afiliados");
-  const ambassador=cmsActionConfig(site,"footerAmbassadors",lang,pt?"Embaixadores":"Ambassadors","/afiliados");
+  const ambassador=cmsActionConfig(site,"footerAmbassadors",lang,pt?"Embaixadores":"Ambassadors","/embaixadores");
   const commerce=cmsActionConfig(site,"footerCommerce",lang,pt?"Gastronomia e Comércio Local":"Food & local businesses","/empresas");
   const municipal=cmsActionConfig(site,"footerMunicipalities",lang,pt?"Municípios":"Municipalities","/municipios");
   const cards=[
     {key:"affiliates",action:affiliate,icon:Handshake,position:"0% 0%",tone:"#07374c",accent:"#f8ce35",text:pt?"Promove Portugal e gera rendimento.":"Promote Portugal and earn income."},
-    {key:"ambassadors",action:{...ambassador,href:ambassador.href==="/afiliados"?"/afiliados?modo=embaixador":ambassador.href},icon:Award,position:"100% 0%",tone:"#245820",accent:"#f8ce35",text:pt?"Partilha as tuas raízes e dá a conhecer Portugal.":"Share your roots and help others discover Portugal."},
+    {key:"ambassadors",action:ambassador,icon:Award,position:"100% 0%",tone:"#245820",accent:"#f8ce35",text:pt?"Partilha as tuas raízes e dá a conhecer Portugal.":"Share your roots and help others discover Portugal."},
     {key:"commerce",action:commerce,icon:Store,position:"0% 100%",tone:"#f4e3bf",accent:"#123b33",text:pt?"Valoriza os sabores e os negócios locais.":"Showcase local flavours and businesses.",light:true},
     {key:"municipalities",action:municipal,icon:Landmark,position:"100% 100%",tone:"#d6e8ed",accent:"#07374c",text:pt?"Valoriza o teu território.":"Showcase your region.",light:true},
   ];

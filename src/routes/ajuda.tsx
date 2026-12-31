@@ -110,7 +110,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {tema:"municipios",pergunta:"O Portugal365 é um serviço municipal oficial?",resposta:"Não. É um guia independente, aberto à colaboração com municípios e freguesias para valorizar o património, a cultura, o turismo e a economia local. Contactos em análise não significam adesão formal. Pede informações na página Municípios."},
   {tema:"municipios",pergunta:"Como experimento o guia do meu concelho?",resposta:"Na página Municípios, seleciona o concelho e carrega em Ver descobertas. Abre o guia daquele território com as fichas locais. Podes abrir o mapa, sugerir um local ou experimentar o QR Grátis já associado à zona."},
   {tema:"visitantes",pergunta:"Como encontro experiências pagas ou comércio local?",resposta:"O guia começa sempre com a seleção Grátis. Escolhe Todos ou usa a legenda interativa do mapa para pesquisar as categorias, incluindo Cultura e Património Pago, Experiências e Atividades e Gastronomia e Comércio Local. Os filtros de zona e proximidade são aplicados também a essas fichas."},
-  {tema:"qr",pergunta:"O meu QR Grátis também cria uma ficha de pré-adesão?",resposta:"O QR Grátis nunca precisa de aprovação. Se criares um QR para um estabelecimento e consentires a publicação, o nome comercial, categoria, concelho e QR são publicados automaticamente numa ficha gratuita por 30 dias. Não implica adesão paga nem renovação automática. A curadoria pode ocultar fichas inadequadas."},
+  {tema:"qr",pergunta:"O meu QR Grátis também cria uma ficha de pré-adesão?",resposta:"O QR Grátis nunca precisa de aprovação. Se criares um QR para um estabelecimento e consentires a publicação, o nome comercial, categoria, concelho e QR são publicados automaticamente numa ficha gratuita por 30 dias. Não implica adesão paga nem renovação automática. Os campos públicos não podem conter números de telefone, NIF, emails ou links. A curadoria pode ocultar fichas inadequadas."},
 
   {
     tema: "cultura",
@@ -304,7 +304,7 @@ function AjudaPage() {
             Pronto para começar?
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Gera gratuitamente o teu cartaz QR ou ativa o teu perfil de afiliado.
+            Gera gratuitamente o teu cartaz QR, participa na comunidade ou adere ao programa de afiliados.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button asChild variant="free" className="gap-2 rounded-full font-bold">
@@ -318,6 +318,9 @@ function AjudaPage() {
                 <TrendingUp className="h-4 w-4" />
                 Programa de Afiliados
               </Link>
+            </Button>
+            <Button asChild variant="outline" className="gap-2 rounded-full">
+              <Link to="/embaixadores"><Compass className="h-4 w-4" /> Programa de Embaixadores</Link>
             </Button>
           </div>
         </section>

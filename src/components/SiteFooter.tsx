@@ -29,7 +29,7 @@ export function SiteFooter() {
   const suggest = cmsActionConfig(site, "footerSuggest", lang, pt ? "Sugerir um Local" : "Suggest a Place", "/sugerir");
   const qr = cmsActionConfig(site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
   const municipalities = cmsActionConfig(site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
-  const ambassadors=cmsActionConfig(site,"footerAmbassadors",lang,pt?"Embaixadores":"Ambassadors","/afiliados");
+  const ambassadors=cmsActionConfig(site,"footerAmbassadors",lang,pt?"Embaixadores":"Ambassadors","/embaixadores");
   const commerce=cmsActionConfig(site,"footerCommerce",lang,pt?"Gastronomia e Comércio Local":"Food & local businesses","/empresas");
   const affiliates = cmsActionConfig(site, "footerAffiliates", lang, pt ? "Afiliados" : "Affiliates", "/afiliados");
 
@@ -51,7 +51,7 @@ export function SiteFooter() {
             <h2 className={heading}>{pt ? "Participar" : "Participate"}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {qr.visible && <li><Link to={qr.href} className={footerLink}>{qr.label}</Link></li>}
-              {ambassadors.visible&&<li><a href={ambassadors.href==="/afiliados"?"/afiliados?modo=embaixador":ambassadors.href} className={footerLink}>{ambassadors.label}</a></li>}
+              {ambassadors.visible&&<li><a href={ambassadors.href} className={footerLink}>{ambassadors.label}</a></li>}
               {affiliates.visible && <li><Link to={affiliates.href} className={footerLink}>{affiliates.label}</Link></li>}
               {commerce.visible&&<li><Link to={commerce.href} className={footerLink}>{commerce.label}</Link></li>}
               {municipalities.visible && <li><Link to={municipalities.href} className={footerLink}>{municipalities.label}</Link></li>}

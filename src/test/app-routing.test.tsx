@@ -23,6 +23,8 @@ describe("App routing", () => {
 
     expect(router.matchRoutes("/roteiro").at(-1)?.routeId).toBe("/roteiro");
     expect(router.matchRoutes("/sugerir").at(-1)?.routeId).toBe("/sugerir");
+    expect(router.matchRoutes("/afiliados").at(-1)?.routeId).toBe("/afiliados");
+    expect(router.matchRoutes("/embaixadores").at(-1)?.routeId).toBe("/embaixadores");
 
     const bizMatches = router.matchRoutes("/empresas");
     expect(bizMatches.at(-1)?.routeId).toBe("/empresas/");

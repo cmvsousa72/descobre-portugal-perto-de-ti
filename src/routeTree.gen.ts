@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AderirRouteImport } from './routes/aderir'
 import { Route as AfiliadosRouteImport } from './routes/afiliados'
 import { Route as AjudaRouteImport } from './routes/ajuda'
+import { Route as EmbaixadoresRouteImport } from './routes/embaixadores'
 import { Route as KitQrRouteImport } from './routes/kit-qr'
 import { Route as MunicipiosRouteImport } from './routes/municipios'
 import { Route as RoteiroRouteImport } from './routes/roteiro'
@@ -49,6 +50,11 @@ const AfiliadosRoute = AfiliadosRouteImport.update({
 const AjudaRoute = AjudaRouteImport.update({
   id: '/ajuda',
   path: '/ajuda',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbaixadoresRoute = EmbaixadoresRouteImport.update({
+  id: '/embaixadores',
+  path: '/embaixadores',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KitQrRoute = KitQrRouteImport.update({
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/aderir': typeof AderirRoute
   '/afiliados': typeof AfiliadosRoute
   '/ajuda': typeof AjudaRoute
+  '/embaixadores': typeof EmbaixadoresRoute
   '/kit-qr': typeof KitQrRoute
   '/municipios': typeof MunicipiosRoute
   '/roteiro': typeof RoteiroRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/aderir': typeof AderirRoute
   '/afiliados': typeof AfiliadosRoute
   '/ajuda': typeof AjudaRoute
+  '/embaixadores': typeof EmbaixadoresRoute
   '/kit-qr': typeof KitQrRoute
   '/municipios': typeof MunicipiosRoute
   '/roteiro': typeof RoteiroRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/aderir': typeof AderirRoute
   '/afiliados': typeof AfiliadosRoute
   '/ajuda': typeof AjudaRoute
+  '/embaixadores': typeof EmbaixadoresRoute
   '/kit-qr': typeof KitQrRoute
   '/municipios': typeof MunicipiosRoute
   '/roteiro': typeof RoteiroRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/aderir'
     | '/afiliados'
     | '/ajuda'
+    | '/embaixadores'
     | '/kit-qr'
     | '/municipios'
     | '/roteiro'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/aderir'
     | '/afiliados'
     | '/ajuda'
+    | '/embaixadores'
     | '/kit-qr'
     | '/municipios'
     | '/roteiro'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/aderir'
     | '/afiliados'
     | '/ajuda'
+    | '/embaixadores'
     | '/kit-qr'
     | '/municipios'
     | '/roteiro'
@@ -284,6 +296,7 @@ export interface RootRouteChildren {
   AderirRoute: typeof AderirRoute
   AfiliadosRoute: typeof AfiliadosRoute
   AjudaRoute: typeof AjudaRoute
+  EmbaixadoresRoute: typeof EmbaixadoresRoute
   KitQrRoute: typeof KitQrRoute
   MunicipiosRoute: typeof MunicipiosRoute
   RoteiroRoute: typeof RoteiroRoute
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/ajuda'
       fullPath: '/ajuda'
       preLoaderRoute: typeof AjudaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embaixadores': {
+      id: '/embaixadores'
+      path: '/embaixadores'
+      fullPath: '/embaixadores'
+      preLoaderRoute: typeof EmbaixadoresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kit-qr': {
@@ -460,6 +480,7 @@ const rootRouteChildren: RootRouteChildren = {
   AderirRoute: AderirRoute,
   AfiliadosRoute: AfiliadosRoute,
   AjudaRoute: AjudaRoute,
+  EmbaixadoresRoute: EmbaixadoresRoute,
   KitQrRoute: KitQrRoute,
   MunicipiosRoute: MunicipiosRoute,
   RoteiroRoute: RoteiroRoute,

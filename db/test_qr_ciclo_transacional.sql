@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('request.jwt.claim.sub','',true);
 SELECT set_config('request.jwt.claims','{}',true);
-SELECT set_config('pt365.qa_name','QA QR '||substr(gen_random_uuid()::text,1,12),true);
+SELECT set_config('pt365.qa_name','QA QR '||substr(translate(gen_random_uuid()::text,'0123456789','abcdefghij'),1,12),true);
 SET LOCAL ROLE anon;
 DO $test$
 DECLARE q jsonb; q2 jsonb; v_id uuid; fixture text:=current_setting('pt365.qa_name');
@@ -11,6 +11,10 @@ BEGIN
     PERFORM public.pt365_criar_qr_parceiro(fixture,'Teste','faro|Silves',false,'');
     RAISE EXCEPTION 'QR without publication consent accepted' USING ERRCODE='XX000';
   EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN
+    PERFORM public.pt365_criar_qr_parceiro(fixture||' 912 345 678','Teste','faro|Silves',true,'');
+    RAISE EXCEPTION 'Phone-like data accepted in public QR name' USING ERRCODE='XX000';
+  EXCEPTION WHEN check_violation OR invalid_parameter_value THEN NULL; END;
   q:=public.pt365_criar_qr_parceiro(fixture,'Teste','faro|Silves',true,'invalid-qa-ref');
   v_id:=(q->>'id')::uuid;
   PERFORM set_config('pt365.qa_qr_id',v_id::text,true);

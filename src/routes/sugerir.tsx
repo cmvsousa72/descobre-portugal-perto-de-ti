@@ -69,7 +69,7 @@ function SugerirPage() {
           </p>
           <div className="mt-4">
             <Button asChild variant="outline" size="sm" className="gap-1.5 rounded-full border-primary/40 font-bold text-primary">
-              <a href="/afiliados?modo=embaixador#aderir">
+              <a href="/embaixadores#aderir">
                 <span>{pt ? "Ativar o Meu Perfil de Embaixador" : "Activate My Ambassador Profile"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </a>

@@ -1,6 +1,6 @@
 import { describe,expect,it } from "vitest";
 import { resolveDiscoveryArea } from "@/lib/discovery-context";
-import { cleanQrText,normalizeReferral,qrListingActive,qrPartnerInputError,qrPartnerUrl,qrUpgradeUrl,validQrId,validQrPhoto } from "@/lib/qr-partners";
+import { cleanQrText,normalizeReferral,qrListingActive,qrPartnerInputError,qrPartnerUrl,qrUpgradeUrl,validQrId,validQrPhoto,validQrText } from "@/lib/qr-partners";
 const row={id:"e9200d7b-01c9-4ad3-baa9-b20c620913ab",nome:"Casa & Serra",categoria:"Alojamento",area:"faro|Silves",afiliado_ref:"origem-123"};
 describe("QR pré-adesões",()=>{
   it("requires commercial data and verified municipality",()=>{
@@ -8,6 +8,11 @@ describe("QR pré-adesões",()=>{
     expect(qrPartnerInputError("Casa","Alojamento",null)).not.toBe("");
     expect(qrPartnerInputError("email@exemplo.pt","Alojamento",resolveDiscoveryArea("Silves"))).not.toBe("");
     expect(cleanQrText("  Casa   da Serra  ")).toBe("Casa da Serra");
+  });
+  it("rejects phone-like data in public commercial fields",()=>{
+    for(const text of ["Taxi 912345678","+351 912 345 678","Taxi (912) 345-678","912.345.678","NIF 123456789"])expect(validQrText(text)).toBe(false);
+    expect(validQrText("Táxi 24 horas")).toBe(true);
+    expect(qrPartnerInputError("Táxi Azul","Táxi 912 345 678",resolveDiscoveryArea("Silves"))).not.toBe("");
   });
   it("retains the specific QR id, validated territory and original affiliate in links",()=>{
     const url=new URL(qrPartnerUrl(row));

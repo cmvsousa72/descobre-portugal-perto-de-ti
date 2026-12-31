@@ -41,7 +41,7 @@ function AmbassadorPublicPage() {
   if (!result.ok) {
     return (
       <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <SiteHeader currentPath="/afiliados" />
+        <SiteHeader currentPath="/embaixadores" />
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-16 text-center">
           <div className="rounded-full bg-primary/10 p-4 text-primary">
             <Award className="h-8 w-8" />
@@ -57,7 +57,7 @@ function AmbassadorPublicPage() {
               <Link to="/">Explorar Portugal365</Link>
             </Button>
             <Button asChild variant="outline" className="rounded-full">
-              <Link to="/afiliados">Programa de Embaixadores</Link>
+              <Link to="/embaixadores">Programa de Embaixadores</Link>
             </Button>
           </div>
         </main>
@@ -75,7 +75,7 @@ function AmbassadorPublicPage() {
   if (!unlocked) {
     return (
       <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <SiteHeader currentPath="/afiliados" />
+        <SiteHeader currentPath="/embaixadores" />
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-16 text-center">
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/15 px-4 py-1.5 text-xs font-bold text-amber-800 uppercase">
             <Sparkles className="h-4 w-4" />
@@ -92,7 +92,7 @@ function AmbassadorPublicPage() {
               <Link to="/">Descobrir Tesouros Grátis</Link>
             </Button>
             <Button asChild variant="outline" className="rounded-full">
-              <Link to="/afiliados">Participar na Comunidade</Link>
+              <Link to="/embaixadores">Participar na Comunidade</Link>
             </Button>
           </div>
         </main>
@@ -103,7 +103,7 @@ function AmbassadorPublicPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader currentPath="/afiliados" />
+      <SiteHeader currentPath="/embaixadores" />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <section className="rounded-3xl border border-primary/20 bg-card p-6 shadow-xs sm:p-8">
