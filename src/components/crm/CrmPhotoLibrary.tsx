@@ -52,7 +52,7 @@ export function CrmPhotoLibrary({ onSelect, initialSearch = "", initialFolder = 
         <a href={file.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${file.name}`} className="block">
           {failed.has(file.path) ? <div className="flex aspect-[4/3] items-center justify-center bg-muted"><ImageOff className="h-7 w-7 text-muted-foreground" /></div> : <img src={file.url} alt={file.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" onError={() => setFailed((prev) => new Set(prev).add(file.path))} />}
         </a>
-        <div className="space-y-2 p-2"><p className="truncate text-xs font-medium" title={file.name}>{file.name}</p><p className="text-xs text-muted-foreground">{file.size ? `${Math.round(file.size / 1024)} KB` : "Tamanho indisponível"}</p>
+        <div className="space-y-2 p-2"><p className="break-words text-xs font-semibold" title={file.name}>{file.name}</p><p className="text-xs text-muted-foreground">{file.size ? `${Math.round(file.size / 1024)} KB` : "Tamanho indisponível"}</p>
           {onSelect ? <Button type="button" size="sm" className="w-full" disabled={failed.has(file.path)} onClick={() => onSelect(file.url)}>Escolher</Button> : <Button asChild size="sm" variant="outline" className="w-full"><a href={file.url} target="_blank" rel="noreferrer"><ArrowDownToLine className="h-3.5 w-3.5" /> Abrir</a></Button>}
         </div>
       </article>)}

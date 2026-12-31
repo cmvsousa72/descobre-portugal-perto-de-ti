@@ -3,6 +3,8 @@ import { ImageOff, RefreshCw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CrmPhotoLibrary } from "@/components/crm/CrmPhotoLibrary";
+import { CrmPhotoSuggestions } from "@/components/crm/CrmPhotoSuggestions";
+import { suggestionCredit, type WikiPhotoCandidate } from "@/lib/crm-photo-suggestions";
 import { coverSources } from "@/lib/place-cover";
 import { PHOTO_BUCKET, PHOTO_PAGE_SIZE, PHOTO_TABLES, isPhotoProductionHost, optimizePhoto, photoCounts, photoStoragePath, recordKey, validPhotoAddress, type PhotoRecord, type PhotoTable } from "@/lib/crm-photos";
 import { canValidatePhoto, editorialState, latestPhotoReviews, normalizePhotoSearch, nextReviewKey, technicalBatchSummary, type PhotoReview, type PhotoReviewAction } from "@/lib/crm-photo-review";
@@ -38,6 +40,8 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
+  const [suggestions, setSuggestions] = useState(false);
+  const [suggestedPhoto, setSuggestedPhoto] = useState<WikiPhotoCandidate|null>(null);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [currentCheck, setCurrentCheck] = useState<Check>();
@@ -60,14 +64,16 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
   }
 
   function chooseUrl(url: string) {
-    setAddress(url); setBlob(null); setRights(false); setCandidateCheck(undefined); setLibrary(false); setMessage("");
+    if(suggestedPhoto&&note===suggestionCredit(suggestedPhoto))setNote("");
+    setAddress(url); setSuggestedPhoto(null); setBlob(null); setRights(false); setCandidateCheck(undefined); setLibrary(false); setMessage("");
   }
 
   async function pick(file: File) {
     setBusy(true); setFailed(false); setMessage("");
     try {
       const optimized = await optimizePhoto(file);
-      setBlob(optimized); setOriginalSize(file.size); setRights(false); setCandidateCheck(undefined);
+      if(suggestedPhoto&&note===suggestionCredit(suggestedPhoto))setNote("");
+      setBlob(optimized); setSuggestedPhoto(null); setOriginalSize(file.size); setRights(false); setCandidateCheck(undefined);
       setMessage("Fotografia otimizada. Confirma o local e os direitos de utilização.");
     } catch (e) { setFailed(true); setMessage(e instanceof Error ? e.message : "Não foi possível preparar a imagem."); }
     finally { setBusy(false); }
@@ -103,7 +109,7 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
       if (result.error || !result.data) throw new Error(result.error?.message || "A alteração não foi confirmada.");
       const record = (Array.isArray(result.data) ? result.data[0] : result.data) as PhotoReview;
       if (!record?.id || record.local_id !== row.id || record.tabela !== row.table || record.imagem_url !== next) throw new Error("A alteração não foi confirmada. Sincroniza antes de continuar.");
-      onSaved(record); setAddress(next ?? ""); setBlob(null); setRights(false); setNote(""); if(next!==row.imagem_url)setCurrentCheck(undefined); setCandidateCheck(undefined);
+      onSaved(record); setAddress(next ?? ""); setSuggestedPhoto(null); setBlob(null); setRights(false); setNote(""); if(next!==row.imagem_url)setCurrentCheck(undefined); setCandidateCheck(undefined);
       setMessage(action === "substituir" || action === "repor" ? "Fotografia atualizada e registada no histórico." : "Decisão guardada no histórico. A fotografia pública não foi alterada.");
       if(advance)onNext?.();
     } catch (e) {
@@ -117,7 +123,8 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
     <div className="flex flex-wrap gap-3 text-sm"><a className="underline text-primary" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(row.nome+" "+row.concelho)} target="_blank" rel="noreferrer">Confirmar localização no mapa</a>{row.slug&&<a className="underline text-primary" href={"/local/"+encodeURIComponent(row.slug)} target="_blank" rel="noreferrer">Ver ficha pública</a>}</div>
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1"><h4 className="text-sm font-semibold">1. Fotografia atual</h4><PhotoPreview key={row.imagem_url ?? ""} value={row.imagem_url ?? ""} alt={row.nome} eager contain onResult={setCurrentCheck}/>{photoSourceWarning(row.imagem_url)&&<p className="text-xs text-amber-700">{photoSourceWarning(row.imagem_url)}</p>}<p className="text-xs text-muted-foreground">{currentCheck==="loaded"?"Carrega corretamente":currentCheck==="failed"?"Falhou neste navegador":validPhotoAddress(row.imagem_url)?"A testar...":"Sem endereço válido"}</p>{validPhotoAddress(row.imagem_url) && <a className="block truncate text-xs text-primary hover:underline" href={validPhotoAddress(row.imagem_url)} target="_blank" rel="noreferrer">Abrir fotografia original</a>}</div>
-      <div className="space-y-1"><h4 className="text-sm font-semibold">2. Substituição (opcional)</h4>{previewUrl ? <img src={previewUrl} onLoad={()=>setCandidateCheck("loaded")} onError={()=>setCandidateCheck("failed")} className="aspect-[4/3] w-full rounded-lg bg-muted object-contain" alt="Nova fotografia" /> : changed ? <PhotoPreview key={address} value={address} alt="Nova fotografia" eager contain onResult={setCandidateCheck}/> : <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Nenhuma alteração preparada</div>}
+      <div className="space-y-1"><h4 className="text-sm font-semibold">2. Substituição (opcional)</h4>{previewUrl ? <img src={previewUrl} onLoad={()=>setCandidateCheck("loaded")} onError={()=>setCandidateCheck("failed")} className="aspect-[4/3] w-full rounded-lg bg-muted object-contain" alt="Nova fotografia" /> : changed ? <PhotoPreview key={address} value={address} alt={suggestedPhoto?.title||"Nova fotografia"} eager contain onResult={setCandidateCheck}/> : <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Nenhuma alteração preparada</div>}
+        {changed&&suggestedPhoto&&<div className="space-y-1"><p className="break-words text-sm font-semibold">{suggestedPhoto.title}</p><p className="break-words text-xs text-muted-foreground">{suggestedPhoto.description||"Sem descrição na fonte."}</p><a className="text-xs text-primary underline" href={suggestedPhoto.sourceUrl} target="_blank" rel="noreferrer">Confirmar fonte e licença</a></div>}
         {blob && <p className="text-xs text-muted-foreground">{Math.round(originalSize / 1024)} KB → {Math.round(blob.size / 1024)} KB após otimização</p>}
         {changed && <p className="text-xs text-muted-foreground">{candidateCheck==="loaded"?"Pré-visualização disponível":candidateCheck==="failed"?"A imagem não carregou":"A aguardar pré-visualização"}</p>}
       </div>
@@ -125,10 +132,12 @@ function PhotoReplacement({ row, history, available, onSaved, onClose, onNext }:
     <div className="flex flex-wrap items-center gap-2">
       <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><Upload className="h-4 w-4" />Carregar fotografia<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => {const file = e.target.files?.[0]; if (file) void pick(file); e.target.value = "";}} /></label>
       <Button type="button" variant="outline" disabled={busy} onClick={() => setLibrary((x) => !x)}>{library ? "Fechar biblioteca" : "Escolher da biblioteca"}</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={()=>setSuggestions(v=>!v)}>{suggestions?"Ocultar sugestões":"Sugerir fotografias"}</Button>
       <Button type="button" variant="outline" disabled={busy} asChild><a href={"https://commons.wikimedia.org/w/index.php?search="+encodeURIComponent(row.nome+" "+row.concelho)+"&title=Special:MediaSearch&type=image"} target="_blank" rel="noreferrer">Procurar no Commons</a></Button>
     </div>
     <label className="block space-y-1 text-sm font-medium">Endereço direto HTTPS da nova imagem<Input disabled={busy} value={blob ? "" : address} placeholder="https://..." onChange={(e) => chooseUrl(e.target.value)} /></label>
     {library && <CrmPhotoLibrary onSelect={chooseUrl} initialFolder={row.table}/>}
+    {suggestions&&<CrmPhotoSuggestions nome={row.nome} concelho={row.concelho} disabled={busy} onChoose={photo=>{chooseUrl(photo.fullUrl);setSuggestedPhoto(photo);setNote(suggestionCredit(photo));setSuggestions(false);}}/>}
     <div className="space-y-2 rounded-lg border p-3">
       <h4 className="font-semibold">3. Decisão editorial</h4>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={rights} disabled={busy} onChange={(e) => setRights(e.target.checked)} />Confirmo visualmente o local e tenho autorização/licença (incluindo os requisitos de atribuição, se aplicáveis).</label>

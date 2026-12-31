@@ -100,11 +100,7 @@ export interface CrmMarketingPost {
   created_at: string;
 }
 
-export interface WikiPhotoCandidate {
-  title: string;
-  thumbUrl: string;
-  fullUrl: string;
-}
+export { searchWikimediaForPlace, type WikiPhotoCandidate } from "@/lib/crm-photo-suggestions";
 
 /** The two explicitly identified historical demo listings. Keep the records for audit, not reporting. */
 export function isTestEmpresa(emp: Pick<CrmEmpresaRecord, "slug">): boolean {
@@ -215,89 +211,4 @@ export async function uploadFileToOfficialBucket(slug: string, file: File | Blob
   if (error) return null;
   const { data } = supabase.storage.from("fotos-oficiais").getPublicUrl(storagePath);
   return data.publicUrl;
-}
-
-export async function searchWikimediaForPlace(
-  nome: string,
-  concelho: string,
-  latitude?: string,
-  longitude?: string,
-  customTerm?: string,
-): Promise<WikiPhotoCandidate[]> {
-  const baseName =
-    customTerm?.trim() ||
-    nome
-      .replace(/^Aldeia (?:do Xisto|de Montanha|Vinhateira) (?:de|do|da|dos|das)\s+/i, "")
-      .replace(/^Praia (?:Fluvial )?(?:de|do|da|dos|das)\s+/i, "")
-      .replace(/\s*\([^)]*\)/g, "")
-      .split("/")[0]
-      ?.trim() ||
-    nome;
-
-  const candidates = new Map<string, WikiPhotoCandidate>();
-  const commonsApi = ["https://commons", ".wikimedia.org/w/api.php"].join("");
-  const ptWikiApi = ["https://pt", ".wikipedia.org/w/api.php"].join("");
-  const addPages = (pages?: Record<string, { title?: string; imageinfo?: Array<{ thumburl?: string; url?: string }> }>) => {
-    if (!pages) return;
-    for (const page of Object.values(pages)) {
-      const title = page.title ?? "";
-      if (!/\.(jpe?g|png|webp)$/i.test(title)) continue;
-      if (/map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon|planta|location|locator|chart|graph/i.test(title)) continue;
-      const info = page.imageinfo?.[0];
-      if (!info?.thumburl || !info?.url) continue;
-      if (!candidates.has(title)) {
-        candidates.set(title, {
-          title: title.replace(/^File:/i, "").replace(/\.[^.]+$/, ""),
-          thumbUrl: info.thumburl,
-          fullUrl: info.thumburl.replace(/\/\d+px-/, "/1280px-"),
-        });
-      }
-    }
-  };
-
-  try {
-    const qWiki = encodeURIComponent(customTerm?.trim() ? baseName : `${baseName} ${concelho}`);
-    const resWiki = await fetch(
-      `${ptWikiApi}?action=query&generator=search&gsrsearch=${qWiki}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json&origin=*`,
-    );
-    if (resWiki.ok) {
-      const jsonWiki = await resWiki.json();
-      const wikiPages = jsonWiki?.query?.pages as Record<string, { title?: string; thumbnail?: { source?: string } }> | undefined;
-      if (wikiPages) {
-        for (const wp of Object.values(wikiPages)) {
-          const wpTitle = wp.title ?? "";
-          const src = wp.thumbnail?.source;
-          if (!src || /map|mapa|bras[aã]o|coat_of_arms|flag|bandeira|logo|icon/i.test(src)) continue;
-          if (!candidates.has(wpTitle)) {
-            candidates.set(wpTitle, { title: `${wpTitle} (Wikipédia PT)`, thumbUrl: src, fullUrl: src });
-          }
-        }
-      }
-    }
-
-    const qExact = encodeURIComponent(customTerm?.trim() ? baseName : `intitle:"${baseName}"`);
-    const res1 = await fetch(
-      `${commonsApi}?action=query&generator=search&gsrsearch=${qExact}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`,
-    );
-    if (res1.ok) {
-      const json1 = await res1.json();
-      addPages(json1?.query?.pages);
-    }
-
-    const lat = Number(latitude);
-    const lng = Number(longitude);
-    if (candidates.size < 4 && Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && !customTerm?.trim()) {
-      const res2 = await fetch(
-        `${commonsApi}?action=query&generator=geosearch&ggscoord=${lat}|${lng}&ggsradius=150&ggsnamespace=6&ggslimit=10&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`,
-      );
-      if (res2.ok) {
-        const json2 = await res2.json();
-        addPages(json2?.query?.pages);
-      }
-    }
-  } catch {
-    return [...candidates.values()].slice(0, 12);
-  }
-
-  return [...candidates.values()].slice(0, 12);
 }
