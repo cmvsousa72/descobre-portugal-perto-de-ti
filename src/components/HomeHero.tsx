@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import heroPortugal from "@/assets/hero-portugal.webp";
 import { freeDiscoveryLabel, type HeroSlide } from "@/lib/home-discovery-design";
 import type { Language } from "@/lib/i18n";
+import { photoCredit } from "@/lib/photo-credit";
 
 interface HomeHeroProps {
   title: string;
@@ -34,6 +35,7 @@ function HeroCarousel({ title, subtitle, total, lang, hostName, hostBusiness, ho
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const active = images[index % images.length] ?? defaultSlide;
+  const credit=photoCredit(active.fallback);
   useEffect(()=>{
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if(!preference)return;
@@ -51,7 +53,8 @@ function HeroCarousel({ title, subtitle, total, lang, hostName, hostBusiness, ho
           <img
             key={active.src}
             src={fallbacks.has(active.src) ? active.fallback : active.src}
-            alt={active.caption}
+            alt={credit?`${active.caption} · ${credit.author} · ${credit.license}`:active.caption}
+            referrerPolicy="no-referrer"
             fetchPriority={active.src===heroPortugal?"high":"auto"}
             onError={()=>{if(active.src===heroPortugal)return;if(active.src!==active.fallback&&!fallbacks.has(active.src))setFallbacks(old=>new Set(old).add(active.src));else setUnavailable(old=>new Set(old).add(active.src));}}
             className="absolute inset-0 h-full w-full object-cover object-[center_45%] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700"
@@ -90,7 +93,7 @@ function HeroCarousel({ title, subtitle, total, lang, hostName, hostBusiness, ho
             </div>
           </div>
           {localSlides.length > 0 && <div className="absolute bottom-[4.25rem] right-5 z-20 flex max-w-[calc(100%-2.5rem)] items-center gap-2 rounded-full bg-black/55 px-3 py-1 text-white sm:bottom-[4.75rem] sm:right-7">
-            <span className="max-w-[14rem] truncate text-[11px] font-medium sm:max-w-[22rem]" title={active.caption}>{active.caption}</span>
+            <div className="min-w-0 max-w-[14rem] text-[11px] font-medium sm:max-w-[22rem]"><span className="block truncate" title={active.caption}>{active.caption}</span>{credit&&<span className="block break-words text-[10px] leading-tight"><a href={credit.source} target="_blank" rel="noreferrer" className="underline">© {credit.author}</a> · {credit.licenseUrl?<a href={credit.licenseUrl} target="_blank" rel="noreferrer" className="underline">{credit.license}</a>:credit.license}</span>}</div>
             {images.length > 1 && <>
               {!reducedMotion && <button type="button" className="grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white" onClick={()=>setPaused(v=>!v)} aria-label={paused?(pt?"Retomar fotografias":"Resume photos"):(pt?"Pausar fotografias":"Pause photos")}>{paused?<Play className="h-3.5 w-3.5"/>:<Pause className="h-3.5 w-3.5"/>}</button>}
               <div className="flex items-center gap-0.5">{images.map((slide,i)=><button type="button" key={slide.src} className="grid h-7 w-4 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-white" aria-label={`${pt?"Ver fotografia":"Show photo"} ${i+1}`} aria-pressed={i===index%images.length} onClick={()=>{setIndex(i);setPaused(true);}}><span className={`h-1.5 rounded-full ${i===index%images.length?"w-3 bg-white":"w-1.5 bg-white/60"}`}/></button>)}</div>
