@@ -1,4 +1,4 @@
-import { Check, CreditCard } from "lucide-react";
+import { Check, CreditCard, QrCode } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { captureAffiliateRefFromUrl } from "@/lib/affiliate-tracking";
@@ -17,12 +17,14 @@ import { useLanguage } from "@/lib/i18n";
 
 interface BusinessPlanSelectorProps {
   selectedPlan: EmpresaPlanId;
+  freeQrHref?: string;
+  plan0Ready?: boolean;
   period: BillingPeriod;
   onSelectPlan: (plan: EmpresaPlanId) => void;
   onChangePeriod: (period: BillingPeriod) => void;
 }
 
-export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onChangePeriod }: BusinessPlanSelectorProps) {
+export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onChangePeriod, freeQrHref="/kit-qr", plan0Ready=false }: BusinessPlanSelectorProps) {
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
   const [affiliateRef, setAffiliateRef] = useState("");
@@ -40,8 +42,8 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
           </h2>
           <p className="text-sm text-muted-foreground">
             {pt
-              ? "Subscreve primeiro; depois do pagamento preenches a tua ficha."
-              : "Subscribe first; after payment you fill in your listing."}
+              ? "Começa gratuitamente ou escolhe um plano pago. Nos planos pagos, preenche a ficha depois de subscrever."
+              : "Start for free or choose a paid plan. For paid plans, fill in your listing after subscribing."}
           </p>
         </div>
         <div role="group" aria-label={pt ? "Período de faturação" : "Billing period"} className="inline-flex h-11 rounded-full border border-border bg-card p-1">
@@ -65,7 +67,33 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
           ))}
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="flex h-full flex-col justify-between rounded-2xl border border-free/40 bg-card p-5">
+          <div className="space-y-4">
+            <h3 className="font-display text-xl font-bold text-foreground">{pt ? "Plano 0 · QR Grátis" : "Plan 0 · Free QR"}</h3>
+            <p>
+              <span className="font-display text-4xl font-bold text-primary tabular-nums">{formatEuro(0, lang)}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{pt ? "Sem pagamento nem subscrição." : "No payment or subscription."}</span>
+            </p>
+            <ul className="space-y-2 text-sm text-foreground/85">
+              {(pt
+                ? ["QR personalizado para o teu negócio ou partilha pessoal", "Descarrega, imprime e partilha o cartaz", plan0Ready ? "Contactos comerciais autorizados durante 30 dias; a ficha permanece sem contactos" : "Pré-adesão comercial opcional com presença no diretório durante 30 dias", "O QR continua disponível para explorar Portugal"]
+                : ["Custom QR for your business or personal use", "Download, print and share your poster", plan0Ready ? "Authorised business contacts for 30 days; listing remains without contact details" : "Optional business trial listing in the directory for 30 days", "The QR remains available to explore Portugal"]
+              ).map((feature) => (
+                <li key={feature} className="flex items-start gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-free" aria-hidden="true" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Button asChild variant="outline" className="mt-5 h-11 gap-2 rounded-full border-free/50">
+            <a href={freeQrHref}>
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              {pt ? "Criar QR grátis" : "Create free QR"}
+            </a>
+          </Button>
+        </article>
         {BUSINESS_PLANS.map((plan) => {
           const isSelected = selectedPlan === plan.id;
           const price = plan.prices[period];
@@ -105,7 +133,7 @@ export function BusinessPlanSelector({ selectedPlan, period, onSelectPlan, onCha
                   ))}
                 </ul>
               </button>
-              <Button asChild className="mt-5 h-11 gap-2 rounded-full">
+              <Button asChild className="mt-5 min-h-11 h-auto gap-2 rounded-full whitespace-normal text-center">
                 <a href={checkoutUrl} onClick={() => onSelectPlan(plan.id)}>
                   <CreditCard className="h-4 w-4" aria-hidden="true" />
                   {pt ? "Subscrever" : "Subscribe"} {t(plan.name)}

@@ -141,6 +141,7 @@ export function matchesQuery(place: Place, query: string): boolean {
       place.name.en,
       place.description.pt,
       place.municipality,
+      place.parish ?? place.inventory?.freguesia ?? "",
       String(place.district ?? "").replace(/-/g, " "),
       place.address.pt,
       place.category,

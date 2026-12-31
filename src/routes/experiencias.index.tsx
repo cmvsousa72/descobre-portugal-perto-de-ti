@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { normalizeBusinessText } from "@/lib/business-categories";
 import { supabase } from "../lib/supabase";
 
 export type GygTour = {
@@ -10,6 +11,7 @@ export type GygTour = {
   descricao: string | null;
   distrito: string | null;
   concelho: string | null;
+  freguesia?: string|null;
   preco_desde: number | null;
   moeda: string | null;
   duracao: string | null;
@@ -49,6 +51,9 @@ export const Route = createFileRoute("/experiencias/")({
 function ExperienciasPage() {
   const { tours } = Route.useLoaderData();
   const [distritoSelecionado, setDistritoSelecionado] = useState<string>("Todos");
+  const [municipio,setMunicipio]=useState("");
+  const [freguesia,setFreguesia]=useState("");
+  const [query,setQuery]=useState("");
 
   useEffect(() => {
     const domain = ["widget", "getyourguide", "com"].join(".");
@@ -75,10 +80,11 @@ function ExperienciasPage() {
     ).sort(),
   ];
 
-  const toursFiltrados: GygTour[] =
-    distritoSelecionado === "Todos"
-      ? tours
-      : tours.filter((t: GygTour) => t.distrito === distritoSelecionado);
+  const scoped=tours.filter(tour=>distritoSelecionado==="Todos"||tour.distrito===distritoSelecionado);
+  const municipios=[...new Set(scoped.flatMap(tour=>tour.concelho?[tour.concelho]:[]))].sort((a,b)=>a.localeCompare(b,"pt"));
+  const parishes=[...new Set(scoped.filter(tour=>!municipio||tour.concelho===municipio).flatMap(tour=>tour.freguesia?[tour.freguesia]:[]))].sort((a,b)=>a.localeCompare(b,"pt"));
+  const toursFiltrados=scoped.filter(tour=>(!municipio||tour.concelho===municipio)&&(!freguesia||tour.freguesia===freguesia)&&(!query.trim()||normalizeBusinessText([tour.titulo,tour.descricao,tour.distrito,tour.concelho,tour.freguesia].join(" ")).includes(normalizeBusinessText(query))));
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-6xl mx-auto px-4 py-10">
@@ -106,7 +112,7 @@ function ExperienciasPage() {
             {distritos.map((distrito) => (
               <button
                 key={distrito}
-                onClick={() => setDistritoSelecionado(distrito)}
+                onClick={() => {setDistritoSelecionado(distrito);setMunicipio("");setFreguesia("");}}
                 className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
                   distritoSelecionado === distrito
                     ? "bg-emerald-900 text-white"
@@ -119,6 +125,12 @@ function ExperienciasPage() {
           </div>
         )}
 
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          <label className="text-sm font-medium">Concelho<select className="mt-1 h-10 w-full rounded-md border bg-background px-2" value={municipio} onChange={event=>{setMunicipio(event.target.value);setFreguesia("");}}><option value="">Todos os concelhos</option>{municipios.map(item=><option key={item}>{item}</option>)}</select></label>
+          <label className="text-sm font-medium">Freguesia<select className="mt-1 h-10 w-full rounded-md border bg-background px-2" disabled={!parishes.length} value={freguesia} onChange={event=>setFreguesia(event.target.value)}><option value="">{parishes.length?"Todas as freguesias":"Sem freguesia indicada pelo operador"}</option>{parishes.map(item=><option key={item}>{item}</option>)}</select></label>
+          <label className="text-sm font-medium">Pesquisar<input className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Atividade, localidade ou freguesia"/></label>
+        </div>
+        {!toursFiltrados.length&&<p className="mb-6 text-sm text-muted-foreground">Não existem experiências selecionadas nestes filtros.</p>}
         {/* Destaques Selecionados em Portugal (tabela gyg_tours) */}
         {toursFiltrados.length > 0 && (
           <section>

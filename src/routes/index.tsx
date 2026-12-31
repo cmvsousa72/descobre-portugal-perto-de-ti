@@ -21,9 +21,10 @@ import { GygWidget } from "@/components/GygWidget";
 import { DiscoveryMiniCard } from "@/components/DiscoveryMiniCard";
 import { readDiscoveryContext, openTodayPlanner, resolveDiscoveryArea } from "@/lib/discovery-context";
 import { recordMetric } from "@/lib/pt365-metrics";
-import { recordQrPartnerAction } from "@/lib/qr-partners";
+import { recordQrPartnerAction, safeQrDisplayText } from "@/lib/qr-partners";
 import { QrPartnerDirectory } from "@/components/QrPartnerDirectory";
 import { DISCOVERY_CATEGORIES, discoveryFilter, selectNationalHighlights } from "@/lib/home-discovery-design";
+import { BUSINESS_CATEGORIES } from "@/lib/business-categories";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -36,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { type Place, type ThemeId } from "@/data/places";
+import { type Place } from "@/data/places";
 import { getMapFrameForDistrict, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { NationalDistrictId } from "@/data/place-types";
 import { useHomeFeed } from "@/hooks/use-home-feed";
@@ -119,12 +120,6 @@ const INTENTS: ReadonlyArray<{
 
 const CATEGORY_ICONS = { praias: Waves, aldeias: House, natureza: Trees, patrimonio: Landmark, miradouros: Mountain, cultura: Theater, trilhos: Footprints, mercados: Store };
 
-const SERVICE_PILLS = [
-  { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, themeId: "atividades" as ThemeId },
-  { id: "comercio", label: { pt: "Gastronomia & Comércio Local", en: "Gastronomy & Local Trade" }, themeId: "comercio" as ThemeId },
-  { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Hotel Alojamento Local" },
-  { id: "mobilidade", label: { pt: "Mobilidade (Táxis e Transfers)", en: "Mobility (Taxis & Transfers)" }, query: "Táxi Transfer" },
-] as const;
 
 function HomePage() {
   const { lang, t } = useLanguage();
@@ -172,10 +167,10 @@ function HomePage() {
     const rawHost = params.get("anfitriao")?.trim();
     const rawLocal = params.get("local")?.trim();
     const rawMsg = params.get("msg")?.trim();
-    if (rawHost) setHostName(rawHost.slice(0, 60));
+    if (rawHost) setHostName(safeQrDisplayText(rawHost).slice(0, 60));
     if (rawLocal) setHostLocal(rawLocal.slice(0, 60));
     const rawBusiness = params.get("negocio")?.trim();
-    if (rawBusiness) setHostBusiness(rawBusiness.slice(0, 60));
+    if (rawBusiness) setHostBusiness(safeQrDisplayText(rawBusiness).slice(0, 60));
     if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
     const {area,fromQr}=readDiscoveryContext(params);
     if(area) {
@@ -236,6 +231,7 @@ function HomePage() {
     filters.intent !== "free" ||
     Boolean(filters.kinds?.length) ||
     filters.theme !== "all" ||
+    (filters.commercialCategory != null && filters.commercialCategory !== "all") ||
     filters.context !== null;
   const nationalDefault = !hasActiveFilters && userCoords === null;
   const splitPlaces = useMemo(() => nationalDefault && feed.nationalFreeReady && feed.mapSettled && viewMode === "split"
@@ -335,20 +331,9 @@ function HomePage() {
   const toggleMapKind = (kind: DiscoveryKind) => setFilters(prev=>{
     const active = selectedKinds.includes(kind);
     const next = active ? selectedKinds.filter(item=>item!==kind) : [...selectedKinds,kind];
-    if (!next.length || (next.length===1 && next[0]==="free")) return {...prev,intent:"free",theme:"all",kinds:undefined};
-    return {...prev,intent:"all",theme:"all",kinds:next.length===4?undefined:next,context:null};
+    if (!next.length || (next.length===1 && next[0]==="free")) return {...prev,intent:"free",theme:"all",commercialCategory:"all",kinds:undefined};
+    return {...prev,intent:"all",theme:"all",commercialCategory:"all",kinds:next.length===4?undefined:next,context:null};
   });
-  const toggleTheme = (theme: ThemeId) =>
-    setFilters((prev) => {
-      const nextTheme = prev.theme === theme ? "all" : theme;
-      return {
-        ...prev,
-        theme: nextTheme,
-        kinds: undefined,
-        query: "",
-        intent: "all",
-      };
-    });
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -497,11 +482,7 @@ function HomePage() {
                         ? {}
                         : {
                             theme: "all" as const,
-                            query: SERVICE_PILLS.some(
-                              (pill) => "query" in pill && pill.query.toLowerCase() === prev.query.toLowerCase(),
-                            )
-                              ? ""
-                              : prev.query,
+                            commercialCategory: "all" as const,
                           }),
                     }))
                   }
@@ -514,38 +495,20 @@ function HomePage() {
             <button type="button" onClick={()=>openTodayPlanner(currentArea)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-paid px-3 py-2 text-sm font-bold text-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto"><RouteIcon className="h-4 w-4" />{pt ? "O que fazer hoje?" : "What to do today?"}</button>
           </div>
 
-          {filters.intent !== "free" ? <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
-            {SERVICE_PILLS.map((pill) => {
-              const isTheme = "themeId" in pill;
-              const isQuery = "query" in pill;
-              const active = isTheme
-                ? filters.theme === pill.themeId
-                : isQuery
-                  ? filters.query.toLowerCase() === pill.query.toLowerCase()
-                  : false;
-
+          {filters.intent !== "free" ? <div aria-label={pt ? "Categorias comerciais" : "Business categories"} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+            {BUSINESS_CATEGORIES.map((pill) => {
+              const active = filters.commercialCategory === pill.id;
               return (
                 <button
                   key={pill.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => {
-                    if (isTheme) {
-                      toggleTheme(pill.themeId);
-                    } else if (isQuery) {
-                      const isSame = filters.query.toLowerCase() === pill.query.toLowerCase();
-                      setFilters((prev) => ({
-                        ...prev,
-                        theme: "all",
-                        intent: "all", kinds: undefined,
-                        query: isSame ? "" : pill.query,
-                      }));
-                    }
-                  }}
+                  onClick={() => setFilters(prev => ({
+                    ...prev, intent: "all", theme: "all", kinds: undefined,
+                    commercialCategory: active ? "all" : pill.id,
+                  }))}
                   className={`min-h-11 shrink-0 cursor-pointer rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                    active
-                      ? "border-paid bg-paid text-paid-foreground"
-                      : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
+                    active ? "border-paid bg-paid text-paid-foreground" : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"
                   }`}
                 >
                   {t(pill.label)}
@@ -777,7 +740,7 @@ function HomePage() {
           ] as const).filter(action => action.visible).map(({to,icon:Icon,title,text,tone,image}) => <a key={title} href={to} className="group relative isolate flex min-h-32 min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 p-3.5 text-white shadow-xs transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring sm:p-4" style={{backgroundColor:tone}}>{image&&<img src={image} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-65 transition group-hover:scale-105"/>}<span className="absolute inset-0 -z-10" style={{background:`linear-gradient(100deg,${tone} 0%,${tone}e8 40%,${tone}66 100%)`}}/><Icon className="mb-1.5 h-6 w-6 shrink-0 text-[#f9e3a8]" strokeWidth={1.8} aria-hidden="true"/><h3 className="font-display text-base font-bold leading-tight">{title}</h3><p className="mt-1 flex-1 text-xs leading-relaxed text-white/95">{text}</p><span className="mt-2 inline-flex items-center gap-1 text-xs font-bold">{pt?"Saber mais":"Learn more"}<ArrowRight className="h-3.5 w-3.5"/></span></a>)}
         </section>
         <a href="/sugerir" className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm text-primary hover:bg-sand"><span><strong>{pt?"Sugerir um local":"Suggest a place"}</strong><span className="ml-2 hidden text-muted-foreground sm:inline">{pt?"Ajuda os Embaixadores a dar a conhecer Portugal.":"Help our ambassadors share Portugal."}</span></span><ArrowRight className="h-4 w-4 shrink-0"/></a>
-        <QrPartnerDirectory compact territory={currentArea}/>
+        <QrPartnerDirectory compact territory={currentArea} districtFilter={filters.district} parishFilter={filters.parish} categoryFilter={filters.commercialCategory} queryFilter={filters.query}/>
         {showGygTop ? (
           <section
             aria-labelledby="gyg-top-heading"

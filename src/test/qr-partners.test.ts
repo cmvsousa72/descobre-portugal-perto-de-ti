@@ -1,6 +1,6 @@
 import { describe,expect,it } from "vitest";
 import { resolveDiscoveryArea } from "@/lib/discovery-context";
-import { cleanQrText,normalizeReferral,qrListingActive,qrPartnerInputError,qrPartnerUrl,qrUpgradeUrl,validQrId,validQrPhoto } from "@/lib/qr-partners";
+import { cleanQrText,normalizeReferral,qrListingActive,qrPartnerInputError,qrPartnerUrl,qrUpgradeUrl,validQrId,validQrPhoto, safeQrDisplayText, publicQrContacts, qrContactError } from "@/lib/qr-partners";
 const row={id:"e9200d7b-01c9-4ad3-baa9-b20c620913ab",nome:"Casa & Serra",categoria:"Alojamento",area:"faro|Silves",afiliado_ref:"origem-123"};
 describe("QR pré-adesões",()=>{
   it("requires commercial data and verified municipality",()=>{
@@ -24,6 +24,22 @@ describe("QR pré-adesões",()=>{
     expect(qrListingActive({expira_em,oculto:false},now-1)).toBe(true);
     expect(qrListingActive({expira_em,oculto:false},now)).toBe(false);
     expect(qrListingActive({expira_em,oculto:true},now-1)).toBe(false);
+  });
+  it("never exposes contacts after expiry, including from a stale row",()=>{
+    const now=Date.now();
+    const publicRow={expira_em:new Date(now+1000).toISOString(),oculto:false,email:"qa@example.test",telefone:"+351912345678",website:"https://example.test"};
+    expect(publicQrContacts(publicRow,now)).toEqual({email:"qa@example.test",phone:"+351912345678",website:"https://example.test"});
+    expect(publicQrContacts(publicRow,now+1000)).toEqual({email:"",phone:"",website:""});
+    expect(publicQrContacts({...publicRow,oculto:true},now)).toEqual({email:"",phone:"",website:""});
+    expect(safeQrDisplayText("Empresa 912 345 678")).toBe("Empresa");
+    expect(qrPartnerInputError("Empresa 912345678","Alojamento",resolveDiscoveryArea("Silves"))).not.toBe("");
+    expect(new URL(qrPartnerUrl({...row,nome:"Empresa 912345678"})).searchParams.get("anfitriao")).toBe("Empresa");
+  });
+  it("requires specific consent for public contacts",()=>{
+    const details={parish:"Algoz",email:"qa@example.test",phone:"+351 912 345 678",website:"https://example.test",consent:false};
+    expect(qrContactError(details)).not.toBe("");
+    expect(qrContactError({...details,consent:true})).toBe("");
+    expect(qrContactError({...details,consent:true,website:"javascript:alert(1)"})).not.toBe("");
   });
   it("rejects arbitrary referral codes, identifiers and photos",()=>{
     expect(normalizeReferral("ORIGEM-123")).toBe("origem-123");

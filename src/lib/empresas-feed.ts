@@ -8,6 +8,7 @@ import {
   type EmpresaPlanoDbValue,
 } from "@/lib/empresas";
 import { supabase } from "@/lib/supabase";
+import { isBusinessCategory } from "@/lib/business-categories";
 
 export interface EmpresaPublicRow {
   id: string;
@@ -17,6 +18,8 @@ export interface EmpresaPublicRow {
   categoria: string;
   distrito: string;
   concelho: string;
+  freguesia?: string|null;
+  categoria_comercial?: string|null;
   morada: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -142,6 +145,8 @@ export async function fetchActiveEmpresasAsPlaces(): Promise<Place[]> {
       name: { pt: row.nome, en: row.nome },
       district,
       municipality: municipality || "Portugal",
+      ...(row.freguesia?.trim()?{parish:row.freguesia.trim()}:{}),
+      ...(isBusinessCategory(row.categoria_comercial)?{businessType:row.categoria_comercial}:{}),
       type: "paid",
       outdoors: category === "tours" || category === "gardens",
       category,

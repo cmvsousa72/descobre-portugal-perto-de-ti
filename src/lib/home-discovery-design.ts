@@ -26,7 +26,7 @@ export function discoveryFilter(filters: PlaceFilterState, category: string, tog
   const match = categoryFromParam(category);
   if (!match && category !== "gratis") return filters;
   const clear = !match || (toggle && filters.intent === "free" && filters.theme === match.theme && filters.query === match.query);
-  return { ...filters, kinds: undefined, intent: "free", theme: clear || !match ? "all" : match.theme, query: clear || !match ? "" : match.query, context: null };
+  return { ...filters, kinds: undefined, commercialCategory: "all", intent: "free", theme: clear || !match ? "all" : match.theme, query: clear || !match ? "" : match.query, context: null };
 }
 /** National, free, photographed catalogue count; never invent a count on an unavailable feed. */
 export function freeDiscoveryLabel(total: number, lang: Language) {

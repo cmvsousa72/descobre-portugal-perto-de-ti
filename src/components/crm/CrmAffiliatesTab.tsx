@@ -6,12 +6,9 @@ import {
   Check,
   ExternalLink,
   Loader2,
-  Megaphone,
-  Plus,
   QrCode,
   Save,
   Sparkles,
-  Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -25,21 +22,19 @@ import {
   AMBASSADOR_GOAL,
   extractAffiliateCode,
 } from "@/lib/afiliados";
-import type { CrmMarketingPost, CrmSugestaoRecord } from "@/lib/crm-curadoria";
+import type { CrmSugestaoRecord } from "@/lib/crm-curadoria";
 import { createAccessKey, hashAccessKey } from "@/lib/affiliate-access";
 import { supabase } from "@/lib/supabase";
 
 interface CrmAffiliatesTabProps {
-  mode: "afiliados" | "sugestoes" | "marketing";
+  mode: "afiliados" | "sugestoes";
   sugestoes: CrmSugestaoRecord[];
-  marketingPosts: CrmMarketingPost[];
   onRefresh: () => Promise<void>;
 }
 
-export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }: CrmAffiliatesTabProps) {
+export function CrmAffiliatesTab({ mode, sugestoes, onRefresh }: CrmAffiliatesTabProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingSug, setEditingSug] = useState<CrmSugestaoRecord | null>(null);
-  const [editingPost, setEditingPost] = useState<Partial<CrmMarketingPost> | null>(null);
   const [contactInfo,setContactInfo]=useState<{id:string;email:string}|null>(null);
   const [issuedKey, setIssuedKey] = useState<{id:string; key:string; email:string} | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -149,119 +144,12 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     }
   };
 
-  const handleSavePost = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!editingPost || !supabase) return;
-    setBusyId("post");
-    try {
-      const payload = {
-        titulo: (editingPost.titulo ?? "").trim(),
-        canal: (editingPost.canal ?? "redes_sociais").trim(),
-        conteudo: (editingPost.conteudo ?? "").trim(),
-        estado: (editingPost.estado ?? "rascunho").trim(),
-      };
-      if (editingPost.id) {
-        const {data,error}=await supabase.from("marketing_posts").update(payload).eq("id", editingPost.id).select("id");
-        if(error||data?.length!==1)throw new Error(error?.message||"Alteração não confirmada.");
-      } else {
-        const {data,error}=await supabase.from("marketing_posts").insert(payload).select("id");
-        if(error||data?.length!==1)throw new Error(error?.message||"Criação não confirmada.");
-      }
-      setEditingPost(null);
-      setMsg("Campanha / post guardado com sucesso!");
-      await onRefresh();
-    } catch(e) {setMsg(e instanceof Error?e.message:"Erro ao guardar campanha.");} finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleDeletePost = async (id: string) => {
-    if (!supabase || !window.confirm("Eliminar este post de marketing?")) return;
-    const {data,error}=await supabase.from("marketing_posts").delete().eq("id", id).select("id");
-    if(error||data?.length!==1){setMsg(error?.message||"Eliminação não confirmada.");return;}
-    await onRefresh();
-  };
-  if (mode === "marketing") {
-    return (
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
-          <div>
-            <h2 className="font-display text-xl font-bold">Campanhas & Marketing Posts ({marketingPosts.length})</h2>
-            <p className="text-xs text-muted-foreground">Gestão direta da tabela marketing_posts para divulgação regional e redes sociais.</p>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setEditingPost({ titulo: "", canal: "instagram_facebook", conteudo: "", estado: "publicado" })}
-            className="gap-1.5 rounded-full"
-          >
-            <Plus className="h-4 w-4" />
-            Novo Post / Campanha
-          </Button>
-        </div>
-
-        {msg ? <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800">{msg}</div> : null}
-
-        {editingPost ? (
-          <form onSubmit={handleSavePost} className="space-y-4 rounded-2xl border border-primary/30 bg-card p-5">
-            <h3 className="font-display text-base font-bold">{editingPost.id ? "Editar Campanha" : "Criar Nova Campanha"}</h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Título *</Label>
-                <Input required value={editingPost.titulo ?? ""} onChange={(e) => setEditingPost({ ...editingPost, titulo: e.target.value })} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Canal</Label>
-                <Input value={editingPost.canal ?? ""} onChange={(e) => setEditingPost({ ...editingPost, canal: e.target.value })} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Estado (rascunho / publicado)</Label>
-                <Input value={editingPost.estado ?? ""} onChange={(e) => setEditingPost({ ...editingPost, estado: e.target.value })} />
-              </div>
-              <div className="space-y-1 sm:col-span-3">
-                <Label className="text-xs">Conteúdo / Copy *</Label>
-                <Textarea rows={4} required value={editingPost.conteudo ?? ""} onChange={(e) => setEditingPost({ ...editingPost, conteudo: e.target.value })} />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditingPost(null)}>Cancelar</Button>
-              <Button type="submit" size="sm" disabled={busyId === "post"} className="gap-1.5 rounded-full">
-                <Save className="h-3.5 w-3.5" />
-                Guardar Campanha
-              </Button>
-            </div>
-          </form>
-        ) : null}
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {marketingPosts.map((post) => (
-            <div key={post.id} className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">{post.canal || "geral"}</span>
-                  <span className="text-xs font-semibold uppercase text-muted-foreground">{post.estado}</span>
-                </div>
-                <h3 className="font-display text-base font-bold">{post.titulo}</h3>
-                <p className="whitespace-pre-line text-xs text-muted-foreground">{post.conteudo}</p>
-              </div>
-              <div className="mt-4 flex justify-end gap-2 border-t border-border/60 pt-3">
-                <Button type="button" variant="outline" size="sm" onClick={() => setEditingPost(post)}>Editar</Button>
-                <Button type="button" variant="destructive" size="sm" onClick={() => handleDeletePost(post.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
   if (mode === "sugestoes") {
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="font-display text-xl font-bold">Sugestões Públicas & Kit QR Grátis ({publicSuggestions.length})</h2>
-          <p className="text-xs text-muted-foreground">Pedidos de cartazes QR gratuitos (espaços e particulares) e sugestões de locais enviadas pelos visitantes.</p>
+          <h2 className="font-display text-xl font-bold">Registos comerciais e pedidos QR anteriores ({publicSuggestions.length})</h2>
+          <p className="text-xs text-muted-foreground">Pedidos e outros registos da tabela comercial anterior. As novas pré-adesões ficam no módulo Plano 0 & QR.</p>
         </div>
 
         <div className="space-y-3">

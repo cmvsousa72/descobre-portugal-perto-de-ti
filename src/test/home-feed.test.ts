@@ -194,6 +194,16 @@ describe("home list, 24 at a time", () => {
     expect(castle.items.find((item) => item.category === "monumentos")?.subtype).toBe("castelos");
   });
 
+  it("hydrates a parish-only search even though the compatibility view lacks freguesia", async () => {
+    const row=VIEW_ROWS[0]!;
+    const parishSource:FeedSource={...source,viewAll:async where=>{
+      expect(where.words).toBeUndefined();
+      return matching(where);
+    },recursoRowsAll:async ()=>[{...row,freguesia:"Freguesia Singular",estado_funcionamento:"ativo"}]};
+    const result=await fetchHomeFeedPage(request({query:"Freguesia Singular"},{all:true}),parishSource);
+    expect(result.items.map(item=>item.inventory?.slug)).toContain(row.slug);
+  });
+
   it("sends district, category and free price to the database, and text as a loose pre-filter", () => {
     const plan = planFeed(request({ district: "aveiro", theme: "cultura", intent: "free" }));
     expect(plan.paged).toBe(true);

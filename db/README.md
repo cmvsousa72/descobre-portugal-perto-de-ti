@@ -74,3 +74,9 @@ sujeitas a limites de recolha. O QR continua a abrir o guia mesmo após expiraç
 Sem contactos públicos, imagens enviadas diretamente para armazenamento,
 ou dados identificativos de visitantes. Limites de novas ativações:
 150/dia e 15/minuto, para proteger a infraestrutura.
+
+## Plano 0 — contactos com prazo de 30 dias
+
+`pt365_plano0_contactos_proposta.sql` é uma proposta para o proprietário da base externa; **não aplicar automaticamente à produção**. Requer o esquema anterior de pré-adesões e as políticas administrativas existentes. Fazer backup, validar primeiro em ambiente isolado e instalar pela via habitual de gestão da base. A interface funciona em modo de compatibilidade enquanto a RPC nova estiver ausente. As funções antigas deixam de reativar a oferta; o identificador, referência e data inicial permanecem intactos. As novas fichas introduzem uma tabela de contactos separada, com consulta direta exclusiva do administrador e projeção pública controlada pelo prazo. Não transferir contactos comerciais antigos automaticamente sem consentimento explícito.
+
+O teste `test_plano0_contactos_transacional.sql` verifica o ciclo novo e substitui as expectativas de reativação e desaparecimento da ficha do teste anterior. O ficheiro `test_plano0_ci_fixture.sql` serve exclusivamente para uma instância PostgreSQL descartável de CI. Nunca correr o fixture na base real.

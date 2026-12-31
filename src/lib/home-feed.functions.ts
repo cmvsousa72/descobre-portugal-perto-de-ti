@@ -18,6 +18,7 @@ const filtersInput = z.object({
   district: z.string().max(40),
   municipality: z.string().max(80),
   parish: z.string().max(120).optional().default("all"),
+  commercialCategory: z.enum(["all","atividades","gastronomia_comercio","alojamento","mobilidade","outros"]).optional().default("all"),
   intent: z.string().max(20),
   theme: z.string().max(20),
   context: z.string().max(20).nullable(),

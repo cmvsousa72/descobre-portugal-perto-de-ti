@@ -37,6 +37,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { mapGygToPlace, type GygRow } from "@/lib/gyg-feed";
 import { DISCOVERY_KINDS, type DiscoveryKind } from "@/lib/place-meta";
+import { isBusinessCategory } from "@/lib/business-categories";
 import { usesLegacyMiradouroType, usesRecursoDetails } from "@/lib/inventory-origin";
 
 export const FEED_PAGE_SIZE = 24;
@@ -103,6 +104,7 @@ export interface FeedSource {
   mapRows(where: RowWhere): Promise<RawRow[] | null>;
   recursoRows(slugs: readonly string[]): Promise<RawRow[]>;
   recursoRowsAll(where: RowWhere): Promise<RawRow[]>;
+  legacyParishes?(rows: readonly RawRow[]): Promise<Map<string,string>>;
   miradouroTipos(slugs: readonly string[] | null): Promise<Record<string, string>>;
   comercioSlugs(where: ComercioWhere): Promise<string[]>;
   comercioBySlugs(slugs: readonly string[]): Promise<Place[]>;
@@ -236,6 +238,7 @@ export function planFeed(request: FeedRequest, box?: Box): FeedPlan {
       !request.coords &&
       filters.context !== "now" &&
       filters.parish === "all" &&
+      (!filters.commercialCategory || filters.commercialCategory === "all") &&
       words.length === 0 &&
       expressible,
     now: request.now ? new Date(request.now) : new Date(0),
@@ -405,6 +408,19 @@ export const supabaseFeedSource: FeedSource = {
     return error ? [] : (data ?? []);
   },
   recursoRowsAll: async (where) => (await readInventory(RECURSOS_TABLE, "*", where, null))?.rows ?? [],
+  async legacyParishes(rows) {
+    const result=new Map<string,string>();
+    if(!supabase)return result;
+    for(const [table,origin] of [["monumentos","monumento"],["miradouros","miradouro"]] as const){
+      const slugs=rows.filter(row=>row["origem_tabela"]===origin).map(slugOf).filter(Boolean);
+      for(let offset=0;offset<slugs.length;offset+=100){
+        const {data,error}=await supabase.from(table).select("slug,freguesia").in("slug",slugs.slice(offset,offset+100));
+        if(error)continue;
+        for(const row of data??[])if(typeof row.freguesia==="string"&&row.freguesia.trim())result.set(origin+":"+row.slug,row.freguesia.trim());
+      }
+    }
+    return result;
+  },
   miradouroTipos: (slugs) =>
     slugs === null ? cached("miradouros:tipos:all", () => fetchMiradouroTipos(null)) : fetchMiradouroTipos(slugs),
   async comercioSlugs(where) {
@@ -486,8 +502,10 @@ async function readMatches(
   pins = false,
 ): Promise<Place[]> {
   const { filters } = request;
-  const view = plan.view;
-  const light = pins && filters.context !== "now" && filters.parish === "all" && !view?.words?.length;
+  // The compatibility view has no freguesia column. For a text search hydrate the scoped inventory before final matching, so parish-only matches cannot disappear at the SQL prefilter.
+  const hasText = Boolean(plan.view?.words?.length);
+  const view = hasText && plan.view ? { ...plan.view, words: undefined } : plan.view;
+  const light = pins && filters.context !== "now" && filters.parish === "all" && !hasText;
   const [empresas, rows, tipos, comercio, full, gyg] = await Promise.all([
     source.empresas(),
     view
@@ -497,10 +515,12 @@ async function readMatches(
       : [],
     view?.categorias.includes("miradouros") ? source.miradouroTipos(null) : {},
     plan.comercio ? source.comercioAll(plan.comercio) : [],
-    view && (filters.context === "now" || filters.parish !== "all") ? source.recursoRowsAll(view) : [],
+    view && (filters.context === "now" || filters.parish !== "all" || hasText) ? source.recursoRowsAll(view) : [],
     filters.intent !== "free" && (!filters.kinds || filters.kinds.includes("activities")) && (filters.theme === "all" || filters.theme === "atividades") && filters.parish === "all" ? source.gyg?.() ?? [] : [],
   ]);
-  const all = mergeDuplicatePlaces([...empresas, ...mapPoints(rows, tipos, bySlug(full)), ...comercio, ...gyg]);
+  const legacy=(view&&(hasText||filters.parish!=="all")&&source.legacyParishes)?await source.legacyParishes(rows):new Map<string,string>();
+  const enriched=rows.map(row=>{const parish=legacy.get(String(row["origem_tabela"])+":"+slugOf(row));return parish?{...row,freguesia:parish}:row;});
+  const all = mergeDuplicatePlaces([...empresas, ...mapPoints(enriched, tipos, bySlug(full)), ...comercio, ...gyg]);
   const box = view?.box ?? plan.comercio?.box;
   const within = box ? all.filter(place=>place.lat>=box.minLat && place.lat<=box.maxLat && place.lng>=box.minLng && place.lng<=box.maxLng) : all;
   const matching = filterPlaces(within, filters, plan.now);
@@ -648,25 +668,22 @@ export async function fetchParishesForArea(district: string, municipality: strin
   if (!supabase) return [];
   return cached(`parishes:${district}:${municipality}`, async () => {
     if (!supabase) return [];
-    let query = supabase
-      .from(RECURSOS_TABLE)
-      .select("freguesia")
-      .eq("estado_funcionamento", "ativo")
-      .not("freguesia", "is", null)
-      .neq("freguesia", "");
-    if (district !== "all") {
-      query = query.in("distrito", inventoryDistrictValues(district));
-    }
-    if (municipality !== "all") {
-      query = query.in("concelho", savedMunicipalityNames(municipality));
-    }
-    const { data, error } = await query.limit(5000).returns<Array<{ freguesia: string | null }>>();
-    if (error || !data) return [];
-    const unique = new Set<string>();
-    for (const row of data) {
-      const clean = (row.freguesia ?? "").trim();
-      if (clean) unique.add(clean);
-    }
+    const client=supabase;
+    const unique=new Set<string>();
+    const tables=["recursos_turisticos","monumentos","miradouros","empresas"];
+    await Promise.all(tables.map(async table=>{
+      let query=client.from(table).select("freguesia").not("freguesia","is",null).neq("freguesia","");
+      query=table==="empresas"?query.eq("estado","ativo"):query.eq("estado_funcionamento","ativo");
+      if(district!=="all")query=query.in("distrito",inventoryDistrictValues(district));
+      if(municipality!=="all")query=query.in("concelho",savedMunicipalityNames(municipality));
+      for(let offset=0;;offset+=500){
+        const {data,error}=await query.order("id").range(offset,offset+499).returns<Array<{freguesia:string|null}>>();
+        // Paid business parish is optional during the compatibility period.
+        if(error||!data)break;
+        for(const row of data){const clean=(row.freguesia??"").trim();if(clean)unique.add(clean);}
+        if(data.length<500)break;
+      }
+    }));
     return [...unique].sort((a, b) => a.localeCompare(b, "pt"));
   });
 }
@@ -680,6 +697,7 @@ export function sanitizeFilters(raw: {
   district: string;
   municipality: string;
   parish?: string;
+  commercialCategory?: string;
   intent: string;
   theme: string;
   context: string | null;
@@ -690,6 +708,7 @@ export function sanitizeFilters(raw: {
     district: (DISTRICT_IDS.includes(raw.district) ? raw.district : "all") as PlaceFilterState["district"],
     municipality: raw.municipality || "all",
     parish: raw.parish || "all",
+    commercialCategory: isBusinessCategory(raw.commercialCategory) ? raw.commercialCategory : "all",
     intent: INTENTS.find((intent) => intent === raw.intent) ?? "all",
     theme: THEMES.find((theme) => theme.id === raw.theme)?.id ?? "all",
     context: CONTEXT_CHIPS.find((chip) => chip === raw.context) ?? null,
