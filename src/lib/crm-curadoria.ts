@@ -65,6 +65,9 @@ export interface CrmEmpresaRecord {
   origem: string;
   destaque: boolean;
   created_at: string;
+  data_expiracao?: string | null;
+  pt365_ativado_em?: string | null;
+  pt365_bonus_lancamento?: boolean;
 }
 
 export interface CrmSugestaoRecord {
@@ -126,6 +129,25 @@ export function extractAffiliateRefFromEmpresa(emp: CrmEmpresaRecord): {
   const paid = raw.toUpperCase().includes("[PAGO]");
   const cleaned = raw.replace(/\[PAGO\]/gi, "").replace(/^ref:/i, "").trim();
   return { refCode: cleaned, commissionPaid: paid };
+}
+
+/** Financial figures are indicative at today's tier, not confirmed net receipts or a payout. */
+export function isCommerciallyActive(emp: CrmEmpresaRecord, now=Date.now()):boolean {
+  return !isTestEmpresa(emp) && emp.estado==="ativo" && (!emp.data_expiracao || Date.parse(emp.data_expiracao)>now) && getPlanRevenueEur(emp.plano,emp.periodo)>0;
+}
+export function affiliateCodes(sugestoes: CrmSugestaoRecord[]):Set<string> {
+  return new Set(sugestoes.filter(s=>s.tipo==="afiliado_parceiro"&&s.estado==="ativo").map(s=>s.slug.replace(/^afiliado-/i,"").toLowerCase()));
+}
+export function affiliateCommissionRate(count:number):number {
+  return count>=15?0.20:count>=6?0.15:count>0?0.10:0;
+}
+export function getCommissionEstimate(emp:CrmEmpresaRecord, empresas:CrmEmpresaRecord[], codes:ReadonlySet<string>, now=Date.now()){
+  const {refCode,commissionPaid}=extractAffiliateRefFromEmpresa(emp);
+  const code=refCode.toLowerCase();
+  const valid=Boolean(code&&codes.has(code)&&isCommerciallyActive(emp,now));
+  const count=valid?empresas.filter(e=>isCommerciallyActive(e,now)&&extractAffiliateRefFromEmpresa(e).refCode.toLowerCase()===code).length:0;
+  const rate=affiliateCommissionRate(count);
+  return {refCode,commissionPaid,eligible:valid,rate,count,estimated:valid&&!commissionPaid?Math.round(getPlanRevenueEur(emp.plano,emp.periodo)*rate*100)/100:0};
 }
 
 export function downloadCsvFile(filename: string, headers: string[], rows: Array<Array<string | number | boolean>>): void {

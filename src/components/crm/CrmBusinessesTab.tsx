@@ -19,12 +19,16 @@ import {
   extractAffiliateRefFromEmpresa,
   getPlanRevenueEur,
   isTestEmpresa,
+  getCommissionEstimate,
+  affiliateCodes,
+  type CrmSugestaoRecord,
   type CrmEmpresaRecord,
 } from "@/lib/crm-curadoria";
 import { supabase } from "@/lib/supabase";
 
 interface CrmBusinessesTabProps {
   empresas: CrmEmpresaRecord[];
+  sugestoes?: CrmSugestaoRecord[];
   onRefresh: () => Promise<void>;
 }
 
@@ -51,7 +55,8 @@ function emptyEmpresa(): CrmEmpresaRecord {
   };
 }
 
-export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps) {
+export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusinessesTabProps) {
+  const registeredCodes=affiliateCodes(sugestoes);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<CrmEmpresaRecord | null>(null);
@@ -94,7 +99,8 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
   const handleMarkCommissionPaid = async (emp: CrmEmpresaRecord) => {
     if (!supabase) return;
     const { refCode } = extractAffiliateRefFromEmpresa(emp);
-    if (!refCode || !window.confirm("Confirmas que esta comissão já foi paga? Esta ação só regista o pagamento.")) return;
+    const estimate=getCommissionEstimate(emp,empresas,registeredCodes);
+    if (!refCode || !estimate.eligible || estimate.commissionPaid || !window.confirm("Confirmas que esta comissão já foi paga e que verificaste o valor líquido? Esta ação só regista o pagamento.")) return;
     setSaving(true);
     try {
       const updatedCode = `${refCode} [PAGO]`;
@@ -214,6 +220,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
         </div>
       ) : null}
 
+      <p className="text-xs text-muted-foreground">Confirma os pagamentos no Stripe antes de ativar. As comissões são estimativas pelo patamar atual sobre o preço do plano; liquida apenas após confirmar o valor líquido.</p>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -228,8 +235,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
         <div className="max-h-[700px] space-y-2.5 overflow-y-auto pr-1 lg:col-span-5">
           {filtered.map((emp) => {
             const rev = isTestEmpresa(emp) ? 0 : getPlanRevenueEur(emp.plano, emp.periodo);
-            const { refCode, commissionPaid } = extractAffiliateRefFromEmpresa(emp);
-            const commEur = Math.round(rev * 0.1 * 100) / 100;
+            const {refCode,commissionPaid,eligible,estimated,rate}=getCommissionEstimate(emp,empresas,registeredCodes);
             return (
               <div
                 key={emp.id}
@@ -252,9 +258,9 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
                 </div>
                 {refCode ? (
                   <div className="mt-2 flex items-center justify-between rounded-lg bg-muted/60 px-2.5 py-1 text-xs">
-                    <span>Afiliado: <strong>{refCode}</strong> ({commEur}€)</span>
+                    <span>Afiliado: <strong>{refCode}</strong>{eligible&&!commissionPaid? ` · ${(rate*100).toFixed(0)}% · estimativa ${estimated.toFixed(2)}€`:""}</span>
                     <span className={commissionPaid ? "font-bold text-emerald-700" : "font-bold text-amber-700"}>
-                      {commissionPaid ? "PAGA" : "POR LIQUIDAR"}
+                      {commissionPaid ? "PAGA" : eligible?"POR VALIDAR":"SEM COMISSÃO CONFIRMADA"}
                     </span>
                   </div>
                 ) : null}
@@ -348,7 +354,7 @@ export function CrmBusinessesTab({ empresas, onRefresh }: CrmBusinessesTabProps)
                   <Label className="text-xs">Código Afiliado / Fundador (ex: joao-silva-123 ou joao-silva-123 [PAGO])</Label>
                   <div className="flex gap-2">
                     <Input value={editing.codigo_fundador} onChange={(e) => setEditing({ ...editing, codigo_fundador: e.target.value })} />
-                    {!isCreating && extractAffiliateRefFromEmpresa(editing).refCode && !extractAffiliateRefFromEmpresa(editing).commissionPaid ? (
+                    {!isCreating && empresas.some(e=>e.id===editing.id&&e.codigo_fundador===editing.codigo_fundador&&getCommissionEstimate(e,empresas,registeredCodes).eligible) && !extractAffiliateRefFromEmpresa(editing).commissionPaid ? (
                       <Button type="button" variant="outline" size="sm" onClick={() => handleMarkCommissionPaid(editing)} className="shrink-0 gap-1">
                         <Euro className="h-3.5 w-3.5" />
                         Marcar Paga
