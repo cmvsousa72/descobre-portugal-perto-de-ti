@@ -79,10 +79,11 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
     if (!supabase) return;
     setSaving(true);
     try {
-      if (!window.confirm(`Ativar a ficha de "${emp.nome}"? Nenhum pagamento será efetuado.`)) return;
-      const {data,error}=await supabase.from("empresas").update({estado:"ativo"}).eq("id",emp.id).eq("estado","pendente").select("id");
-      if(error||data?.length!==1)throw new Error(error?.message||"Ativação não confirmada; sincroniza a ficha.");
-      setMsg(`"${emp.nome}" aprovada e ativada!`);
+      if (isTestEmpresa(emp)||!window.confirm(`Confirmaste manualmente o pagamento e o plano de "${emp.nome}"? A ficha será publicada pelo período contratado. Não é efetuada nenhuma cobrança.`)) return;
+      const {data,error}=await supabase.rpc("pt365_admin_ativar_empresa",{p_id:emp.id});
+      if(error||typeof data!=="string")throw new Error(error?.message||"Ativação não confirmada; sincroniza a ficha.");
+      if(editing?.id===emp.id)setEditing({...editing,estado:"ativo",data_expiracao:data});
+      setMsg(`"${emp.nome}" aprovada até ${new Date(data).toLocaleDateString("pt-PT")}.`);
       if (emp.email) {
         const subject = encodeURIComponent(`Bem-vindo ao Portugal365 — ${emp.nome} já está ativo!`);
         const body = encodeURIComponent(
@@ -96,6 +97,19 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
     }
   };
 
+  const handleRenew = async (emp: CrmEmpresaRecord) => {
+    if(!supabase||isTestEmpresa(emp)||!["ativo","expirado"].includes(emp.estado))return;
+    if(!window.confirm(`Confirmaste manualmente o pagamento da renovação de "${emp.nome}"? Isto apenas prolonga a ficha, sem cobrança.`))return;
+    setSaving(true);
+    try {
+      const {data,error}=await supabase.rpc("pt365_admin_renovar_empresa",{p_id:emp.id,p_validade_anterior:emp.data_expiracao??null});
+      if(error||typeof data!=="string")throw new Error(error?.message||"Renovação não confirmada.");
+      if(editing?.id===emp.id)setEditing({...editing,estado:"ativo",data_expiracao:data});
+      setMsg(`Renovação registada até ${new Date(data).toLocaleDateString("pt-PT")}.`);
+      await onRefresh();
+    }catch(e){setMsg(e instanceof Error?e.message:"Erro na renovação.");}
+    finally{setSaving(false);}
+  };
   const handleMarkCommissionPaid = async (emp: CrmEmpresaRecord) => {
     if (!supabase) return;
     const { refCode } = extractAffiliateRefFromEmpresa(emp);
@@ -144,7 +158,8 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
         descricao: editing.descricao.trim(),
         plano: editing.plano.trim() || "comercio_local",
         periodo: editing.periodo.trim() || "anual",
-        estado: editing.estado.trim() || "ativo",
+        // Creation is always pending. Status changes use the separate confirmed actions.
+        ...(isCreating?{estado:"pendente"}:{}),
         codigo_fundador: editing.codigo_fundador.trim() || null,
         destaque: editing.destaque,
       };
@@ -220,7 +235,7 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
         </div>
       ) : null}
 
-      <p className="text-xs text-muted-foreground">Confirma os pagamentos no Stripe antes de ativar. As comissões são estimativas pelo patamar atual sobre o preço do plano; liquida apenas após confirmar o valor líquido.</p>
+      <p className="text-xs text-muted-foreground">Confirma os pagamentos no Stripe antes de ativar ou renovar. As comissões são estimativas pelo patamar atual sobre o preço do plano; liquida apenas após confirmar o valor líquido. Nenhuma destas ações efetua cobranças.</p>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -264,10 +279,12 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
                     </span>
                   </div>
                 ) : null}
-                {emp.estado === "pendente" ? (
+                {emp.data_expiracao&&emp.estado!=="pendente"&&<p className="mt-1 text-xs text-muted-foreground">Validade: {new Date(emp.data_expiracao).toLocaleDateString("pt-PT")}</p>}
+                {emp.estado === "pendente" && !isTestEmpresa(emp)? (
                   <Button
                     type="button"
                     size="sm"
+                    disabled={saving}
                     onClick={(ev) => {
                       ev.stopPropagation();
                       void handleQuickApprove(emp);
@@ -275,7 +292,7 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
                     className="mt-2.5 h-7 gap-1 rounded-full bg-emerald-600 text-xs text-white hover:bg-emerald-700"
                   >
                     <Check className="h-3 w-3" />
-                    Aprovar + E-mail
+                    Confirmar pagamento e ativar
                   </Button>
                 ) : null}
               </div>
@@ -348,10 +365,12 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh }: CrmBusin
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Estado</Label>
-                  <select className="h-10 w-full rounded-md border bg-background px-2" value={editing.estado} onChange={(e) => setEditing({ ...editing, estado: e.target.value })}>{["pendente","ativo","expirado"].map(v=><option key={v}>{v}</option>)}</select>
+                  <p className="rounded-md border p-2 text-sm">{isCreating?"Pendente":editing.estado}</p>
+                  {!isCreating&&editing.data_expiracao&&editing.estado!=="pendente"&&<p className="text-xs">Validade: {new Date(editing.data_expiracao).toLocaleDateString("pt-PT")}</p>}
+                  {!isCreating&&!isTestEmpresa(editing)&&["ativo","expirado"].includes(editing.estado)&&<Button type="button" size="sm" variant="outline" disabled={saving} onClick={()=>void handleRenew(editing)}>Registar renovação confirmada</Button>}
                 </div>
                 <div className="space-y-1 sm:col-span-2">
-                  <Label className="text-xs">Código Afiliado / Fundador (ex: joao-silva-123 ou joao-silva-123 [PAGO])</Label>
+                  <Label className="text-xs">Código do afiliado (ex.: joao-silva-123)</Label>
                   <div className="flex gap-2">
                     <Input value={editing.codigo_fundador} onChange={(e) => setEditing({ ...editing, codigo_fundador: e.target.value })} />
                     {!isCreating && empresas.some(e=>e.id===editing.id&&e.codigo_fundador===editing.codigo_fundador&&getCommissionEstimate(e,empresas,registeredCodes).eligible) && !extractAffiliateRefFromEmpresa(editing).commissionPaid ? (
