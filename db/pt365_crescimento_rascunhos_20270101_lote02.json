@@ -1,0 +1,186 @@
+{
+  "data": "2027-01-01",
+  "lote": "insercao-privada-02",
+  "registos": [
+    {
+      "id": "3071284b-df15-41dc-8af6-e57c1a50d055",
+      "slug": "convento-de-nossa-senhora-da-conceicao-almodovar",
+      "concelho": "Almodôvar",
+      "fonte_oficial": "https://cm-almodovar.pt/turismo/percursos/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "6eb378fd-5b04-44c3-8e89-bc78b631fed5",
+      "slug": "igreja-da-misericordia-de-almodovar",
+      "concelho": "Almodôvar",
+      "fonte_oficial": "https://cm-almodovar.pt/turismo/percursos/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "786a63db-d0fe-449c-9d4d-e8935540e495",
+      "slug": "igreja-matriz-de-santo-ildefonso-almodovar",
+      "concelho": "Almodôvar",
+      "fonte_oficial": "https://cm-almodovar.pt/turismo/percursos/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "f9172ae8-3af3-4f39-a7ea-55354f05fce7",
+      "slug": "museu-severo-portela-almodovar",
+      "concelho": "Almodôvar",
+      "fonte_oficial": "https://cm-almodovar.pt/turismo/percursos/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "325576de-0364-4c15-8fe5-5e1f10d54d82",
+      "slug": "torre-do-relogio-almodovar",
+      "concelho": "Almodôvar",
+      "fonte_oficial": "https://cm-almodovar.pt/turismo/percursos/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "03bcba24-c34e-4916-8b86-e78fd053979a",
+      "slug": "capela-de-santa-marta-santa-marta-de-penaguiao",
+      "concelho": "Santa Marta de Penaguião",
+      "fonte_oficial": "https://discoverdouro.pt/o-que-visitar-em-santa-marta-de-penaguiao",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "8254bcf2-eb0f-4c09-9b8b-cdacb1627232",
+      "slug": "igreja-de-santa-eulalia-da-cumieira-santa-marta-de-penaguiao",
+      "concelho": "Santa Marta de Penaguião",
+      "fonte_oficial": "https://discoverdouro.pt/o-que-visitar-em-santa-marta-de-penaguiao",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "dc3bf499-b34d-46d7-b71f-610404d816ed",
+      "slug": "igreja-de-santo-antonio-de-alvacoes-do-corgo-santa-marta-de-penaguiao",
+      "concelho": "Santa Marta de Penaguião",
+      "fonte_oficial": "https://discoverdouro.pt/o-que-visitar-em-santa-marta-de-penaguiao",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "37f221ce-a4ee-4c70-af50-285b3f9272bc",
+      "slug": "miradouro-do-viso-santa-marta-de-penaguiao",
+      "concelho": "Santa Marta de Penaguião",
+      "fonte_oficial": "https://www.cm-smpenaguiao.pt/visitar/miradouro-do-viso-justos-fontes/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "374cbb51-c2b6-4c50-b42d-6138a2371cce",
+      "slug": "pelourinho-de-santa-marta-de-penaguiao",
+      "concelho": "Santa Marta de Penaguião",
+      "fonte_oficial": "https://imovel2.patrimoniocultural.gov.pt/detalhes.php?code=73912",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "d803b5b3-abfc-4847-82f5-8b8651964ccc",
+      "slug": "capela-de-sao-francisco-e-da-rainha-santa-soure",
+      "concelho": "Soure",
+      "fonte_oficial": "https://visitregiaodecoimbra.pt/roteiros-de-3-dias/soure/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "9c53d629-7c04-4f41-aedf-1d82c51c3b35",
+      "slug": "igreja-da-misericordia-de-soure",
+      "concelho": "Soure",
+      "fonte_oficial": "https://visitregiaodecoimbra.pt/roteiros-de-3-dias/soure/igreja-da-misericordia/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "f7f018c5-7d62-4ed4-8f36-76ff91b3ab90",
+      "slug": "igreja-matriz-de-sao-tiago-de-soure",
+      "concelho": "Soure",
+      "fonte_oficial": "https://www.allaboutportugal.pt/pt/soure",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "8543ea54-cada-4ad5-92ea-d7f58fe9fc87",
+      "slug": "pacos-do-concelho-de-soure",
+      "concelho": "Soure",
+      "fonte_oficial": "https://visitregiaodecoimbra.pt/roteiros-de-3-dias/soure/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "7ff8babe-9738-4ae1-b0c3-7249b8d6bfe2",
+      "slug": "parque-dos-bacelos-soure",
+      "concelho": "Soure",
+      "fonte_oficial": "https://visitregiaodecoimbra.pt/roteiros-de-3-dias/soure/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "e0dd313b-6e4d-4d80-a340-59a1d5c2a55a",
+      "slug": "capela-do-senhor-dos-milagres-tabua",
+      "concelho": "Tábua",
+      "fonte_oficial": "https://www.cm-tabua.pt/roteiros/roteiro-turistico/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "911093ca-860f-4eb5-8f6c-ec41ea338825",
+      "slug": "jardim-sarah-beirao-tabua",
+      "concelho": "Tábua",
+      "fonte_oficial": "https://www.cm-tabua.pt/roteiros/roteiro-turistico/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "b3c4a05b-b317-464f-bc2f-0dcfe72c59a4",
+      "slug": "pelourinho-de-covas-tabua",
+      "concelho": "Tábua",
+      "fonte_oficial": "https://visitregiaodecoimbra.pt/roteiros-de-3-dias/tabua/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "64408779-4979-4925-ab10-46ed0871dff3",
+      "slug": "pelourinho-do-couto-de-midoes-tabua",
+      "concelho": "Tábua",
+      "fonte_oficial": "https://visitregiaodecoimbra.pt/roteiros-de-3-dias/tabua/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "8f0bfff6-696d-4f16-bd86-fbde77e50579",
+      "slug": "penedo-oscilante-tabua",
+      "concelho": "Tábua",
+      "fonte_oficial": "https://www.cm-tabua.pt/roteiros/roteiro-turistico/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    }
+  ]
+}
