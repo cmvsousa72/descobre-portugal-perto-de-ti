@@ -1,0 +1,19 @@
+{
+  "data": "2027-01-01",
+  "fichas": [
+    {
+      "id": "69c89ce3-65a8-4306-aeb5-6f8f2d87abf6",
+      "slug": "anta-de-pendilhe-vila-nova-paiva",
+      "concelho": "Vila Nova de Paiva",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "fontes_publicas": [
+        "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73159",
+        "https://www.visitviseudaolafoes.pt/cultural/orca-de-pendilhe/",
+        "https://commons.wikimedia.org/wiki/File:Anta_orca_de_pendilhe_0486.JPG"
+      ],
+      "licenca": "CC BY-SA 2.5",
+      "autor": "João Carvalho"
+    }
+  ]
+}
