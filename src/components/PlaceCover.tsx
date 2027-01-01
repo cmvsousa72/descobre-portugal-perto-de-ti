@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { coverSources, getCoverTone, type CoverIconKey, type CoverTone } from "@/lib/place-cover";
 
-import { photoCredit } from "@/lib/photo-credit";
+import { usePhotoCredit } from "@/lib/use-photo-credit";
 
 const ICONS: Record<CoverIconKey, LucideIcon> = {
   museus: Landmark,
@@ -101,8 +101,8 @@ export function PlaceCover({
     if (!current) onUnavailable?.();
   }, [current, onUnavailable]);
 
+  const credit = usePhotoCredit(src);
   if (!current) return <IconCover icon={icon} alt={alt} compact={compact} />;
-  const credit = photoCredit(src);
   const image = (
     <img
       ref={ref}
