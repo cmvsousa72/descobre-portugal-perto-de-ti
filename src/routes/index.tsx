@@ -120,7 +120,6 @@ const CATEGORY_ICONS = { praias: Waves, aldeias: House, natureza: Trees, patrimo
 
 const SERVICE_PILLS = [
   { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, themeId: "atividades" as ThemeId },
-  { id: "comercio", label: { pt: "Gastronomia & Comércio Local", en: "Gastronomy & Local Trade" }, themeId: "comercio" as ThemeId },
   { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Hotel Alojamento Local" },
   { id: "mobilidade", label: { pt: "Mobilidade (Táxis e Transfers)", en: "Mobility (Taxis & Transfers)" }, query: "Táxi Transfer" },
 ] as const;
@@ -478,7 +477,7 @@ function HomePage() {
         <div className="mx-auto max-w-7xl space-y-3 px-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-2">
             {INTENTS.filter(intent=>intent.id!=="partners").map((intent) => {
-              const active = filters.intent === intent.id;
+              const active = filters.intent === intent.id && filters.theme !== "comercio";
               return (
                 <button
                   key={intent.id}
@@ -508,10 +507,11 @@ function HomePage() {
                 </button>
               );
             })}
+            <button type="button" aria-pressed={filters.intent === "all" && filters.theme === "comercio"} onClick={()=>setFilters(old=>discoveryFilter(old,"comercio",true))} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-ring ${filters.theme === "comercio" ? "border-paid bg-paid text-paid-foreground" : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"}`}><Store className="h-4 w-4" aria-hidden="true"/>{pt ? "Comércio Local" : "Local Commerce"}</button>
             <button type="button" onClick={()=>openTodayPlanner(currentArea)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-paid px-3 py-2 text-sm font-bold text-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto"><RouteIcon className="h-4 w-4" />{pt ? "O que fazer hoje?" : "What to do today?"}</button>
           </div>
 
-          {filters.intent !== "free" ? <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
+          {filters.intent !== "free" ? <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
             {SERVICE_PILLS.map((pill) => {
               const isTheme = "themeId" in pill;
               const isQuery = "query" in pill;
@@ -759,11 +759,6 @@ function HomePage() {
             )}
           </div>
         )}
-        <section className="mt-7 flex flex-wrap items-center gap-4 rounded-xl border border-border/70 bg-sand px-4 py-4 sm:flex-nowrap sm:px-6">
-          <RouteIcon className="h-9 w-9 shrink-0 text-paid" strokeWidth={1.6} aria-hidden="true"/>
-          <div className="min-w-0 flex-1"><h2 className="font-display text-xl font-bold text-primary sm:text-2xl">{pt ? "O que fazer hoje?" : "What to do today?"}</h2><p className="mt-1 text-sm text-muted-foreground">{pt ? "Cria um roteiro à tua medida, com lugares reais e opções gratuitas." : "Build a personal itinerary with real places and free options."}</p></div>
-          <Button onClick={() => openTodayPlanner(currentArea)} className="w-full gap-2 rounded-lg sm:w-auto"><RouteIcon className="h-4 w-4"/>{pt ? "Criar roteiro" : "Build itinerary"}</Button>
-        </section>
         <HomeParticipation site={heroContent.site} lang={lang}/>
         <a href="/sugerir" className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm text-primary hover:bg-sand"><span><strong>{pt?"Sugerir um local":"Suggest a place"}</strong><span className="ml-2 hidden text-muted-foreground sm:inline">{pt?"Ajuda os Embaixadores a dar a conhecer Portugal.":"Help our ambassadors share Portugal."}</span></span><ArrowRight className="h-4 w-4 shrink-0"/></a>
         <QrPartnerDirectory compact territory={currentArea}/>

@@ -17,13 +17,17 @@ export const DISCOVERY_CATEGORIES = [
   { id: "mercados", pt: "Feiras e mercados", en: "Fairs and markets", theme: "mercados", query: "" },
 ] as const satisfies readonly Category[];
 export type DiscoveryCategoryId = typeof DISCOVERY_CATEGORIES[number]["id"];
-export function discoveryHref(category: DiscoveryCategoryId | "gratis" = "gratis") {
+export function discoveryHref(category: DiscoveryCategoryId | "gratis" | "comercio" = "gratis") {
   return `/?categoria=${category}#explorador`;
 }
 export function categoryFromParam(value: string | null) {
   return DISCOVERY_CATEGORIES.find((category) => category.id === value);
 }
 export function discoveryFilter(filters: PlaceFilterState, category: string, toggle = false): PlaceFilterState {
+  if (category === "comercio") {
+    const clear = toggle && filters.intent === "all" && filters.theme === "comercio";
+    return { ...filters, kinds: undefined, intent: "all", theme: clear ? "all" : "comercio", query: "", context: null };
+  }
   const match = categoryFromParam(category);
   if (!match && category !== "gratis") return filters;
   const clear = !match || (toggle && filters.intent === "free" && filters.theme === match.theme && filters.query === match.query);

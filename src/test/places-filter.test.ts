@@ -107,7 +107,7 @@ describe("Portugal365 filtering and sorting rules", () => {
       "Natureza",
       "Feiras & Mercados",
       "Atividades Turísticas",
-      "Gastronomia & Comércio Local",
+      "Comércio Local",
     ]);
     const nature = filterPlaces(PLACES, { ...DEFAULT_FILTERS, theme: "natureza" }).map((p) => p.id);
     expect(nature).toContain("passadicos-do-alamal");

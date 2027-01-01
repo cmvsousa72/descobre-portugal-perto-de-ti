@@ -60,6 +60,7 @@ export function SiteHeader({ currentPath = "/" }: {
               <DropdownMenuItem asChild><Link to="/"><Compass className="h-4 w-4"/>{pt ? "Descobrir Portugal" : "Discover Portugal"}</Link></DropdownMenuItem>
               <DropdownMenuSeparator />
               {DISCOVERY_CATEGORIES.map((category) => <DropdownMenuItem key={category.id} asChild><a href={discoveryHref(category.id)}>{pt ? category.pt : category.en}</a></DropdownMenuItem>)}
+              <DropdownMenuItem asChild><a href={discoveryHref("comercio")}>{pt ? "Comércio Local" : "Local Commerce"}</a></DropdownMenuItem>
               <DropdownMenuSeparator />
               {experiences.visible && <DropdownMenuItem asChild><Link to={experiences.href}>{experiences.label}</Link></DropdownMenuItem>}
               {suggest.visible && <DropdownMenuItem asChild><Link to={suggest.href}><span className="sm:hidden">{cmsText(site, "suggestShort", lang, site?.actions?.navSuggest?.label?.[lang] || t(UI_COPY.navSuggestShort))}</span><span className="hidden sm:inline">{suggest.label}</span></Link></DropdownMenuItem>}

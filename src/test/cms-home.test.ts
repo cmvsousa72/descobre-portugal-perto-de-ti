@@ -22,6 +22,10 @@ describe("shared site CMS layout", () => {
     expect(parseHomeContent(DEFAULT_HOME_CONTENT)).toEqual(DEFAULT_HOME_CONTENT);
     expect(cmsActionConfig(undefined, "headerQr", "pt", "QR Grátis", "/kit-qr")).toEqual({ label: "QR Grátis", href: "/kit-qr", visible: true });
   });
+  it("relabels legacy combined commerce links as the business area", () => {
+    const old = {actions:{footerCommerce:{label:{pt:"Gastronomia e Comércio Local"},href:"/empresas" as const}}};
+    expect(cmsActionConfig(old,"footerCommerce","pt","Para empresas","/empresas")).toEqual({label:"Para empresas",href:"/empresas",visible:true});
+  });
   it("applies language, destination, visibility and text overrides", () => {
     const value = parseHomeContent({ ...DEFAULT_HOME_CONTENT, site: { texts: { tagline: { pt: "Descobre Portugal" } }, actions: { headerQr: { label: { pt: "Kit grátis" }, href: "/ajuda", hidden: true } } } });
     expect(cmsText(value.site, "tagline", "pt", "original")).toBe("Descobre Portugal");

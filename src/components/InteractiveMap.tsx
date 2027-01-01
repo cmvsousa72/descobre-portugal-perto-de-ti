@@ -205,7 +205,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
       <div role="group" aria-label={lang==="pt"?"Filtrar mapa e fichas":"Filter map and listings"} className="absolute right-3 top-3 z-[1000] max-w-[calc(100%-5rem)] rounded-lg border bg-card/95 p-2 text-[10px] font-medium text-foreground shadow-sm sm:text-xs">
         <div className="flex flex-wrap gap-1">
           {DISCOVERY_KINDS.map(kind=>{
-            const labels={free:["Grátis","Free"],culture:["Cultura e património pago","Paid heritage"],activities:["Experiências e atividades","Experiences"],commerce:["Gastronomia e comércio local","Food & local trade"]};
+            const labels={free:["Grátis","Free"],culture:["Cultura e património pago","Paid heritage"],activities:["Experiências e atividades","Experiences"],commerce:["Comércio Local","Local Commerce"]};
             const active=selectedKinds.includes(kind);
             return <button type="button" key={kind} aria-pressed={active} onClick={()=>onToggleKind?.(kind)} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left ${active?"border-primary bg-sand font-bold":"border-transparent opacity-70 hover:border-border"}`}><span className={`h-2.5 w-2.5 shrink-0 rounded-full descobre-pin-${kind}`}/>{labels[kind][lang==="pt"?0:1]}</button>;
           })}

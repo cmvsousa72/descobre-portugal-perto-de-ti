@@ -112,7 +112,7 @@ export const BUSINESS_PLANS: readonly BusinessPlan[] = [
     listings: 1,
     features: [
       {
-        pt: "1 ficha completa na tua área (Gastronomia, Comércio, Alojamento, Mobilidade (Táxis e Transfers) ou Serviços)",
+        pt: "1 ficha completa de Comércio Local: restauração, lojas, alojamento, mobilidade (táxis e transfers) ou serviços",
         en: "1 complete listing in your field (Dining, Retail, Accommodation, Mobility (Taxis & Transfers) or Services)",
       },
       { pt: "Contacto direto sem intermediários: WhatsApp, telefone, morada e website", en: "Direct contact with no middlemen: WhatsApp, phone, address and website" },

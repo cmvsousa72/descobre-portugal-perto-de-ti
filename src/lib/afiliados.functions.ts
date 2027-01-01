@@ -6,11 +6,11 @@ import {
   AFFILIATE_CONTRIBUTION_PREFIX,
   AFFILIATE_TIPO,
   AMBASSADOR_GOAL,
-  buildAffiliateLinks,
   getAffiliateEmailSource,
 } from "@/lib/afiliados";
 import { createAccessKey, hashAccessKey, ACCESS_KEY_PATTERN } from "@/lib/affiliate-access";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { renderAffiliateWelcome } from "@/lib/affiliate-welcome";
 import { escapeHtml, sendToInbox } from "@/lib/empresas-registo.server";
 import { supabase } from "@/lib/supabase";
 import { affiliatePasswordlessReady, issueAffiliateLogin, redeemAffiliateLogin, revokeAffiliateSession } from "@/lib/affiliate-login.server";
@@ -111,20 +111,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
       p_email: cleanEmail, p_chave_hash: await hashAccessKey(accessKey),
     });
     if (insertError || created !== true) return { ok: false as const, message: "Não foi possível criar o acesso. Se já tens registo, escolhe Já tenho acesso." };
-    const { partnerLink, qrLink } = buildAffiliateLinks(code, cleanName, cleanLocal);
-    const affiliateHtml = `<div style="font-family:Arial,sans-serif;color:#1B365D;max-width:560px">
-      <h2 style="margin:0 0 8px">Bem-vindo ao Programa de Afiliados Portugal365!</h2>
-      <p style="margin:0 0 16px;color:#333">Olá <strong>${escapeHtml(cleanName)}</strong>, o teu registo como afiliado está ativo.</p>
-      <div style="background:#F6F2EA;border:1px solid #DDD;border-radius:12px;padding:16px;margin-bottom:16px">
-        <p style="margin:0 0 6px;font-size:12px;text-transform:uppercase;color:#666">O teu Código de Afiliado</p>
-        <p style="margin:0;font-size:22px;font-weight:bold;color:#1E7E53">${escapeHtml(code)}</p>
-      </div>
-      <p style="margin:0 0 8px"><strong>O teu Link de Recomendação:</strong><br/>
-      <a href="${escapeHtml(partnerLink)}" style="color:#1B365D">${escapeHtml(partnerLink)}</a></p>
-      <p style="margin:0 0 16px"><strong>O teu Cartaz QR Personalizado:</strong><br/>
-      <a href="${escapeHtml(qrLink)}" style="color:#1E7E53">Abrir Kit QR Pronto a Imprimir</a></p>
-      <p style="font-size:12px;color:#666">Guarda este email para consultares o teu código sempre que precisares.</p>
-    </div>`;
+    const affiliateHtml = renderAffiliateWelcome(cleanName, code, cleanLocal);
 
     const passwordless=affiliatePasswordlessReady();
     const role=data.modo==="embaixador"?"Embaixador":"Afiliado";

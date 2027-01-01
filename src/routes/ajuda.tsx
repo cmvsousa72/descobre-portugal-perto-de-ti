@@ -85,7 +85,7 @@ const GLOSSARIO_VISITANTE = [
   {
     termo: "Mapa Interativo (Continente & Ilhas)",
     descricao:
-      "Explora Portugal de norte a sul, incluindo Madeira e Açores. Carrega na legenda para mostrar ou ocultar Grátis, Cultura e Património Pago, Experiências e Atividades, Gastronomia e Comércio Local.",
+      "Explora Portugal de norte a sul, incluindo Madeira e Açores. Carrega na legenda para mostrar ou ocultar Grátis, Cultura e Património Pago, Experiências e Atividades, Comércio Local.",
   },
   {
     termo: "Rotação Justa & Contacto Direto",
@@ -109,7 +109,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {tema:"embaixadores",pergunta:"Como verificam as fotografias e os direitos de utilização?",resposta:"Envia um ficheiro JPEG, PNG ou WebP até 2 MB, tirado por ti, e confirma a declaração de autoria e autorização. O ficheiro fica privado. O Portugal365 verifica ficheiros idênticos e revê manualmente a localização, a imagem e a origem. Não há deteção infalível de imagens copiadas, pelo que podemos pedir comprovativos. Aprovar uma contribuição não publica automaticamente a fotografia."},
   {tema:"municipios",pergunta:"O Portugal365 é um serviço municipal oficial?",resposta:"Não. É um guia independente, aberto à colaboração com municípios e freguesias para valorizar o património, a cultura, o turismo e a economia local. Contactos em análise não significam adesão formal. Pede informações na página Municípios."},
   {tema:"municipios",pergunta:"Como experimento o guia do meu concelho?",resposta:"Na página Municípios, seleciona o concelho e carrega em Ver descobertas. Abre o guia daquele território com as fichas locais. Podes abrir o mapa, sugerir um local ou experimentar o QR Grátis já associado à zona."},
-  {tema:"visitantes",pergunta:"Como encontro experiências pagas ou comércio local?",resposta:"O guia começa sempre com a seleção Grátis. Escolhe Todos ou usa a legenda interativa do mapa para pesquisar as categorias, incluindo Cultura e Património Pago, Experiências e Atividades e Gastronomia e Comércio Local. Os filtros de zona e proximidade são aplicados também a essas fichas."},
+  {tema:"visitantes",pergunta:"Como encontro experiências pagas ou comércio local?",resposta:"O guia começa sempre com a seleção Grátis. Escolhe Todos ou usa a legenda interativa do mapa para pesquisar as categorias, incluindo Cultura e Património Pago, Experiências e Atividades e Comércio Local. Os filtros de zona e proximidade são aplicados também a essas fichas."},
   {tema:"qr",pergunta:"O meu QR Grátis também cria uma ficha de pré-adesão?",resposta:"O QR Grátis nunca precisa de aprovação. Se criares um QR para um estabelecimento e consentires a publicação, o nome comercial, categoria, concelho e QR são publicados automaticamente numa ficha gratuita por 30 dias. Não implica adesão paga nem renovação automática. Os campos públicos não podem conter números de telefone, NIF, emails ou links. A curadoria pode ocultar fichas inadequadas."},
 
   {

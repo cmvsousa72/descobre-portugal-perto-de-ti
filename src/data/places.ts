@@ -94,7 +94,7 @@ export const CATEGORIES: ReadonlyArray<{ id: CategoryId; label: BilingualText }>
   { id: "markets", label: { pt: "Feiras & Mercados", en: "Fairs & Markets", fr: "Foires & Marchés", es: "Ferias y Mercados", de: "Messen & Märkte" } },
   { id: "events", label: { pt: "Eventos & Festas", en: "Events & Festivals", fr: "Événements & Fêtes", es: "Eventos y Fiestas", de: "Events & Feste" } },
   { id: "tours", label: { pt: "Tours & Barcos", en: "Tours & Boats", fr: "Visites & Bateaux", es: "Tours y Barcos", de: "Touren & Boote" } },
-  { id: "gastronomy", label: { pt: "Gastronomia & Vinhos", en: "Food & Wine", fr: "Gastronomie & Vins", es: "Gastronomía y Vinos", de: "Gastronomie & Weine" } },
+  { id: "gastronomy", label: { pt: "Restauração e vinhos", en: "Dining & Wine", fr: "Restauration et vins", es: "Restauración y vinos", de: "Restaurants und Wein" } },
 ];
 
 export const EXPLORER_CATEGORIES: ReadonlyArray<{
@@ -161,11 +161,11 @@ export const THEMES: ReadonlyArray<{ id: ThemeId; label: BilingualText; hint: Bi
   {
     id: "comercio",
     label: {
-      pt: "Gastronomia & Comércio Local",
-      en: "Gastronomy & Local Commerce",
-      fr: "Gastronomie & Commerce Local",
-      es: "Gastronomía y Comercio Local",
-      de: "Gastronomie & Lokaler Handel",
+      pt: "Comércio Local",
+      en: "Local Commerce",
+      fr: "Commerce Local",
+      es: "Comercio Local",
+      de: "Lokaler Handel",
     },
     hint: {
       pt: "Restaurantes, cafés, lojas e artesanato",
