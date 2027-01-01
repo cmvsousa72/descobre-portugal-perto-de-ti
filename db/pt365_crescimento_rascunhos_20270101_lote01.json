@@ -1,0 +1,186 @@
+{
+  "data": "2027-01-01",
+  "lote": "insercao-privada-01",
+  "registos": [
+    {
+      "id": "a2947dff-a7ae-4d61-9342-d21a2d48536e",
+      "slug": "centro-de-interpretacao-do-corvo",
+      "concelho": "Corvo",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/destinos/acores/195437",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "8e3fde8b-25de-41e3-8360-232ffaf913e3",
+      "slug": "igreja-de-nossa-senhora-dos-milagres-corvo",
+      "concelho": "Corvo",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/destinos/acores/195437",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "e122519b-3ab2-455c-b0bb-eb3c3c89ef46",
+      "slug": "miradouro-do-monte-gordo-corvo",
+      "concelho": "Corvo",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/destinos/acores/195437",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "bf10d06f-2ccb-42a6-8afd-49078af03036",
+      "slug": "miradouro-do-pao-de-acucar-corvo",
+      "concelho": "Corvo",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/destinos/acores/195437",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "36d99c5a-e5aa-4313-974a-a107781da532",
+      "slug": "praia-da-areia-corvo",
+      "concelho": "Corvo",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/destinos/acores/195437",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "e4dda89f-394e-4156-95b4-5d74d19134fe",
+      "slug": "antiga-estacao-ferroviaria-de-fronteira",
+      "concelho": "Fronteira",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/node/210323",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "73f85305-5262-4f3d-80df-d05a5a7ce732",
+      "slug": "capela-de-nossa-senhora-da-vila-velha-fronteira",
+      "concelho": "Fronteira",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/node/210323",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "cafaf183-31d3-4ae9-8c8d-5d925f116369",
+      "slug": "igreja-do-espirito-santo-fronteira",
+      "concelho": "Fronteira",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/node/210323",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "66a8bfa2-6112-4708-9421-cd70db389b8e",
+      "slug": "igreja-matriz-de-fronteira",
+      "concelho": "Fronteira",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/node/210323",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "681dc22d-9603-430d-a23a-1e9d55676830",
+      "slug": "pelourinho-de-fronteira",
+      "concelho": "Fronteira",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/node/210323",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "457c3830-d55d-41c8-b69a-cb3992cbfac8",
+      "slug": "castelo-de-mourao",
+      "concelho": "Mourão",
+      "fonte_oficial": "https://www.cm-mourao.pt/visitas-guiadas-gratuitas-pelo-patrimonio-vivo-de-mourao/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "4ad499a9-db1b-4176-89f2-2eccb1e08cc4",
+      "slug": "ermida-de-nossa-senhora-dos-remedios-mourao",
+      "concelho": "Mourão",
+      "fonte_oficial": "https://www.cm-mourao.pt/visitas-guiadas-gratuitas-pelo-patrimonio-vivo-de-mourao/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "8b000cb4-48b3-4383-86c4-c74923d53be7",
+      "slug": "igreja-da-misericordia-mourao",
+      "concelho": "Mourão",
+      "fonte_oficial": "https://www.cm-mourao.pt/visitas-guiadas-gratuitas-pelo-patrimonio-vivo-de-mourao/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "53bc5a91-a24d-4eaa-b151-06d4510797d1",
+      "slug": "igreja-de-sao-francisco-mourao",
+      "concelho": "Mourão",
+      "fonte_oficial": "https://www.cm-mourao.pt/visitas-guiadas-gratuitas-pelo-patrimonio-vivo-de-mourao/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "7ac28b0a-41bd-4c4b-80fa-bbb128ebc2db",
+      "slug": "igreja-matriz-de-nossa-senhora-das-candeias-mourao",
+      "concelho": "Mourão",
+      "fonte_oficial": "https://www.cm-mourao.pt/visitas-guiadas-gratuitas-pelo-patrimonio-vivo-de-mourao/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "77505a56-8c3c-4c8d-89be-d6b625aec2c4",
+      "slug": "capela-da-misericordia-de-murca",
+      "concelho": "Murça",
+      "fonte_oficial": "https://www.cm-murca.pt/cmmurca2020/uploads/document/file/3351/orumurca_caderno_l.pdf#page=45",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "ee431af7-3301-4367-b7a3-b1351a6df4ca",
+      "slug": "igreja-matriz-de-murca",
+      "concelho": "Murça",
+      "fonte_oficial": "https://www.cm-murca.pt/cmmurca2020/uploads/document/file/3351/orumurca_caderno_l.pdf#page=45",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "f4bffbab-288f-4464-a484-7ed066e059a1",
+      "slug": "passadicos-do-tinhela-murca",
+      "concelho": "Murça",
+      "fonte_oficial": "https://www.cm-murca.pt/cmmurca2020/uploads/document/file/4270/edicao_1___revista_municipal.pdf#page=12",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "ec845bc0-3a0c-45f1-b541-7ff5ada48aef",
+      "slug": "pelourinho-de-murca",
+      "concelho": "Murça",
+      "fonte_oficial": "https://www.cm-murca.pt/cmmurca2020/uploads/document/file/3351/orumurca_caderno_l.pdf#page=45",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "c343bb90-0dc5-471c-9d49-4be3276617db",
+      "slug": "ponte-romana-e-estrada-romana-do-tinhela-murca",
+      "concelho": "Murça",
+      "fonte_oficial": "https://www.cm-murca.pt/cmmurca2020/uploads/document/file/3351/orumurca_caderno_l.pdf#page=45",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    }
+  ]
+}
