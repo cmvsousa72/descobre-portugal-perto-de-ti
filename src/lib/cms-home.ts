@@ -60,7 +60,7 @@ export function cmsText(site: SiteLayout | undefined, key: CmsTextKey, lang: Lan
 export function cmsActionConfig(site: SiteLayout | undefined, key: CmsActionKey, lang: Language, original: string, href: CmsLink) {
   const action = site?.actions?.[key];
   const label=action?.label?.[lang]?.trim();
-  const legacyCombined=key==="footerAffiliates" && /embaixadores|ambassadors/i.test(label??"");
+  const legacyCombined=(key==="footerAffiliates" && /embaixadores|ambassadors/i.test(label??"")) || (key==="footerCommerce" && /gastronom|food.*local businesses|comércio local|local commerce/i.test(label??""));
   return { label: !legacyCombined && label ? label : original, href: key==="footerAmbassadors" && action?.href==="/afiliados" ? "/embaixadores" : key==="footerAffiliates" && action?.href==="/embaixadores" ? "/afiliados" : action?.href ?? href, visible: !action?.hidden };
 }
 export function publicationFits(content: HomeContent): boolean {

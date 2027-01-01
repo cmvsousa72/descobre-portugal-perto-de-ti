@@ -30,7 +30,7 @@ export function SiteFooter() {
   const qr = cmsActionConfig(site, "footerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
   const municipalities = cmsActionConfig(site, "footerMunicipalities", lang, pt ? "Municípios" : "Municipalities", "/municipios");
   const ambassadors=cmsActionConfig(site,"footerAmbassadors",lang,pt?"Embaixadores":"Ambassadors","/embaixadores");
-  const commerce=cmsActionConfig(site,"footerCommerce",lang,pt?"Gastronomia e Comércio Local":"Food & local businesses","/empresas");
+  const commerce=cmsActionConfig(site,"footerCommerce",lang,pt?"Para empresas":"For businesses","/empresas");
   const affiliates = cmsActionConfig(site, "footerAffiliates", lang, pt ? "Afiliados" : "Affiliates", "/afiliados");
 
   return (
@@ -45,6 +45,7 @@ export function SiteFooter() {
             <h2 className={heading}>{pt ? "Descobrir Portugal" : "Discover Portugal"}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {DISCOVERY_CATEGORIES.map(category => <li key={category.id}><a href={discoveryHref(category.id)} className={footerLink}>{pt ? category.pt : category.en}</a></li>)}
+              <li><a href={discoveryHref("comercio")} className={footerLink}>{pt ? "Comércio Local" : "Local Commerce"}</a></li>
             </ul>
           </nav>
           <nav aria-label={pt ? "Participar" : "Participate"} className="lg:border-l lg:border-white/20 lg:px-6">

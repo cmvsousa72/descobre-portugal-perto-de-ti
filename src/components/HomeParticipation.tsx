@@ -10,7 +10,7 @@ export function HomeParticipation({site,lang}:{site?:SiteLayout|undefined;lang:L
   const qr=cmsActionConfig(site,"footerQr",lang,pt?"QR Grátis":"Free QR","/kit-qr");
   const affiliate=cmsActionConfig(site,"footerAffiliates",lang,pt?"Afiliados":"Affiliates","/afiliados");
   const ambassador=cmsActionConfig(site,"footerAmbassadors",lang,pt?"Embaixadores":"Ambassadors","/embaixadores");
-  const commerce=cmsActionConfig(site,"footerCommerce",lang,pt?"Gastronomia e Comércio Local":"Food & local businesses","/empresas");
+  const commerce=cmsActionConfig(site,"footerCommerce",lang,pt?"Para empresas":"For businesses","/empresas");
   const municipal=cmsActionConfig(site,"footerMunicipalities",lang,pt?"Municípios":"Municipalities","/municipios");
   const cards=[
     {key:"affiliates",action:affiliate,icon:Handshake,position:"0% 0%",tone:"#07374c",accent:"#f8ce35",text:pt?"Promove Portugal e gera rendimento.":"Promote Portugal and earn income."},

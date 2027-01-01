@@ -96,7 +96,7 @@ export const Route = createFileRoute("/empresas/")({
 
 const BUSINESS_CATEGORIES: ReadonlyArray<{ id: CategoryId; label: { pt: string; en: string } }> = [
   { id: "tours", label: { pt: "Tours, barcos e experiências guiadas", en: "Tours, boats and guided experiences" } },
-  { id: "gastronomy", label: { pt: "Gastronomia, vinhos e restauração", en: "Food, wine and restaurants" } },
+  { id: "gastronomy", label: { pt: "Restauração e vinhos", en: "Food, wine and restaurants" } },
   { id: "markets", label: { pt: "Loja, alojamento, mobilidade e comércio local", en: "Shop, accommodation, mobility and local trade" } },
 ];
 

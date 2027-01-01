@@ -16,7 +16,7 @@ const footerActions: ActionDefinition[] = [
   { key: "footerQr", name: "QR gratuito", pt: "QR Grátis", en: "Free QR", href: "/kit-qr" },
   { key: "footerAffiliates", name: "Afiliados", pt: "Afiliados", en: "Affiliates", href: "/afiliados" },
   { key: "footerAmbassadors", name: "Embaixadores", pt: "Embaixadores", en: "Ambassadors", href: "/embaixadores" },
-  { key: "footerCommerce", name: "Gastronomia e Comércio Local", pt: "Gastronomia e Comércio Local", en: "Food & local businesses", href: "/empresas" },
+  { key: "footerCommerce", name: "Para empresas", pt: "Para empresas", en: "For businesses", href: "/empresas" },
   { key: "footerMunicipalities", name: "Municípios", pt: "Municípios", en: "Municipalities", href: "/municipios" },
 ];
 const headerTexts: TextDefinition[] = [

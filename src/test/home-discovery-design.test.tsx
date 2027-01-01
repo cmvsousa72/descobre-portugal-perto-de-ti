@@ -41,6 +41,10 @@ describe("approved Portugal365 visual design", () => {
       expect(filter).toMatchObject({intent:"free", district:"faro", municipality:"Silves", query:category.query, theme:category.theme});
       expect(discoveryFilter(filter, category.id, true)).toMatchObject({intent:"free", query:"", theme:"all"});
     }
+    const commerce=discoveryFilter({...DEFAULT_FILTERS,intent:"free",district:"faro",municipality:"Silves",query:"old"},"comercio");
+    expect(discoveryHref("comercio")).toBe("/?categoria=comercio#explorador");
+    expect(commerce).toMatchObject({intent:"all",theme:"comercio",district:"faro",municipality:"Silves",query:""});
+    expect(discoveryFilter(commerce,"comercio",true)).toMatchObject({intent:"all",theme:"all"});
     const original = {...DEFAULT_FILTERS, query:"X"};
     expect(discoveryFilter(original, "invalid")).toBe(original);
     expect(discoveryFilter(original, "gratis")).toMatchObject({intent:"free", query:"", theme:"all"});
