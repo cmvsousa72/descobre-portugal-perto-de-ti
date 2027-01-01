@@ -1,0 +1,339 @@
+{
+  "data": "2027-01-01",
+  "projeto": "iqzrbkqbueheumabtbuk",
+  "lote": "revisao_lote3",
+  "origem": "db/pt365_crescimento_lote3_20261231.sql",
+  "fase": "preparado_backup_antes_de_actualizacao",
+  "limite_lote": 20,
+  "meta": "1540 novas fichas verificadas; cobertura CRM separada",
+  "nota": "40 slugs dos manifestos lote 3 e lote 4 encontrados em recursos_turisticos; zero na vw_todos_pontos_interesse. 70 fichas Guarda (31/12/2026, cinco por cada concelho) ativas e verificadas no banco, mas sem fotografia associada; não confirmadas integralmente. A sessão SQL atual é postgres sem auth.uid(), pt365_is_admin()=false. A aprovação de fotos tem de respeitar o fluxo pt365_rever_foto e crédito em produção. As duas políticas SELECT true para recursos_turisticos tornam necessário rever o acesso direto anon; nenhuma alteração a esquema ou políticas autorizada. Zero publicações.",
+  "duplicados": "Verificação cruzada das três tabelas para os 20 slugs do lote 3: nenhum ID distinto com slug exato, nome normalizado exato ou coordenadas a menos de 0,00015 graus em ambos os eixos. Revisão manual das 61 fichas dos oito concelhos: não foi identificado conflito de identidade nos três selecionados.",
+  "reconciliacao_lote3": [
+    {
+      "id": "dff2bcc1-f2e9-4fd7-982a-83033b2bc68e",
+      "slug": "castelo-de-alenquer",
+      "concelho": "Alenquer",
+      "fonte": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73238",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "4b428279-2d54-4d9e-9c10-c7824a9bc04d",
+      "slug": "miradouro-alto-da-boavista-alenquer",
+      "concelho": "Alenquer",
+      "fonte": "https://www.freguesiaalenquer.pt/autarquia/noticias/miradouro-do-alto-da-boavista-aberto-em-alenquer",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "75225435-cc60-4e5d-a2d7-c79551999a14",
+      "slug": "parque-urbano-da-romeira-alenquer",
+      "concelho": "Alenquer",
+      "fonte": "https://www.alenquer.pt/noticias/xlii-feira-da-ascensao",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "a1c406ac-7eac-407e-a49a-8de9d455c995",
+      "slug": "pelourinho-aldeia-galega-merceana-alenquer",
+      "concelho": "Alenquer",
+      "fonte": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=70505",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": "CC BY-SA 2.0",
+      "revisao": "evidencia recolhida, pendente"
+    },
+    {
+      "id": "47c1803e-fba2-428d-9c29-81a938d469ff",
+      "slug": "percurso-pedestre-ribafria-pereiro-alenquer",
+      "concelho": "Alenquer",
+      "fonte": "https://www.ufribafriaeppalhacana.pt/freguesia/6-percursos-pedestres/body",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "44251cae-a288-4b04-b3fa-9d852630a307",
+      "slug": "ecoparque-sensorial-pia-do-urso-batalha",
+      "concelho": "Batalha",
+      "fonte": "https://www.e-cultura.pt/patrimonio_item/14269",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "34fb1e06-2cfd-4a00-ac83-3ac77dba7e70",
+      "slug": "pr1-mata-do-cerejal-batalha",
+      "concelho": "Batalha",
+      "fonte": "https://www.descobrirbatalha.pt/visitar/pedestrianismo/",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "a33d11b0-6980-4091-a48d-c7df370038e4",
+      "slug": "pr2-buraco-roto-batalha",
+      "concelho": "Batalha",
+      "fonte": "https://www.descobrirbatalha.pt/visitar/pedestrianismo/",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "845c37bc-8a13-4bb0-9d40-516d2bf6a256",
+      "slug": "pr3-rota-dos-moinhos-batalha",
+      "concelho": "Batalha",
+      "fonte": "https://www.descobrirbatalha.pt/visitar/pedestrianismo/",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "14f5b38c-99b8-4032-9e7c-2585b759f201",
+      "slug": "pr4-caminho-ferro-mineiro-lena-batalha",
+      "concelho": "Batalha",
+      "fonte": "https://www.descobrirbatalha.pt/visitar/pedestrianismo/",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "203397d3-8725-44a6-a5c5-6c63bb08148e",
+      "slug": "bairros-ferroviarios-entroncamento",
+      "concelho": "Entroncamento",
+      "fonte": "https://visitentroncamento.pt/",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "68390160-09fb-437e-a32a-bfa944540af4",
+      "slug": "jardim-afonso-serrao-lopes-entroncamento",
+      "concelho": "Entroncamento",
+      "fonte": "https://cm-entroncamento.pt/index.php/visitar/espacos-verdes",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "bac59666-4156-4c6e-a5d0-bc3ff0cd0a26",
+      "slug": "jardim-jose-pereira-caldas-entroncamento",
+      "concelho": "Entroncamento",
+      "fonte": "https://cm-entroncamento.pt/index.php/visitar/espacos-verdes",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "b00e06aa-7d29-4272-b3b3-89afd93b8f09",
+      "slug": "jardim-locomotiva-094-entroncamento",
+      "concelho": "Entroncamento",
+      "fonte": "https://www.entroncamentoonline.pt/portal/locomotiva-historica-do-entroncamento-esta-a-ser-reabilitada-apos-anos-de-abandono/",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "83147294-e67a-4075-9379-12194876a0c0",
+      "slug": "parque-verde-do-bonito-entroncamento",
+      "concelho": "Entroncamento",
+      "fonte": "https://cm-entroncamento.pt/index.php/visitar/espacos-verdes",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "69c89ce3-65a8-4306-aeb5-6f8f2d87abf6",
+      "slug": "anta-de-pendilhe-vila-nova-paiva",
+      "concelho": "Vila Nova de Paiva",
+      "fonte": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73159",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": "CC BY-SA 2.5",
+      "revisao": "evidencia recolhida, pendente"
+    },
+    {
+      "id": "3c31a84b-a9d4-4fe4-a90f-5fd14d4b82fb",
+      "slug": "pelourinho-de-alhais-vila-nova-paiva",
+      "concelho": "Vila Nova de Paiva",
+      "fonte": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73397",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "evidencia recolhida, pendente"
+    },
+    {
+      "id": "de393e5f-5254-4e37-86d9-022338fdcf8c",
+      "slug": "pr1-rota-do-paiva-vila-nova-paiva",
+      "concelho": "Vila Nova de Paiva",
+      "fonte": "https://addlap.pt/rota.php?id=16",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "fc076614-4f6a-4d3e-b82c-3541e3bd6251",
+      "slug": "praia-fluvial-fraguas-vila-nova-paiva",
+      "concelho": "Vila Nova de Paiva",
+      "fonte": "https://www.dareyouspot.com/PointsOfInterest/Details/2869/praia-fluvial-de-fraguas",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    },
+    {
+      "id": "4d1a62d2-5a66-4bf0-a192-665d1711b3b7",
+      "slug": "via-crucis-fraguas-vila-nova-paiva",
+      "concelho": "Vila Nova de Paiva",
+      "fonte": "https://viacrucisfraguas.cm-vnpaiva.pt/",
+      "estado": "pendente_confirmacao",
+      "verificado": false,
+      "licenca": null,
+      "revisao": "por rever"
+    }
+  ],
+  "revisoes": [
+    {
+      "tabela": "recursos_turisticos",
+      "slug": "pelourinho-aldeia-galega-merceana-alenquer",
+      "id": "a1c406ac-7eac-407e-a49a-8de9d455c995",
+      "concelho": "Alenquer",
+      "backup_campos_afetados": {
+        "id": "a1c406ac-7eac-407e-a49a-8de9d455c995",
+        "slug": "pelourinho-aldeia-galega-merceana-alenquer",
+        "nome": "Pelourinho de Aldeia Galega da Merceana",
+        "concelho": "Alenquer",
+        "latitude": 39.081852,
+        "longitude": -9.112103,
+        "morada": null,
+        "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=70505",
+        "website": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=70505",
+        "preco_entrada": null,
+        "horarios": null,
+        "descricao": "Monumento nacional no largo da povoação, associado à memória do antigo concelho. Observação exterior.",
+        "estado_funcionamento": "pendente_confirmacao",
+        "verificado": false,
+        "imagem_url": null,
+        "updated_at": "2026-12-31 18:34:41.300627+00",
+        "created_at": "2026-12-31 18:34:41.300627+00"
+      },
+      "proposta": {
+        "morada": "Largo do Pelourinho, Aldeia Galega da Merceana",
+        "website": "https://www.misericordia-merceana.pt/service-post/igreja/",
+        "preco_entrada": null,
+        "descricao": "Pelourinho manuelino diante da antiga Casa da Rainha, atual sede da Junta de Freguesia. A coluna espiralada e a decoração vegetal em pedra recordam o antigo concelho. A proposta é observar o monumento a partir do largo.",
+        "localizacao": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=70505 (39.081852, -9.112103, Largo do Pelourinho).",
+        "acesso": "https://portalautarquico.dgal.gov.pt/pt-PT/entidades-locais/freguesias/aldeia-galega-da-merceana-e-aldeia-gavinha--alenquer-/ (Junta no largo); https://www.misericordia-merceana.pt/service-post/igreja/ (localização do monumento). Observação exterior no largo; não encontrada indicação explícita de gratuitidade, pelo que preço fica nulo.",
+        "foto": {
+          "source": "https://commons.wikimedia.org/wiki/File:Pelourinho_da_Aldeia_Galega_da_Merceana_-_Portugal_(49547002191).jpg",
+          "author": "Vitor Oliveira",
+          "title": "Pelourinho da Aldeia Galega da Merceana - Portugal (49547002191).jpg",
+          "license": "CC BY-SA 2.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "original": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Pelourinho_da_Aldeia_Galega_da_Merceana_-_Portugal_%2849547002191%29.jpg",
+          "evidence": "Fotografia do capitel visualizada num recorte Mapcarta proveniente do mesmo ficheiro Commons; Commons confirma autoria, licença, local da câmara próximo do ponto oficial. Confirmar visualmente o original integral e crédito na produção."
+        }
+      },
+      "estado": "pendente_confirmacao",
+      "verificado": false
+    },
+    {
+      "tabela": "recursos_turisticos",
+      "slug": "anta-de-pendilhe-vila-nova-paiva",
+      "id": "69c89ce3-65a8-4306-aeb5-6f8f2d87abf6",
+      "concelho": "Vila Nova de Paiva",
+      "backup_campos_afetados": {
+        "id": "69c89ce3-65a8-4306-aeb5-6f8f2d87abf6",
+        "slug": "anta-de-pendilhe-vila-nova-paiva",
+        "nome": "Anta de Pendilhe (Casa da Moira)",
+        "concelho": "Vila Nova de Paiva",
+        "latitude": 40.898119,
+        "longitude": -7.823702,
+        "morada": null,
+        "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73159",
+        "website": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73159",
+        "preco_entrada": null,
+        "horarios": null,
+        "descricao": "Monumento megalítico protegido, conhecido localmente como Casa da Moira. Verificar caminho de acesso público e conservação.",
+        "estado_funcionamento": "pendente_confirmacao",
+        "verificado": false,
+        "imagem_url": null,
+        "updated_at": "2026-12-31 18:34:41.300627+00",
+        "created_at": "2026-12-31 18:34:41.300627+00"
+      },
+      "proposta": {
+        "morada": "Rua do Ribeirinho, Pendilhe",
+        "website": "https://www.visitviseudaolafoes.pt/cultural/orca-de-pendilhe/",
+        "preco_entrada": "Gratuito",
+        "descricao": "A Orca de Pendilhe, também conhecida como Casa da Moira, é um monumento funerário pré-histórico. A câmara de pedra conserva a laje de cobertura e parte do corredor. A visita é livre e gratuita, por um caminho rural; respeite o monumento e a sinalização local.",
+        "localizacao": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73159 (40.898119, -7.823702); https://culturacentro.ccdrc.pt/pt/mapa/ficha-patrimonio/?patrimonioId=9674 (40.898149, -7.823624, concordância aproximada).",
+        "acesso": "https://www.visitviseudaolafoes.pt/cultural/orca-de-pendilhe/ (entrada gratuita, acesso livre, caminho rural, bom estado).",
+        "foto": {
+          "source": "https://commons.wikimedia.org/wiki/File:Anta_orca_de_pendilhe_0486.JPG",
+          "author": "João Carvalho",
+          "title": "Anta orca de pendilhe 0486.JPG",
+          "license": "CC BY-SA 2.5",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+          "original": "https://upload.wikimedia.org/wikipedia/commons/2/23/Anta_orca_de_pendilhe_0486.JPG",
+          "evidence": "Identidade confirmada na ficha Commons (DGPC 73159), fotografia visualizada em Mapcarta e mesma referência de imagem na página regional de turismo. A imagem não foi aplicada. Confirmar URL de entrega e crédito na produção antes da publicação."
+        }
+      },
+      "estado": "pendente_confirmacao",
+      "verificado": false
+    },
+    {
+      "tabela": "recursos_turisticos",
+      "slug": "pelourinho-de-alhais-vila-nova-paiva",
+      "id": "3c31a84b-a9d4-4fe4-a90f-5fd14d4b82fb",
+      "concelho": "Vila Nova de Paiva",
+      "backup_campos_afetados": {
+        "id": "3c31a84b-a9d4-4fe4-a90f-5fd14d4b82fb",
+        "slug": "pelourinho-de-alhais-vila-nova-paiva",
+        "nome": "Pelourinho de Alhais",
+        "concelho": "Vila Nova de Paiva",
+        "latitude": 40.863118,
+        "longitude": -7.706076,
+        "morada": null,
+        "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73397",
+        "website": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73397",
+        "preco_entrada": null,
+        "horarios": null,
+        "descricao": "Pelourinho histórico implantado sobre um afloramento granítico no largo central de Alhais. Observação exterior.",
+        "estado_funcionamento": "pendente_confirmacao",
+        "verificado": false,
+        "imagem_url": null,
+        "updated_at": "2026-12-31 18:34:41.300627+00",
+        "created_at": "2026-12-31 18:34:41.300627+00"
+      },
+      "proposta": {
+        "morada": "Largo da Praça, Alhais",
+        "website": "https://www.visitviseudaolafoes.pt/cultural/pelourinho-de-alhais/",
+        "preco_entrada": "Gratuito",
+        "descricao": "No Largo da Praça de Alhais, um pelourinho do século XVI ergue-se diretamente sobre uma grande rocha de granito. A coluna e o capitel recordam a autonomia histórica da povoação. O acesso pelo largo é livre e gratuito.",
+        "localizacao": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73397 e https://culturacentro.ccdrc.pt/pt/mapa/ficha-patrimonio/?patrimonioId=9675 (40.863118, -7.706076).",
+        "acesso": "https://www.visitviseudaolafoes.pt/cultural/pelourinho-de-alhais/ (resultado indexado: Entrada Gratuita, Acesso Livre, Via pavimentada; abertura direta apresentou verificação anti-bot).",
+        "foto": null
+      },
+      "estado": "pendente_confirmacao",
+      "verificado": false
+    }
+  ]
+}
