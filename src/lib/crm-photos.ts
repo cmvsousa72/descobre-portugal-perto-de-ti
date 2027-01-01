@@ -17,6 +17,14 @@ export interface PhotoRecord {
   distrito: string;
   concelho: string;
   imagem_url: string | null;
+  estado_funcionamento?: string | null;
+  verificado?: boolean | null;
+}
+
+/** Visibility condition used by the public inventory policies. Unknown fields are not classified. */
+export function isPhotoRecordUnpublished(row: PhotoRecord): boolean {
+  return row.estado_funcionamento !== undefined && row.verificado !== undefined &&
+    !(row.estado_funcionamento === "ativo" && row.verificado === true);
 }
 
 export function recordKey(row: PhotoRecord): string {
