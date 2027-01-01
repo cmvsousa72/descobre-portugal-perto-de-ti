@@ -28,271 +28,271 @@
     }
   ],
   "sinalizadas_para_revisao_duplicados": {
-    "fichas_distintas": 19,
+    "fichas_distintas": 34,
     "correspondencias": [
       {
         "id": "75fcf35d-9d9c-463b-8132-716d64bb5952",
+        "tabela": "monumentos",
         "nome": "Castelo de Paderne",
         "slug": "castelo-de-paderne",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Albufeira",
         "existente_id": "fa550edc-81db-4128-b12a-851c5072ed58",
+        "existente_tabela": "monumentos",
         "existente_nome": "Castelo de Paderne",
         "existente_slug": "castelo-de-paderne-albufeira",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "75fcf35d-9d9c-463b-8132-716d64bb5952",
+        "tabela": "monumentos",
         "nome": "Castelo de Paderne",
         "slug": "castelo-de-paderne",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Albufeira",
         "existente_id": "dfba4b6c-31ef-48dd-ae5d-5ef6ad6fb000",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Castelo de Paderne",
         "existente_slug": "castelo-de-paderne-albufeira",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "52b5fff6-0351-47d7-80a6-fb780e782ac9",
+        "tabela": "monumentos",
         "nome": "Santuário do Bom Jesus do Monte",
         "slug": "santuario-bom-jesus-do-monte-braga",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Braga",
         "existente_id": "ba21236e-c375-4c04-aa5e-0a91d257b4b4",
+        "existente_tabela": "monumentos",
         "existente_nome": "Santuário do Bom Jesus do Monte",
         "existente_slug": "santuario-do-bom-jesus-do-monte-braga",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "5354a1c3-399c-4a24-a7a7-ed590a9232cd",
+        "tabela": "monumentos",
         "nome": "Castelo de Monforte de Rio Livre",
         "slug": "castelo-de-monforte-de-rio-livre",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Chaves",
         "existente_id": "5efa3e3a-097f-42ed-afda-b5b7d4c63101",
+        "existente_tabela": "monumentos",
         "existente_nome": "Castelo de Monforte de Rio Livre",
         "existente_slug": "castelo-de-monforte-rio-livre",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "8d172ed7-ab82-4e6f-b99d-cf51409d0f0c",
+        "tabela": "recursos_turisticos",
         "nome": "Cromeleque dos Almendres",
         "slug": "cromeleque-dos-almendres-evora",
-        "motivo": "nome e concelho iguais",
-        "tabela": "recursos_turisticos",
         "concelho": "Évora",
         "existente_id": "bf72516d-4c90-4242-9ee7-0a62e0084206",
+        "existente_tabela": "monumentos",
         "existente_nome": "Cromeleque dos Almendres",
         "existente_slug": "cromeleque-dos-almendres",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "6401166f-e5c1-4c24-a957-a0747ca283e6",
+        "tabela": "recursos_turisticos",
         "nome": "Praia Fluvial do Alamal",
         "slug": "praia-fluvial-do-alamal",
-        "motivo": "nome e concelho iguais",
-        "tabela": "recursos_turisticos",
         "concelho": "Gavião",
         "existente_id": "f8270ed2-66d9-4350-8b34-ab77c34e9e18",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Praia Fluvial do Alamal",
         "existente_slug": "praia-fluvial-do-alamal-gaviao",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "b45a5670-2712-4d3f-bec0-45e65bb531aa",
+        "tabela": "monumentos",
         "nome": "Paço dos Duques de Bragança",
         "slug": "paco-dos-duques-de-braganca",
-        "motivo": "slug igual",
-        "tabela": "monumentos",
         "concelho": "Guimarães",
         "existente_id": "33ac3134-f07f-489e-a259-8ee88e17736b",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Paço dos Duques de Bragança",
         "existente_slug": "paco-dos-duques-de-braganca",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "5690d16d-921f-4168-acc0-5e07e7fd485c",
+        "tabela": "monumentos",
         "nome": "Castelo de São Jorge",
         "slug": "castelo-de-sao-jorge-lisboa",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Lisboa",
         "existente_id": "4d1d83a9-7ae4-4a4b-bbe0-59db83865fc6",
+        "existente_tabela": "monumentos",
         "existente_nome": "Castelo de São Jorge",
         "existente_slug": "castelo-de-sao-jorge",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "5690d16d-921f-4168-acc0-5e07e7fd485c",
+        "tabela": "monumentos",
         "nome": "Castelo de São Jorge",
         "slug": "castelo-de-sao-jorge-lisboa",
-        "motivo": "slug igual",
-        "tabela": "monumentos",
         "concelho": "Lisboa",
         "existente_id": "692dc485-9368-4917-ad87-caa237ba3c2a",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Castelo de São Jorge",
         "existente_slug": "castelo-de-sao-jorge-lisboa",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "9b1a3693-e639-4523-a7ad-2719e3e39fad",
+        "tabela": "monumentos",
         "nome": "Mosteiro dos Jerónimos",
         "slug": "mosteiro-dos-jeronimos-lisboa",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Lisboa",
         "existente_id": "1e666e1f-e39c-4e70-a418-5ceb66460d6a",
+        "existente_tabela": "monumentos",
         "existente_nome": "Mosteiro dos Jerónimos",
         "existente_slug": "mosteiro-dos-jeronimos",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "9b1a3693-e639-4523-a7ad-2719e3e39fad",
+        "tabela": "monumentos",
         "nome": "Mosteiro dos Jerónimos",
         "slug": "mosteiro-dos-jeronimos-lisboa",
-        "motivo": "slug igual",
-        "tabela": "monumentos",
         "concelho": "Lisboa",
         "existente_id": "10c2dd76-b886-4b9c-afee-5e069e7040ca",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Mosteiro dos Jerónimos (Claustro e Igreja)",
         "existente_slug": "mosteiro-dos-jeronimos-lisboa",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "slug igual"
       },
       {
         "id": "9fad438c-6381-4ea9-8ca9-118d7ea1efe9",
+        "tabela": "monumentos",
         "nome": "Torre de Belém",
         "slug": "torre-de-belem-lisboa",
-        "motivo": "slug igual",
-        "tabela": "monumentos",
         "concelho": "Lisboa",
         "existente_id": "2fe8bead-4992-4d18-ac88-2f37ca4bec87",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Torre de Belém",
         "existente_slug": "torre-de-belem-lisboa",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "9fad438c-6381-4ea9-8ca9-118d7ea1efe9",
+        "tabela": "monumentos",
         "nome": "Torre de Belém",
         "slug": "torre-de-belem-lisboa",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Lisboa",
         "existente_id": "60377d4d-7c0d-4f07-81a2-f9862db9d9c1",
+        "existente_tabela": "monumentos",
         "existente_nome": "Torre de Belém",
         "existente_slug": "torre-de-belem",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "0fd07fc8-d198-4703-b3a9-0ce306d04390",
+        "tabela": "monumentos",
         "nome": "Farol de Leça (Boa Nova)",
         "slug": "farol-de-leca-matosinhos",
-        "motivo": "slug igual",
-        "tabela": "monumentos",
         "concelho": "Matosinhos",
         "existente_id": "885a8eca-781e-4661-9c3d-158234424d9a",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Farol de Leça (Boa Nova)",
         "existente_slug": "farol-de-leca-matosinhos",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "e44d8c95-c752-4af4-a302-7acbd643ce26",
+        "tabela": "monumentos",
         "nome": "Concatedral de Miranda do Douro",
         "slug": "concatedral-de-miranda-do-douro",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Miranda do Douro",
         "existente_id": "a861ec51-6613-4d65-953d-2f911c43eb0c",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Concatedral de Miranda do Douro",
         "existente_slug": "concatedral-de-miranda-do-douro-miranda-do-douro",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "3b0f5e6b-7691-429e-b4de-bf2ae7d04390",
+        "tabela": "recursos_turisticos",
         "nome": "Praia Fluvial de Monsaraz (Centro Náutico)",
         "slug": "praia-fluvial-de-monsaraz-alqueva",
-        "motivo": "nome e concelho iguais",
-        "tabela": "recursos_turisticos",
         "concelho": "Reguengos de Monsaraz",
         "existente_id": "de7e6b32-1e85-4368-ba1c-320e2bcf0aae",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Praia Fluvial de Monsaraz (Centro Náutico)",
         "existente_slug": "praia-fluvial-de-monsaraz",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "dfdd5603-0112-4d52-aafe-d3182f329b51",
+        "tabela": "monumentos",
         "nome": "Palácio Nacional da Pena",
         "slug": "palacio-nacional-da-pena-sintra",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Sintra",
         "existente_id": "85449c21-3150-4eff-884d-682f9be8e2c2",
+        "existente_tabela": "monumentos",
         "existente_nome": "Palácio Nacional da Pena",
         "existente_slug": "palacio-nacional-da-pena",
-        "existente_tabela": "monumentos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "6e6dff6f-0aaa-4129-8df7-8621e6ba3d84",
+        "tabela": "monumentos",
         "nome": "Quinta da Regaleira",
         "slug": "quinta-da-regaleira-sintra",
-        "motivo": "proximidade e nome parecido",
-        "tabela": "monumentos",
         "concelho": "Sintra",
         "existente_id": "020b1dfe-595e-42db-b5bf-fe876835b1e7",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Jardins da Quinta da Regaleira",
         "existente_slug": "jardins-da-quinta-da-regaleira",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome contido no outro"
       },
       {
         "id": "aef9913c-2943-40b2-9e04-af4b6851a7cb",
+        "tabela": "monumentos",
         "nome": "Ponte Fortificada de Ucanha",
         "slug": "ponte-fortificada-de-ucanha",
-        "motivo": "nome e concelho iguais",
-        "tabela": "monumentos",
         "concelho": "Tarouca",
         "existente_id": "184faca0-c3d4-4055-a261-77cb90ed5d2c",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Ponte Fortificada de Ucanha",
         "existente_slug": "ponte-fortificada-de-ucanha-tarouca",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "956660a2-8f26-48a6-abe7-3d6e4065d880",
+        "tabela": "recursos_turisticos",
         "nome": "Ruínas Romanas de São Cucufate (Vidigueira)",
         "slug": "ruinas-romanas-de-sao-cucufate-vidigueira",
-        "motivo": "slug igual",
-        "tabela": "recursos_turisticos",
         "concelho": "Vidigueira",
         "existente_id": "a9c83c65-c417-4dcc-8770-c4f5771a026c",
+        "existente_tabela": "monumentos",
         "existente_nome": "Ruínas Romanas de São Cucufate",
         "existente_slug": "ruinas-romanas-de-sao-cucufate-vidigueira",
-        "existente_tabela": "monumentos"
+        "motivo": "slug igual"
       },
       {
         "id": "88d0fe35-220b-4125-95a4-4b14de38a6eb",
+        "tabela": "recursos_turisticos",
         "nome": "Praia Fluvial de Fernandaires",
         "slug": "praia-fluvial-de-fernandaires",
-        "motivo": "nome e concelho iguais",
-        "tabela": "recursos_turisticos",
         "concelho": "Vila de Rei",
         "existente_id": "2cadd180-dc4a-46d2-8a93-231795eaf62f",
+        "existente_tabela": "recursos_turisticos",
         "existente_nome": "Praia Fluvial de Fernandaires",
         "existente_slug": "praia-fluvial-de-fernandaires-vila-de-rei",
-        "existente_tabela": "recursos_turisticos"
+        "motivo": "nome normalizado e concelho iguais"
       },
       {
         "id": "45d2016d-fa0c-47f2-b06a-17cf715c5118",
+        "tabela": "monumentos",
         "nome": "Fortaleza de Cacela Velha",
         "slug": "fortaleza-de-cacela-velha",
-        "motivo": "proximidade e nome parecido",
-        "tabela": "monumentos",
         "concelho": "Vila Real de Santo António",
         "existente_id": "5199b59a-c7c3-480e-827d-2fa90edf533e",
+        "existente_tabela": "monumentos",
         "existente_nome": "Fortaleza de Cacela",
         "existente_slug": "fortaleza-de-cacela-velha-vila-real-santo-antonio",
-        "existente_tabela": "monumentos"
+        "motivo": "nome contido no outro"
       },
       {
         "id": "3c6ca475-83b1-4f89-b990-241cb609bdc6",
@@ -305,9 +305,201 @@
         "existente_nome": "Ponte Medieval de Ponte de Lima",
         "existente_slug": "ponte-romana-e-medieval-ponte-de-lima",
         "existente_tabela": "monumentos"
+      },
+      {
+        "id": "6b1ef3c4-9bbf-47be-b74a-4eeb0231a1ce",
+        "tabela": "monumentos",
+        "nome": "Farol da Ponta do Pargo (Madeira)",
+        "slug": "farol-da-ponta-do-pargo-madeira",
+        "concelho": "Calheta",
+        "existente_id": "dd309717-2a4a-467c-9099-8073505f1b5c",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Farol da Ponta do Pargo",
+        "existente_slug": "farol-da-ponta-do-pargo-calheta",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "e8ba6057-7b03-4e06-8205-139138e00a46",
+        "tabela": "recursos_turisticos",
+        "nome": "Praia Fluvial das Rocas (Castanheira de Pera)",
+        "slug": "praia-fluvial-das-rocas",
+        "concelho": "Castanheira de Pera",
+        "existente_id": "c08eb8b9-6925-4b9c-98a8-0a42433bd6fe",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Praia das Rocas (Castanheira de Pera)",
+        "existente_slug": "praia-fluvial-das-rocas-castanheira-de-pera",
+        "motivo": "slug sem concelho coincide"
+      },
+      {
+        "id": "8e80ea37-85d6-4093-9621-d068d7c71776",
+        "tabela": "recursos_turisticos",
+        "nome": "Jardim do Paço Episcopal (Castelo Branco)",
+        "slug": "jardim-do-paco-episcopal-castelo-branco",
+        "concelho": "Castelo Branco",
+        "existente_id": "c1c37c7d-88dc-40f0-812b-9b6bd87d5f07",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Jardim do Paço Episcopal",
+        "existente_slug": "jardim-paco-episcopal-castelo-branco",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "7339bf97-d713-4327-8de7-e2315ff621ea",
+        "tabela": "recursos_turisticos",
+        "nome": "Poço da Ribeira do Ferreiro (Alagoinha, Flores)",
+        "slug": "poco-da-ribeira-do-ferreiro-flores",
+        "concelho": "Lajes das Flores",
+        "existente_id": "94fefa26-ed00-437b-82a4-2a42ab0507bf",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Poço da Ribeira do Ferreiro (Alagoinha)",
+        "existente_slug": "poco-da-ribeira-do-ferreiro-lajes-das-flores",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "598ec44a-74f0-4957-81d1-ea8e984d6bf2",
+        "tabela": "recursos_turisticos",
+        "nome": "Fonte Benémola",
+        "slug": "fonte-benemola",
+        "concelho": "Loulé",
+        "existente_id": "7e5fb67c-5d0d-400b-816d-b72509da3b96",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Trilho da Fonte Benémola (Paisagem Protegida Local)",
+        "existente_slug": "trilho-fonte-benemola-loule",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "0431c94d-12a3-4e35-8271-81550f59af05",
+        "tabela": "recursos_turisticos",
+        "nome": "Aldeia do Xisto da Cerdeira (Serra da Lousã)",
+        "slug": "aldeia-do-xisto-da-cerdeira",
+        "concelho": "Lousã",
+        "existente_id": "aaf3f9e2-a283-4837-816c-497d3a241a9d",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Aldeia do Xisto da Cerdeira",
+        "existente_slug": "aldeia-do-xisto-da-cerdeira-lousa",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "608f2b09-64cd-4704-9c1c-89b3e4423ce1",
+        "tabela": "recursos_turisticos",
+        "nome": "Cidade Romana de Ammaia (São Salvador da Aramenha)",
+        "slug": "cidade-romana-de-ammaia-marvao",
+        "concelho": "Marvão",
+        "existente_id": "351606a1-51a7-4246-90e2-d380b1442068",
+        "existente_tabela": "monumentos",
+        "existente_nome": "Cidade Romana de Ammaia",
+        "existente_slug": "cidade-romana-de-ammaia",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "0da92d52-4e0c-45bd-a815-4dd645e23fd0",
+        "tabela": "monumentos",
+        "nome": "Castelo de Penas Roias",
+        "slug": "castelo-de-penas-roias-mogadouro",
+        "concelho": "Mogadouro",
+        "existente_id": "230159d7-2894-477c-82a0-51ec14508023",
+        "existente_tabela": "monumentos",
+        "existente_nome": "Castelo de Penas Róias",
+        "existente_slug": "castelo-de-penas-roias",
+        "motivo": "nome normalizado e concelho iguais"
+      },
+      {
+        "id": "9243bf2c-4aea-4234-9629-58fd4c653962",
+        "tabela": "recursos_turisticos",
+        "nome": "Grutas do Escoural",
+        "slug": "grutas-do-escoural-montemor",
+        "concelho": "Montemor-o-Novo",
+        "existente_id": "67d61da9-2318-4941-a35a-8d8dc5440c50",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Gruta do Escoural (Centro Interpretativo)",
+        "existente_slug": "grutas-do-escoural-montemor-o-novo",
+        "motivo": "slug sem concelho coincide"
+      },
+      {
+        "id": "19cac700-4cd5-4eaf-8b37-77dd41b9c0c5",
+        "tabela": "recursos_turisticos",
+        "nome": "Praia Fluvial da Amieira (Portel)",
+        "slug": "praia-fluvial-da-amieira-portel",
+        "concelho": "Portel",
+        "existente_id": "f864a6fd-3c91-4788-87c2-3c8b1da03627",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Praia Fluvial da Amieira",
+        "existente_slug": "praia-fluvial-da-amieira",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "3b0f5e6b-7691-429e-b4de-bf2ae7d04390",
+        "tabela": "recursos_turisticos",
+        "nome": "Praia Fluvial de Monsaraz (Centro Náutico)",
+        "slug": "praia-fluvial-de-monsaraz-alqueva",
+        "concelho": "Reguengos de Monsaraz",
+        "existente_id": "10a6ef38-10c3-4b78-8b62-22d33b197ad1",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Praia Fluvial de Monsaraz",
+        "existente_slug": "praia-fluvial-de-monsaraz-reguengos",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "3d185030-e7c7-49ab-a567-d527c371e529",
+        "tabela": "monumentos",
+        "nome": "Santuário de Nossa Senhora da Lapa (Sernancelhe)",
+        "slug": "santuario-nossa-senhora-da-lapa",
+        "concelho": "Sernancelhe",
+        "existente_id": "56d15691-91ce-4bfc-872f-56c2ad277946",
+        "existente_tabela": "monumentos",
+        "existente_nome": "Santuário de Nossa Senhora da Lapa",
+        "existente_slug": "santuario-nossa-senhora-da-lapa-sernancelhe",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "70664311-4fc2-4670-bbd4-fbed5f1ac483",
+        "tabela": "monumentos",
+        "nome": "Farol do Cabo Espichel (Sesimbra)",
+        "slug": "farol-do-cabo-espichel-sesimbra",
+        "concelho": "Sesimbra",
+        "existente_id": "66c5c997-8f1c-4178-a2a7-e705a4aec80d",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Cabo Espichel",
+        "existente_slug": "cabo-espichel-sesimbra",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "8d3662ed-7e6f-41ca-86f9-aa290ff0133b",
+        "tabela": "monumentos",
+        "nome": "Farol do Cabo da Roca (Sintra)",
+        "slug": "farol-do-cabo-da-roca-sintra",
+        "concelho": "Sintra",
+        "existente_id": "d6ec551f-753f-46b0-92bc-ff02e9d3a601",
+        "existente_tabela": "recursos_turisticos",
+        "existente_nome": "Cabo da Roca (Sintra)",
+        "existente_slug": "cabo-da-roca-sintra",
+        "motivo": "nome contido no outro"
+      },
+      {
+        "id": "020b6da8-0aae-4df1-b475-b5799dea2610",
+        "tabela": "monumentos",
+        "nome": "Santuário de Santa Luzia (Viana do Castelo)",
+        "slug": "santuario-de-santa-luzia-viana",
+        "concelho": "Viana do Castelo",
+        "existente_id": "e3a81652-a36e-4e7f-985a-c820b4620b9d",
+        "existente_tabela": "monumentos",
+        "existente_nome": "Santuário do Sagrado Coração de Jesus (Santa Luzia)",
+        "existente_slug": "santuario-de-santa-luzia-viana-do-castelo",
+        "motivo": "slug sem concelho coincide"
+      },
+      {
+        "id": "373067ec-dc88-4c50-a65d-2a24d14bdbd8",
+        "tabela": "monumentos",
+        "nome": "Domus Municipalis de Bragança",
+        "slug": "domus-municipalis-braganca",
+        "concelho": "Bragança",
+        "existente_id": "746c3d53-d313-4323-9451-8df7a05f7fbc",
+        "existente_tabela": "monumentos",
+        "existente_nome": "Castelo de Bragança e Domus Municipalis",
+        "existente_slug": "castelo-de-braganca",
+        "motivo": "Possível sobreposição, ficha pública combina dois monumentos; verificar âmbito antes de decidir."
       }
     ],
-    "nota": "Candidatos para resolução editorial, não apagados nem alterados. Em particular Quinta da Regaleira/Jardins pode ser uma relação de parte e todo."
+    "nota": "Candidatos para resolução editorial, não apagados nem alterados. Foram usados slug, nome e concelho, normalização de acentos, inclusão de nomes e análise manual. Relações parte/todo (Regaleira/Jardins, Fonte Benémola/trilho, faróis/cabos, Domus/Castelo) não equivalem necessariamente a duplicados."
   },
   "bloqueios": [
     {
@@ -316,6 +508,13 @@
       "slug": "pelourinho-de-torre-de-moncorvo",
       "motivo": "Descrição da estrutura intacta incompatível com inventário patrimonial, que refere desmontagem; necessita revisão de identidade e acesso.",
       "fonte": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73348"
+    },
+    {
+      "tabela": "recursos_turisticos",
+      "id": "0097c79d-4c77-4b74-8889-d68ac7ebd3a0",
+      "slug": "pelourinho-de-ega-condeixa",
+      "motivo": "Junta confirma que pode ser observado por viajantes na EN342; acesso pedonal e zona segura de paragem continuam por confirmar.",
+      "fonte": "https://www.jf-ega.pt/freguesia/21-patrimonio_edificado/100"
     }
   ],
   "backup": "pt365_editorial_private.backups_fichas; lote recuperacao-20270101-01",
