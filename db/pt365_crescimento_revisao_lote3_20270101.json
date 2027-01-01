@@ -3,7 +3,7 @@
   "projeto": "iqzrbkqbueheumabtbuk",
   "lote": "revisao_lote3",
   "origem": "db/pt365_crescimento_lote3_20261231.sql",
-  "fase": "preparado_backup_antes_de_actualizacao",
+  "fase": "revisao_documental_aplicada_rascunhos",
   "limite_lote": 20,
   "meta": "1540 novas fichas verificadas; cobertura CRM separada",
   "nota": "40 slugs dos manifestos lote 3 e lote 4 encontrados em recursos_turisticos; zero na vw_todos_pontos_interesse. 70 fichas Guarda (31/12/2026, cinco por cada concelho) ativas e verificadas no banco, mas sem fotografia associada; não confirmadas integralmente. A sessão SQL atual é postgres sem auth.uid(), pt365_is_admin()=false. A aprovação de fotos tem de respeitar o fluxo pt365_rever_foto e crédito em produção. As duas políticas SELECT true para recursos_turisticos tornam necessário rever o acesso direto anon; nenhuma alteração a esquema ou políticas autorizada. Zero publicações.",
@@ -253,7 +253,21 @@
         }
       },
       "estado": "pendente_confirmacao",
-      "verificado": false
+      "verificado": false,
+      "resultado": {
+        "id": "a1c406ac-7eac-407e-a49a-8de9d455c995",
+        "slug": "pelourinho-aldeia-galega-merceana-alenquer",
+        "concelho": "Alenquer",
+        "morada": "Largo do Pelourinho, Aldeia Galega da Merceana",
+        "website": "https://www.misericordia-merceana.pt/service-post/igreja/",
+        "preco_entrada": null,
+        "descricao": "Pelourinho manuelino diante da antiga Casa da Rainha, atual sede da Junta de Freguesia. A coluna espiralada e a decoração vegetal em pedra recordam o antigo concelho. A proposta é observar o monumento a partir do largo.",
+        "updated_at": "2027-01-01 03:27:24.320505+00",
+        "estado_funcionamento": "pendente_confirmacao",
+        "verificado": false,
+        "imagem_url": null
+      },
+      "revisao_documental": "aplicada e confirmada, sem fotografia nem publicação"
     },
     {
       "tabela": "recursos_turisticos",
@@ -297,7 +311,21 @@
         }
       },
       "estado": "pendente_confirmacao",
-      "verificado": false
+      "verificado": false,
+      "resultado": {
+        "id": "69c89ce3-65a8-4306-aeb5-6f8f2d87abf6",
+        "slug": "anta-de-pendilhe-vila-nova-paiva",
+        "concelho": "Vila Nova de Paiva",
+        "morada": "Rua do Ribeirinho, Pendilhe",
+        "website": "https://www.visitviseudaolafoes.pt/cultural/orca-de-pendilhe/",
+        "preco_entrada": "Gratuito",
+        "descricao": "A Orca de Pendilhe, também conhecida como Casa da Moira, é um monumento funerário pré-histórico. A câmara de pedra conserva a laje de cobertura e parte do corredor. A visita é livre e gratuita, por um caminho rural; respeite o monumento e a sinalização local.",
+        "updated_at": "2027-01-01 03:27:24.320505+00",
+        "estado_funcionamento": "pendente_confirmacao",
+        "verificado": false,
+        "imagem_url": null
+      },
+      "revisao_documental": "aplicada e confirmada, sem fotografia nem publicação"
     },
     {
       "tabela": "recursos_turisticos",
@@ -333,7 +361,37 @@
         "foto": null
       },
       "estado": "pendente_confirmacao",
-      "verificado": false
+      "verificado": false,
+      "resultado": {
+        "id": "3c31a84b-a9d4-4fe4-a90f-5fd14d4b82fb",
+        "slug": "pelourinho-de-alhais-vila-nova-paiva",
+        "concelho": "Vila Nova de Paiva",
+        "morada": "Largo da Praça, Alhais",
+        "website": "https://www.visitviseudaolafoes.pt/cultural/pelourinho-de-alhais/",
+        "preco_entrada": "Gratuito",
+        "descricao": "No Largo da Praça de Alhais, um pelourinho do século XVI ergue-se diretamente sobre uma grande rocha de granito. A coluna e o capitel recordam a autonomia histórica da povoação. O acesso pelo largo é livre e gratuito.",
+        "updated_at": "2027-01-01 03:27:24.320505+00",
+        "estado_funcionamento": "pendente_confirmacao",
+        "verificado": false,
+        "imagem_url": null
+      },
+      "revisao_documental": "aplicada e confirmada, sem fotografia nem publicação"
     }
+  ],
+  "resultado": {
+    "rascunhos_revistos": 3,
+    "novas_insercoes": 0,
+    "publicacoes": 0,
+    "rascunhos_lotes_3_4": 40,
+    "na_vista_publica": 0,
+    "confirmacao_sql": "Primeira confirmação expirou, nenhuma alteração confirmada; segunda execução bem sucedida. Verificação posterior conferiu os três IDs e o estado.",
+    "data_verificacao": "2027-01-01"
+  },
+  "proximos_passos": [
+    "Conservar 40 rascunhos até validação completa; concluir primeiro lote 3.",
+    "Associar e confirmar créditos das fotografias autorizadas em produção; realizar pt365_rever_foto por sessão autenticada de administrador (não simular auth.uid).",
+    "Confirmar acesso explícito quando não documentado; procurar fotografia autorizada de Alhais.",
+    "Reconciliar condições e fotografia das 70 fichas Guarda sem alterar as já públicas; não contar como integralmente validadas.",
+    "Solicitar revisão autorizada das políticas SELECT true sobre recursos_turisticos; catálogo público exclui os 40, mas API direta permite SELECT anon segundo grants e políticas."
   ]
 }
