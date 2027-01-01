@@ -1,0 +1,186 @@
+{
+  "data": "2027-01-01",
+  "lote": "insercao-privada-03",
+  "registos": [
+    {
+      "id": "352eb069-86c1-4a4c-86b5-da2205de2eab",
+      "slug": "castelo-de-arronches",
+      "concelho": "Arronches",
+      "fonte_oficial": "https://fortalezasdefronteira.turismodeportugal.pt/pt-pt/node/64",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "baeeb6a0-4e20-4ee0-a856-f05ef89379c2",
+      "slug": "igreja-matriz-de-nossa-senhora-da-assuncao-arronches",
+      "concelho": "Arronches",
+      "fonte_oficial": "https://imovel2.patrimoniocultural.gov.pt/detalhes.php?code=71111",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "85d484f8-652d-4e51-b502-18b7d0f7adc9",
+      "slug": "lapa-dos-gaivoes-arronches",
+      "concelho": "Arronches",
+      "fonte_oficial": "https://cea.cm-arronches.pt/pinturas.htm",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "073c7a0e-67d8-4233-97f7-fa61cef52ed4",
+      "slug": "museu-de-a-brincar-arronches",
+      "concelho": "Arronches",
+      "fonte_oficial": "https://www.allaboutportugal.pt/pt/arronches/cultura",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "7c1c9e49-7e24-4d56-98bd-f3b0ce171bbc",
+      "slug": "museu-de-arte-sacra-de-arronches",
+      "concelho": "Arronches",
+      "fonte_oficial": "https://montedafalagueira.pt/pontos-de-interesse/",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "67f141b6-2b61-4625-b4e8-9f5aade09f96",
+      "slug": "fonte-da-pipa-barrancos",
+      "concelho": "Barrancos",
+      "fonte_oficial": "https://cm-barrancos.pt/pois/fonte-da-pipa",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "342e6b96-e49e-4e59-a3f7-a2a39f081259",
+      "slug": "igreja-matriz-de-barrancos",
+      "concelho": "Barrancos",
+      "fonte_oficial": "https://cm-barrancos.pt/pois/igreja-matriz-de-barrancos",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "2650659b-aa54-431d-8818-c2e65af15263",
+      "slug": "jardim-do-miradouro-barrancos",
+      "concelho": "Barrancos",
+      "fonte_oficial": "https://cm-barrancos.pt/pois/jardim-do-miradouro",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "8646d339-4da1-43d2-8151-b897cd4b7e79",
+      "slug": "museu-municipal-de-arqueologia-e-etnografia-de-barrancos",
+      "concelho": "Barrancos",
+      "fonte_oficial": "https://cm-barrancos.pt/servicos-municipais/cultura/espacos-culturais/museu-municipal-de-arqueologia-e-etnografia-de-barrancos",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "7ecf989d-8f38-4309-8b3b-ded3dcc80c81",
+      "slug": "parque-de-natureza-de-noudar-barrancos",
+      "concelho": "Barrancos",
+      "fonte_oficial": "https://www.visitportugal.com/pt-pt/regioes-e-localidades/barrancos",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "6c87a704-c0cd-4653-a286-3f85c53811ee",
+      "slug": "capela-antiga-de-pera-castanheira-de-pera",
+      "concelho": "Castanheira de Pera",
+      "fonte_oficial": "https://www.cm-castanheiradepera.pt/PT/pits/1/visitar/1/pontos-de-interesse/16/capela-antiga-de-pera",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "45994a1f-9b2e-483b-a58d-b12c36880cb3",
+      "slug": "jardim-da-casa-da-crianca-castanheira-de-pera",
+      "concelho": "Castanheira de Pera",
+      "fonte_oficial": "https://www.cm-castanheiradepera.pt/PT/pontos-de-interesse",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "2e5b2f76-35b1-430e-9321-53d6bad88b6e",
+      "slug": "museu-casa-do-tempo-castanheira-de-pera",
+      "concelho": "Castanheira de Pera",
+      "fonte_oficial": "https://www.cm-castanheiradepera.pt/PT/pits/1/visitar/1/pontos-de-interesse/9/museu-casa-do-tempo",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "07485673-5282-4017-adb4-21d80d458ed0",
+      "slug": "rota-terras-de-peralta-castanheira-de-pera",
+      "concelho": "Castanheira de Pera",
+      "fonte_oficial": "https://www.cm-castanheiradepera.pt/PT/turismo-percursos-pedestres/pr4-rota-terras-de-peralta",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "beb5f3d5-09dd-4aa2-8810-72fd71d600ab",
+      "slug": "santo-antonio-da-neve-castanheira-de-pera",
+      "concelho": "Castanheira de Pera",
+      "fonte_oficial": "https://www.cm-castanheiradepera.pt/PT/pits/1/visitar/1/pontos-de-interesse/15/santo-antonio-da-neve",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "f32311f6-3a8d-449f-9b12-60b2989f9b01",
+      "slug": "igreja-matriz-de-ourique",
+      "concelho": "Ourique",
+      "fonte_oficial": "https://www.allaboutportugal.pt/pt/ourique/monumentos",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "a73e0fcd-c004-4c67-abc3-651fe633eda3",
+      "slug": "igreja-matriz-de-panoias-ourique",
+      "concelho": "Ourique",
+      "fonte_oficial": "https://www.allaboutportugal.pt/pt/ourique/recursos-naturais/albufeira-do-monte-da-rocha",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "939549f4-9e60-4df0-b1c1-8955758b7e7e",
+      "slug": "igreja-matriz-de-santa-luzia-ourique",
+      "concelho": "Ourique",
+      "fonte_oficial": "https://www.allaboutportugal.pt/pt/ourique",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "cf0a762b-4226-49cf-898e-e48e7f13cc90",
+      "slug": "igreja-paroquial-de-garvao-ourique",
+      "concelho": "Ourique",
+      "fonte_oficial": "https://www.allaboutportugal.pt/pt/ourique/monumentos",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    },
+    {
+      "id": "0228e5e5-89ee-42ff-aea6-f389efac3929",
+      "slug": "torre-do-relogio-de-ourique",
+      "concelho": "Ourique",
+      "fonte_oficial": "https://www.allaboutportugal.pt/pt/ourique/monumentos",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "licenca_foto": null
+    }
+  ]
+}
