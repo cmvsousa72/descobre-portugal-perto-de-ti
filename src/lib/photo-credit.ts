@@ -1,5 +1,6 @@
 /** Credits retained with the saved Commons photo URLs. Add an entry before publishing a licensed photo. */
-export const PHOTO_CREDITS: Record<string,{author:string;title:string;source:string;license:string;licenseUrl?:string}> = {
+export type PhotoCredit = {author:string;title:string;source:string;license:string;licenseUrl?:string};
+export const PHOTO_CREDITS: Record<string,PhotoCredit> = {
   "https://upload.wikimedia.org/wikipedia/commons/9/94/D%C3%B3lmen_da_Orca.jpg": {
     author:"Alberto", title:"Dólmen da Orca", source:"https://commons.wikimedia.org/wiki/File:D%C3%B3lmen_da_Orca.jpg", license:"CC BY-SA 3.0", licenseUrl:"https://creativecommons.org/licenses/by-sa/3.0/",
   },

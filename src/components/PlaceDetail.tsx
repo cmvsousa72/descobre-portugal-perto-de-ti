@@ -35,7 +35,7 @@ import { OpenNowLabel } from "@/components/OpenNowLabel";
 import { PlaceActions, RecommendationSummary } from "@/components/PlaceActions";
 import { BADGE_TONE_CLASS, PlaceDetailLink } from "@/components/PlaceCard";
 import { PlaceCover } from "@/components/PlaceCover";
-import { photoCredit } from "@/lib/photo-credit";
+import { usePhotoCredit } from "@/lib/use-photo-credit";
 import { getCoverIconKey } from "@/lib/place-cover";
 import { RecursoFacts } from "@/components/RecursoFacts";
 import { getRecursoLocalizedText } from "@/lib/recursos-turisticos";
@@ -82,7 +82,7 @@ interface PlaceDetailProps {
 }
 
 export function PlaceDetail({ place, partners, recommendations, areaLinks, showMap = false }: PlaceDetailProps) {
-  const credit = photoCredit(place.image);
+  const credit = usePhotoCredit(place.image);
   const now = useNow();
   useEffect(()=>{ recordMetric("place_open",resolveDiscoveryArea(place.municipality,place.district)); },[place.id,place.municipality,place.district]);
   const [seed, setSeed] = useState(0);
