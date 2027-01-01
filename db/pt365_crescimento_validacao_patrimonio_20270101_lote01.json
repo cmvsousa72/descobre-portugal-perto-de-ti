@@ -1,0 +1,90 @@
+{
+  "data": "2027-01-01",
+  "lote": "validacao-20270101-patrimonio-01",
+  "registos": [
+    {
+      "id": "dff2bcc1-f2e9-4fd7-982a-83033b2bc68e",
+      "slug": "castelo-de-alenquer",
+      "concelho": "Alenquer",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "imagem_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Castelo_de_Alenquer.jpg/960px-Castelo_de_Alenquer.jpg",
+      "autor": "Tca_11a",
+      "licenca": "CC BY-SA 4.0",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Castelo_de_Alenquer.jpg",
+      "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73238"
+    },
+    {
+      "id": "a1c406ac-7eac-407e-a49a-8de9d455c995",
+      "slug": "pelourinho-aldeia-galega-merceana-alenquer",
+      "concelho": "Alenquer",
+      "estado_funcionamento": "ativo",
+      "verificado": true,
+      "imagem_url": "https://upload.wikimedia.org/wikipedia/commons/archive/8/8b/20260203014958%21Pelourinho_da_Aldeia_Galega_da_Merceana_-_Portugal_%2849547002246%29.jpg",
+      "autor": "Vitor Oliveira",
+      "licenca": "CC BY-SA 2.0",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Pelourinho_da_Aldeia_Galega_da_Merceana_-_Portugal_(49547002246).jpg",
+      "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=70505"
+    },
+    {
+      "id": "6bdb43fb-5a73-48a6-8cb8-18790158112b",
+      "slug": "pelourinho-de-constancia",
+      "concelho": "Constância",
+      "estado_funcionamento": "ativo",
+      "verificado": true,
+      "imagem_url": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Enquadramento_do_Pelourinho_de_Const%C3%A2ncia_na_Pra%C3%A7a_Alexandre_Herculano.jpg",
+      "autor": "Threeohsix",
+      "licenca": "CC BY-SA 4.0",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Enquadramento_do_Pelourinho_de_Const%C3%A2ncia_na_Pra%C3%A7a_Alexandre_Herculano.jpg",
+      "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=74452"
+    },
+    {
+      "id": "0097c79d-4c77-4b74-8889-d68ac7ebd3a0",
+      "slug": "pelourinho-de-ega-condeixa",
+      "concelho": "Condeixa-a-Nova",
+      "estado_funcionamento": "pendente_confirmacao",
+      "verificado": false,
+      "imagem_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Pelourinho_da_Ega%2C_com_Igreja_Matriz_de_Ega_e_Pa%C3%A7o_dos_Comendadores_de_Ega_22.jpg/960px-Pelourinho_da_Ega%2C_com_Igreja_Matriz_de_Ega_e_Pa%C3%A7o_dos_Comendadores_de_Ega_22.jpg",
+      "autor": "Threeohsix",
+      "licenca": "CC BY-SA 4.0",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Pelourinho_da_Ega%2C_com_Igreja_Matriz_de_Ega_e_Pa%C3%A7o_dos_Comendadores_de_Ega_22.jpg",
+      "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73667"
+    },
+    {
+      "id": "681dc22d-9603-430d-a23a-1e9d55676830",
+      "slug": "pelourinho-de-fronteira",
+      "concelho": "Fronteira",
+      "estado_funcionamento": "ativo",
+      "verificado": true,
+      "imagem_url": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Pelourinho_de_Fronteira_-_Portugal_%284986940031%29.jpg",
+      "autor": "Vitor Oliveira",
+      "licenca": "CC BY-SA 2.0",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Pelourinho_de_Fronteira_-_Portugal_(4986940031).jpg",
+      "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=74215"
+    },
+    {
+      "id": "ec845bc0-3a0c-45f1-b541-7ff5ada48aef",
+      "slug": "pelourinho-de-murca",
+      "concelho": "Murça",
+      "estado_funcionamento": "ativo",
+      "verificado": true,
+      "imagem_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Pelourinho_de_Mur%C3%A7a_-_01.jpg",
+      "autor": "Reis Quarteu",
+      "licenca": "CC BY-SA 4.0",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Pelourinho_de_Mur%C3%A7a_-_01.jpg",
+      "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=69847"
+    },
+    {
+      "id": "374cbb51-c2b6-4c50-b42d-6138a2371cce",
+      "slug": "pelourinho-de-santa-marta-de-penaguiao",
+      "concelho": "Santa Marta de Penaguião",
+      "estado_funcionamento": "ativo",
+      "verificado": true,
+      "imagem_url": "https://upload.wikimedia.org/wikipedia/commons/3/37/Pelourinho_de_Santa_Marta_de_Penagui%C3%A3o_-_1.jpg",
+      "autor": "Reis Quarteu",
+      "licenca": "CC BY-SA 4.0",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Pelourinho_de_Santa_Marta_de_Penagui%C3%A3o_-_1.jpg",
+      "fonte_oficial": "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73912"
+    }
+  ]
+}
