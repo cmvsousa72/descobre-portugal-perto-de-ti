@@ -5,8 +5,8 @@
       "id": "69c89ce3-65a8-4306-aeb5-6f8f2d87abf6",
       "slug": "anta-de-pendilhe-vila-nova-paiva",
       "concelho": "Vila Nova de Paiva",
-      "estado": "pendente_confirmacao",
-      "verificado": false,
+      "estado": "ativo",
+      "verificado": true,
       "fontes_publicas": [
         "https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=73159",
         "https://www.visitviseudaolafoes.pt/cultural/orca-de-pendilhe/",
