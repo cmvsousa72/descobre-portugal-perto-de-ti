@@ -25,13 +25,14 @@ function getTransport() {
   });
   return transport;
 }
-export async function sendPtispEmail(to: string, subject: string, html: string): Promise<boolean> {
+export type PdfAttachment={filename:string;content:Buffer;contentType:"application/pdf"};
+export async function sendPtispEmail(to: string, subject: string, html: string, attachments:PdfAttachment[]=[]): Promise<boolean> {
   const sender = getTransport();
   if (!sender || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || /[\r\n]/.test(subject)) return false;
   try {
     const result = await sender.sendMail({
       from: { name: "Portugal365", address: smtpUser },
-      to, subject, html,
+      to, subject, html, attachments,
       text: html.replace(/<a\s[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gi, "$2 ($1)").replace(/<[^>]*>/g, " ").replace(/\s+/g," ").trim(),
       disableFileAccess: true, disableUrlAccess: true,
     });

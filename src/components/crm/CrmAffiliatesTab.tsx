@@ -1,5 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
-import { testPortugal365Email } from "@/lib/afiliados.functions";
+import { testPortugal365Email, sendAffiliateFollowup } from "@/lib/afiliados.functions";
 import {
   Award,
   Camera,
@@ -29,6 +29,11 @@ import { isLegacyQrContact, type CrmMarketingPost, type CrmSugestaoRecord } from
 import { createAccessKey, hashAccessKey } from "@/lib/affiliate-access";
 import { supabase } from "@/lib/supabase";
 
+type MailState = "em_envio"|"aceite"|"nao_confirmado"|"desconhecido"|null;
+type MailSummary = {id:string;boas_vindas:MailState;aviso_empresa:MailState;acesso:MailState;acompanhamento:MailState;acompanhamento_em:string|null;confirmado_em:string|null;modo:"afiliado"|"embaixador"|null};
+function mailLabel(state:MailState|undefined){
+  switch(state){case "aceite":return "Aceite pelo servidor";case "nao_confirmado":return "Envio não confirmado";case "em_envio":return "Em envio / por confirmar";default:return "Sem comprovativo";}
+}
 interface CrmAffiliatesTabProps {
   mode: "afiliados" | "sugestoes" | "marketing";
   sugestoes: CrmSugestaoRecord[];
@@ -46,6 +51,43 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
   const [mailTest,setMailTest]=useState<string|null>(null);
   const [mailTesting,setMailTesting]=useState(false);
   const testMail=useServerFn(testPortugal365Email);
+  const followup=useServerFn(sendAffiliateFollowup);
+  const [mailRows,setMailRows]=useState<MailSummary[]|null>(null);
+  const [mailError,setMailError]=useState(false);
+  const [guide,setGuide]=useState<File|null>(null);
+  const [presentation,setPresentation]=useState<File|null>(null);
+  function selectPdf(file:File|undefined,save:(file:File|null)=>void){
+    if(!file){save(null);return;}
+    if(!file.name.toLowerCase().endsWith(".pdf")||file.size>1_000_000){save(null);setMsg("Escolhe um PDF até 1 MB.");return;}
+    save(file);
+  }
+  function encodePdf(file:File):Promise<string>{
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>{const result=String(reader.result??"").split(",")[1];result?resolve(result):reject(new Error("PDF inválido"));};
+      reader.onerror=()=>reject(new Error("Não foi possível ler o PDF"));
+      reader.readAsDataURL(file);
+    });
+  }
+  async function refreshMail(){
+    if(!supabase)return;
+    const {data,error}=await supabase.rpc("pt365_afiliado_email_resumo");
+    if(error||!Array.isArray(data)){setMailError(true);setMailRows(null);return;}
+    setMailError(false);setMailRows(data as MailSummary[]);
+  }
+  useEffect(()=>{if(mode==="afiliados")void refreshMail();},[mode,sugestoes]);
+  async function handleFollowup(item:CrmSugestaoRecord){
+    if(!supabase||busyId||!mailRows||!guide||!presentation||!window.confirm("Enviar uma mensagem de acompanhamento a "+item.nome+"? Confirma que é afiliado comercial e que este contacto é adequado. O envio só pode ser realizado uma vez."))return;
+    setBusyId(item.id);setMsg(null);
+    try{
+      const {data}=await supabase.auth.getSession();
+      if(!data.session){setMsg("Entra na curadoria.");return;}
+      const [guideData,presentationData]=await Promise.all([encodePdf(guide),encodePdf(presentation)]);
+      const res=await followup({data:{accessToken:data.session.access_token,code:item.slug.replace(/^afiliado-/,""),guide:guideData,presentation:presentationData}});
+      setMsg(res.message);
+    }catch{setMsg("Resultado desconhecido. Atualiza o histórico antes de qualquer novo envio.");}
+    finally{await refreshMail();setBusyId(null);}
+  }
   async function handleTestMail(){
     if(!supabase)return;
     setMailTesting(true);setMailTest(null);
@@ -321,9 +363,19 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
       {msg ? <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-800">{msg}</div> : null}
       <section className="rounded-2xl border bg-card p-5">
         <h2 className="font-display text-lg font-bold">Avisos de novas adesões</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Recebe os avisos de novas adesões em geral@portugal365.pt. Testa o envio sem criar nem alterar contas de afiliados.</p>
+        <p className="mt-1 text-sm text-muted-foreground">O histórico individual distingue aceitação pelo servidor de correio e ligação de acesso utilizada. Para registos antigos sem prova, o estado permanece desconhecido. A aceitação não garante entrega na caixa de entrada.</p>
+        {mailError&&<p role="alert" className="mt-2 text-sm text-destructive">Histórico indisponível. O envio de acompanhamento está bloqueado até ser possível consultá-lo.</p>}
         <Button type="button" className="mt-3" variant="outline" disabled={mailTesting} onClick={()=>void handleTestMail()}>{mailTesting?"A testar…":"Testar email PTisp"}</Button>
         {mailTest&&<p role="status" className="mt-2 text-sm">{mailTest}</p>}
+        <div className="mt-4 border-t pt-4 space-y-3">
+          <h3 className="font-semibold text-sm">Documentos de acompanhamento</h3>
+          <p className="text-xs text-muted-foreground">Seleciona os dois PDFs uma vez e envia-os individualmente aos afiliados. Não são publicados nem guardados no site; são anexados apenas ao email selecionado. Os ficheiros mantêm-se nesta sessão até saíres da área.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><Label htmlFor="affiliate-guide">Guia do afiliado</Label><Input id="affiliate-guide" type="file" accept=".pdf,application/pdf" onChange={event=>selectPdf(event.target.files?.[0],setGuide)} /></div>
+            <div><Label htmlFor="affiliate-presentation">Apresentação para empresas</Label><Input id="affiliate-presentation" type="file" accept=".pdf,application/pdf" onChange={event=>selectPdf(event.target.files?.[0],setPresentation)} /></div>
+          </div>
+          {guide&&presentation&&<p className="text-sm text-emerald-700">Dois PDFs preparados para o envio privado.</p>}
+        </div>
       </section>
       <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
         <div className="flex items-center gap-2">
@@ -404,6 +456,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
             const code = extractAffiliateCode(af.descricao_pt) || af.slug.replace(/^afiliado-/, "");
             const approved = getApprovedCountForCode(code);
             const unlocked = approved >= AMBASSADOR_GOAL;
+            const audit=mailRows?.find(row=>row.id===af.id);
             return (
               <div
                 key={af.id}
@@ -417,6 +470,9 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
                     <p className="font-bold text-foreground">{af.nome}</p>
                     <p className="text-xs text-muted-foreground">Código: <strong>{code}</strong> • {af.concelho} ({af.pais || "Portugal"})</p>
                     <p className="text-xs text-muted-foreground">Adesão: {af.created_at ? new Date(af.created_at).toLocaleDateString("pt-PT") : "—"}</p>
+                    <p className="mt-1 text-xs">Boas-vindas: {mailLabel(audit?.boas_vindas)} · Empresa: {mailLabel(audit?.aviso_empresa)}</p>
+                    <p className="text-xs">Ligação de acesso: {audit?.confirmado_em?"Confirmada em "+new Date(audit.confirmado_em).toLocaleString("pt-PT"):mailLabel(audit?.acesso)}</p>
+                    <p className="text-xs">Acompanhamento: {audit?.acompanhamento?mailLabel(audit.acompanhamento):"Ainda não enviado"}</p>
                   </div>
                   <div className="text-right">
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${unlocked ? "bg-emerald-500/15 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
@@ -448,6 +504,11 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
           ) : (
             <form onSubmit={handleSaveSugestao} className="space-y-4 rounded-2xl border border-border bg-card p-5">
               <h3 className="font-display text-lg font-bold">Dados da adesão</h3>
+              {editingSug.tipo===AFFILIATE_TIPO&&<div className="rounded-xl border bg-background p-3 space-y-2">
+                <h4 className="font-semibold text-sm">Acompanhamento do afiliado</h4>
+                <p className="text-xs text-muted-foreground">Envia uma mensagem personalizada com os dois PDFs anexados, o código, o QR e os próximos passos. Apenas uma tentativa por registo, sem reenvio automático.</p>
+                <Button type="button" size="sm" variant="outline" disabled={!mailRows||!guide||!presentation||!!busyId||editingSug.estado!=="ativo"||mailRows.some(row=>row.id===editingSug.id&&(!!row.acompanhamento||row.modo==="embaixador"))} onClick={()=>void handleFollowup(editingSug)}>Enviar acompanhamento</Button>
+              </div>}
               <p className="text-sm break-all"><strong>Email:</strong> {contactInfo?.id===editingSug.id?contactInfo.email:"A consultar…"}</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">

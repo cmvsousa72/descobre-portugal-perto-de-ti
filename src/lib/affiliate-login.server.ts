@@ -2,6 +2,7 @@ import { createAccessKey, hashAccessKey } from "@/lib/affiliate-access";
 import { escapeHtml } from "@/lib/empresas-registo.server";
 import { isPasswordlessEnabled, sendPtispEmail } from "@/lib/pt365-email.server";
 import { supabase } from "@/lib/supabase";
+import { auditedAffiliateMail } from "@/lib/affiliate-email-audit.server";
 export type LoginMode = "embaixador" | "afiliado";
 
 export function affiliatePasswordlessReady() { return isPasswordlessEnabled(); }
@@ -11,8 +12,9 @@ export async function issueAffiliateLogin(query: string, mode: LoginMode, welcom
   const secret = process.env["PT365_LOGIN_SERVER_SECRET"];
   if (!affiliatePasswordlessReady() || !secret || !supabase) return false;
   const token = createAccessKey();
+  const tokenHash = await hashAccessKey(token);
   const { data: email, error } = await supabase.rpc("pt365_afiliado_pedir_login", {
-    p_query:query.trim(),p_token_hash:await hashAccessKey(token),p_segredo:secret,
+    p_query:query.trim(),p_token_hash:tokenHash,p_segredo:secret,
   });
   if (error || typeof email !== "string" || !email) return false;
   const url = new URL(mode==="embaixador"?"/embaixadores":"/afiliados","https://portugal365.pt");
@@ -25,7 +27,7 @@ export async function issueAffiliateLogin(query: string, mode: LoginMode, welcom
     <p><a href="${escapeHtml(url.toString())}" style="display:inline-block;padding:13px 22px;background:#124b35;color:white;border-radius:8px;font-weight:bold;text-decoration:none">Entrar no meu painel</a></p>
     <p>Se não pediste este acesso, ignora este email. Não partilhes a ligação.</p>
   </div>`;
-  return sendPtispEmail(email, `Portugal365 — confirma o teu acesso de ${mode==="embaixador"?"Embaixador":"Afiliado"}`,html);
+  return auditedAffiliateMail(query,welcome?"boas_vindas":"acesso",mode,()=>sendPtispEmail(email, `Portugal365 — confirma o teu acesso de ${mode==="embaixador"?"Embaixador":"Afiliado"}`,html),tokenHash);
 }
 
 export async function redeemAffiliateLogin(token: string) {

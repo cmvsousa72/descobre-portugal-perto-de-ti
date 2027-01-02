@@ -19,7 +19,7 @@ export function SiteHeader({ currentPath = "/" }: {
   const pt = lang === "pt";
   const { site } = useCmsContent();
   const qr = cmsActionConfig(site, "headerQr", lang, pt ? "QR Grátis" : "Free QR", "/kit-qr");
-  const join = cmsActionConfig(site, "headerJoin", lang, pt ? "Aderir" : "Join", "/empresas");
+  const join = cmsActionConfig(site, "headerJoin", lang, pt ? "Para empresas" : "For businesses", "/empresas");
   const experiences = cmsActionConfig(site, "navExperiences", lang, t(UI_COPY.navExperiences), "/experiencias");
   const suggest = cmsActionConfig(site, "navSuggest", lang, t(UI_COPY.navSuggestLong), "/sugerir");
   const visitor = useVisitor();
@@ -71,7 +71,7 @@ export function SiteHeader({ currentPath = "/" }: {
             </DropdownMenuContent>
           </DropdownMenu>
           <a href={discoveryHref()} className={navClass}>{pt ? "Grátis" : "Free"}</a>
-          <Link to="/roteiro" className={navClass}>{pt ? "Roteiros" : "Itineraries"}</Link>
+          <Link to="/roteiro" className={navClass}>{pt ? "O Meu Roteiro" : "My Itinerary"}</Link>
           <button type="button" className={navClass} onClick={() => visitor.setPanel("passport")} title={`${levelText} • ${visits} ${visits === 1 ? t(UI_COPY.navVisitSingular) : t(UI_COPY.navVisitPlural)}`}>
             <span>{pt ? "Passaporte" : "Passport"}</span>{visits > 0 ? <span className="rounded-full bg-free-soft px-1.5 py-0.5 text-[10px] text-free">{visits}</span> : <Stamp className="hidden h-4 w-4 lg:block" aria-hidden="true"/>}
           </button>
