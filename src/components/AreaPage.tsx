@@ -6,6 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { PreviousPageLink } from "@/components/PreviousPageLink";
 import { Button } from "@/components/ui/button";
 import { AREA_PAGE_SIZE, fetchAreaPlaces, type AreaPlacesPage } from "@/lib/areas";
 import { getAreaPlaces } from "@/lib/areas.functions";
@@ -26,6 +27,7 @@ export function AreaShell({ crumbs, children }: { crumbs: readonly Crumb[]; chil
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath="/locais" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+        <PreviousPageLink className="mb-2" />
         <nav aria-label={lang === "pt" ? "Caminho" : "Breadcrumb"}>
           <ol className="flex flex-wrap items-center gap-1 text-xs font-medium text-muted-foreground sm:text-sm">
             <li>
@@ -98,6 +100,7 @@ export function AreaPlaceList({ district, municipality, first }: AreaPlaceListPr
     },
     initialData: { pages: [first], pageParams: [0] },
     staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
   });
 
   const pages = feed.data.pages;

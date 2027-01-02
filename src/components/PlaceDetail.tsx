@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowLeft,
   Baby,
   Backpack,
   CalendarDays,
@@ -22,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { PreviousPageLink } from "@/components/PreviousPageLink";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,9 +60,7 @@ export function PlaceNotFound() {
           {t(UI_COPY.placeNotFoundTitle)}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">{t(UI_COPY.placeNotFoundBody)}</p>
-        <Button asChild className="mt-6 rounded-full px-6">
-          <Link to="/">{t(UI_COPY.backToGuide)}</Link>
-        </Button>
+        <PreviousPageLink className="mt-6 rounded-full px-6" />
       </main>
     </div>
   );
@@ -168,13 +166,7 @@ export function PlaceDetail({ place, partners, recommendations, areaLinks, showM
       <SiteHeader currentPath="/locais" />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t(UI_COPY.backToGuide)}
-        </Link>
+        <PreviousPageLink />
 
         <article className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-muted">
