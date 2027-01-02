@@ -15,8 +15,8 @@ interface InteractiveMapProps {
   /** Archipelago chosen in the region filter: the map frames it instead of fitting the pins. */
   frame?: MapFrameId | null;
   fill?: boolean;
-  selectedKinds?: readonly DiscoveryKind[];
-  onToggleKind?: (kind: DiscoveryKind) => void;
+  selectedKind?: DiscoveryKind | null;
+  onSelectKind?: (kind: DiscoveryKind) => void;
 }
 
 function frameBounds(id: MapFrameId): L.LatLngBounds {
@@ -33,7 +33,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "'");
 }
 
-export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false, selectedKinds = DISCOVERY_KINDS, onToggleKind }: InteractiveMapProps) {
+export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false, selectedKind = "free", onSelectKind }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -111,7 +111,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
       const pinKind = getDiscoveryKind(place);
       const pinClass = `descobre-pin-${pinKind}`;
       const pinText =
-        pinKind === "free" ? (lang === "pt" ? "0€" : "€0") : place.type === "paid" && place.priceFrom ? `${place.priceFrom}€` : pinKind === "commerce" ? "★" : "€";
+        pinKind === "free" ? (lang === "pt" ? "0€" : "€0") : place.type === "paid" && place.priceFrom ? `${place.priceFrom}€` : pinKind === "commerce" ? "★" : pinKind === "mobility" ? "M" : "€";
       const icon = L.divIcon({
         className: "descobre-pin",
         html: `<div class="descobre-pin-dot ${pinClass}" role="button" tabindex="0" aria-label="${escapeHtml(t(place.name))}">${escapeHtml(pinText)}</div>`,
@@ -138,7 +138,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
           .join(" · ");
         const openDetailLabel = t(UI_COPY.mapOpenDetail);
         const badgeText = getPriceBadge(place, lang).text;
-        const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "culture" ? "#b35b25" : pinKind === "commerce" ? "#79523c" : "#23649b";
+        const badgeBg = pinKind === "free" ? "var(--free)" : pinKind === "culture" ? "#b35b25" : pinKind === "commerce" ? "#79523c" : pinKind === "mobility" ? "#69428c" : "#23649b";
         const badgeFg = "white";
         const photo = coverSources(place.image, 960)[0] ?? "";
         const detailHref = place.id.startsWith("gyg:") ? "/experiencias/"+encodeURIComponent(place.id.slice(4)) : `/locais/${encodeURIComponent(place.id)}`;
@@ -205,9 +205,9 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
       <div role="group" aria-label={lang==="pt"?"Filtrar mapa e fichas":"Filter map and listings"} className="absolute right-3 top-3 z-[1000] max-w-[calc(100%-5rem)] rounded-lg border bg-card/95 p-2 text-[10px] font-medium text-foreground shadow-sm sm:text-xs">
         <div className="flex flex-wrap gap-1">
           {DISCOVERY_KINDS.map(kind=>{
-            const labels={free:["Grátis","Free"],culture:["Cultura e património pago","Paid heritage"],activities:["Experiências e atividades","Experiences"],commerce:["Comércio Local","Local Commerce"]};
-            const active=selectedKinds.includes(kind);
-            return <button type="button" key={kind} aria-pressed={active} onClick={()=>onToggleKind?.(kind)} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left ${active?"border-primary bg-sand font-bold":"border-transparent opacity-70 hover:border-border"}`}><span className={`h-2.5 w-2.5 shrink-0 rounded-full descobre-pin-${kind}`}/>{labels[kind][lang==="pt"?0:1]}</button>;
+            const labels={free:["Grátis","Free"],culture:["Cultura e património pago","Paid heritage"],activities:["Experiências e atividades","Experiences"],commerce:["Comércio Local","Local Commerce"],mobility:["Mobilidade (Táxis e Transfers)","Mobility (Taxis & Transfers)"]};
+            const active=selectedKind===kind;
+            return <button type="button" key={kind} aria-pressed={active} onClick={()=>onSelectKind?.(kind)} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left ${active?"border-primary bg-sand font-bold":"border-transparent opacity-70 hover:border-border"}`}><span className={`h-2.5 w-2.5 shrink-0 rounded-full descobre-pin-${kind}`}/>{labels[kind][lang==="pt"?0:1]}</button>;
           })}
         </div>
       </div>

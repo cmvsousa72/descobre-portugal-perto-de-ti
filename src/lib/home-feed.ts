@@ -228,7 +228,8 @@ export function planFeed(request: FeedRequest, box?: Box): FeedPlan {
     ...(box ? { box } : {}),
   };
   const words = queryWords(filters.query);
-  const categorias = viewCategoriesFor(filters);
+  const mobilityOnly = filters.kinds?.length === 1 && filters.kinds[0] === "mobility";
+  const categorias = mobilityOnly ? [] : viewCategoriesFor(filters);
   return {
     paged:
       filters.intent === "free" && !filters.kinds &&
@@ -498,7 +499,7 @@ async function readMatches(
     view?.categorias.includes("miradouros") ? source.miradouroTipos(null) : {},
     plan.comercio ? source.comercioAll(plan.comercio) : [],
     view && (filters.context === "now" || filters.parish !== "all") ? source.recursoRowsAll(view) : [],
-    filters.intent !== "free" && (!filters.kinds || filters.kinds.includes("activities")) && (filters.theme === "all" || filters.theme === "atividades") && filters.parish === "all" ? source.gyg?.() ?? [] : [],
+    filters.intent !== "free" && (!filters.kinds || filters.kinds.includes("activities") || filters.kinds.includes("mobility")) && (filters.theme === "all" || filters.theme === "atividades") && filters.parish === "all" ? source.gyg?.() ?? [] : [],
   ]);
   const all = mergeDuplicatePlaces([...empresas, ...mapPoints(rows, tipos, bySlug(full)), ...comercio, ...gyg]);
   const box = view?.box ?? plan.comercio?.box;

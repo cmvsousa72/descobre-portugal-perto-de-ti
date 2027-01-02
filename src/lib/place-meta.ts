@@ -63,11 +63,27 @@ export function getSubtypeLabel(place: Pick<Place, "category" | "subtype">, lang
   return SUBTYPE_LABELS[place.category][place.subtype]?.[lang] ?? null;
 }
 
-export const DISCOVERY_KINDS = ["free", "culture", "activities", "commerce"] as const;
+export const DISCOVERY_KINDS = ["free", "culture", "activities", "commerce", "mobility"] as const;
 export type DiscoveryKind = typeof DISCOVERY_KINDS[number];
+/** Identify the service itself, not an attraction or a tour that merely includes transport. */
+export function isMobilityPlace(place: Place): boolean {
+  if (!isPartner(place) || place.inventory) return false;
+  const name = plain(place.name.pt);
+  const type = plain(place.businessType ?? "").replace(/[_-]/g, " ");
+  const service = /\b(?:taxis?|transfers?|transferencias?|tvde|mobilidade|transporte de passageiros)\b/;
+  if (place.id.startsWith("gyg:")) {
+    // Booking titles may include transfers as part of a tour; only dedicated road transfers count.
+    return /(?:^|:\s*)(?:pr\d+\s*[–—-]\s*)?(?:transfers?|transferencias?|taxis?)\b/.test(name) &&
+      !/\b(?:transferencias?|transfers?)\s+(?:de|por|em)\s+barco\b/.test(name);
+  }
+  if (service.test(type) || service.test(name)) return true;
+  return /^(?:(?:empresa|servicos?|operador)\s+(?:de|especializada em)\s+)?(?:taxis?|transfers?|transferencias?|tvde|transporte de passageiros)\b/.test(plain(place.description.pt).trim());
+}
+
 /** Partner is a listing status, not a discovery category. */
 export function getDiscoveryKind(place: Place): DiscoveryKind {
   if (isFreeAccess(place)) return "free";
+  if (isMobilityPlace(place)) return "mobility";
   const theme = getPlaceTheme(place);
   if (theme === "comercio") return "commerce";
   if (theme === "atividades" || place.id.startsWith("gyg:")) return "activities";

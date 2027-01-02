@@ -1,5 +1,5 @@
 import type { Language } from "@/lib/i18n";
-import { DEFAULT_FILTERS, filterPlaces, type PlaceFilterState } from "@/lib/places-filter";
+import { DEFAULT_FILTERS, filterPlaces, selectDiscoveryKind, type PlaceFilterState } from "@/lib/places-filter";
 import type { Place } from "@/data/places";
 import { isFreeAccess, rotationOrder } from "@/lib/place-meta";
 import { ownPhoto, coverSources } from "@/lib/place-cover";
@@ -17,17 +17,15 @@ export const DISCOVERY_CATEGORIES = [
   { id: "mercados", pt: "Feiras e mercados", en: "Fairs and markets", theme: "mercados", query: "" },
 ] as const satisfies readonly Category[];
 export type DiscoveryCategoryId = typeof DISCOVERY_CATEGORIES[number]["id"];
-export function discoveryHref(category: DiscoveryCategoryId | "gratis" | "comercio" = "gratis") {
+export function discoveryHref(category: DiscoveryCategoryId | "gratis" | "comercio" | "mobilidade" = "gratis") {
   return `/?categoria=${category}#explorador`;
 }
 export function categoryFromParam(value: string | null) {
   return DISCOVERY_CATEGORIES.find((category) => category.id === value);
 }
 export function discoveryFilter(filters: PlaceFilterState, category: string, toggle = false): PlaceFilterState {
-  if (category === "comercio") {
-    const clear = toggle && filters.intent === "all" && filters.theme === "comercio";
-    return { ...filters, kinds: undefined, intent: "all", theme: clear ? "all" : "comercio", query: "", context: null };
-  }
+  if (category === "comercio") return selectDiscoveryKind(filters, "commerce", toggle);
+  if (category === "mobilidade") return selectDiscoveryKind(filters, "mobility", toggle);
   const match = categoryFromParam(category);
   if (!match && category !== "gratis") return filters;
   const clear = !match || (toggle && filters.intent === "free" && filters.theme === match.theme && filters.query === match.query);
