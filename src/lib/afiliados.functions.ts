@@ -10,11 +10,12 @@ import {
 } from "@/lib/afiliados";
 import { createAccessKey, hashAccessKey, ACCESS_KEY_PATTERN } from "@/lib/affiliate-access";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { auditedAffiliateMail, beginAffiliateMail, finishAffiliateMail } from "@/lib/affiliate-email-audit.server";
 import { renderAffiliateWelcome } from "@/lib/affiliate-welcome";
 import { escapeHtml, sendToInbox } from "@/lib/empresas-registo.server";
 import { supabase } from "@/lib/supabase";
 import { affiliatePasswordlessReady, issueAffiliateLogin, redeemAffiliateLogin, revokeAffiliateSession } from "@/lib/affiliate-login.server";
-import { isPtispEmailConfigured, sendPortugal365Email, sendPtispEmail } from "@/lib/pt365-email.server";
+import { isPtispEmailConfigured, sendPortugal365Email, sendPtispEmail, type PdfAttachment } from "@/lib/pt365-email.server";
 
 const registerInput = z.object({
   nome: z.string().min(2).max(120),
@@ -95,6 +96,34 @@ export const testPortugal365Email=createServerFn({method:"POST"}).inputValidator
   return {ok,message:ok?"Mensagem aceite pelo servidor SMTP. Confirma a chegada na caixa geral@portugal365.pt (e spam).":"O SMTP não aceitou a mensagem. Confirma a palavra-passe e os dados de envio PTisp."};
 });
 
+/** Administrator-only, one follow-up per affiliate, reserved in the database before SMTP. */
+export const sendAffiliateFollowup=createServerFn({method:"POST"}).inputValidator(data=>z.object({
+  accessToken:z.string().min(20).max(8192),code:z.string().regex(/^[a-z0-9-]{2,80}$/),
+  guide:z.string().min(8).max(1_500_000),presentation:z.string().min(8).max(1_500_000),
+}).parse(data)).handler(async({data})=>{
+  if(!supabase)return {ok:false as const,message:"Base de dados indisponível."};
+  const {data:auth,error}=await supabase.auth.getUser(data.accessToken);
+  if(error||auth.user?.email?.toLowerCase()!==CONTACT_EMAIL.toLowerCase()||!auth.user.email_confirmed_at)
+    return {ok:false as const,message:"Operação reservada ao administrador."};
+  if(!isPtispEmailConfigured())return {ok:false as const,message:"O correio ainda não está configurado."};
+  function pdfAttachment(value:string,filename:string):PdfAttachment|null {
+    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(value))return null;
+    const content=Buffer.from(value,"base64");
+    if(content.length<8||content.length>1_125_000||content.subarray(0,5).toString()!=="%PDF-")return null;
+    return {filename,content,contentType:"application/pdf"};
+  }
+  const guide=pdfAttachment(data.guide,"Portugal365_Guia_Afiliado.pdf");
+  const presentation=pdfAttachment(data.presentation,"Portugal365_Apresentacao_Empresas.pdf");
+  if(!guide||!presentation)return {ok:false as const,message:"Seleciona os dois documentos PDF válidos (máx. 1 MB cada)."};
+  const event=await beginAffiliateMail(data.code,"acompanhamento","afiliado");
+  if(!event?.email||!event?.code)return {ok:false as const,message:"Envio bloqueado: já existe tentativa, não há contacto ativo ou a auditoria está indisponível."};
+  const html=renderAffiliateWelcome(event.nome??"Afiliado",event.code,event.localidade??"").replace("Bem-vindo ao Portugal365,","O teu guia de início,").replace("<h3>Começa em três passos</h3>","<p>Enviamos em anexo dois documentos: o guia prático para ti e a apresentação comercial para partilhares com os negócios locais. Usa sempre o teu link pessoal ao encaminhar uma adesão.</p><h3>Começa em três passos</h3>");
+  let accepted=false;
+  try{accepted=await sendPtispEmail(event.email,"Portugal365 — começa a recomendar negócios locais",html,[guide,presentation]);}catch{/* no mailbox details */}
+  const recorded=await finishAffiliateMail(event.id,accepted);
+  return {ok:accepted&&recorded,message:!recorded?"Resultado não registado. Não repitas o envio; confirma no servidor.":accepted?"Mensagem aceite pelo servidor de correio. A entrega na caixa de entrada não está confirmada.":"Envio não confirmado. Verifica o correio antes de qualquer novo contacto."};
+});
+
 export const registerAfiliado = createServerFn({ method: "POST" })
   .inputValidator((data) => registerInput.parse(data))
   .handler(async ({ data }) => {
@@ -114,7 +143,8 @@ export const registerAfiliado = createServerFn({ method: "POST" })
     const affiliateHtml = renderAffiliateWelcome(cleanName, code, cleanLocal);
 
     const passwordless=affiliatePasswordlessReady();
-    const role=data.modo==="embaixador"?"Embaixador":"Afiliado";
+    const mode=data.modo??"afiliado";
+    const role=mode==="embaixador"?"Embaixador":"Afiliado";
     const welcomeHtml=role==="Embaixador"?`<div style="font-family:Arial,sans-serif;color:#173c2b;max-width:560px">
       <h2>Bem-vindo à comunidade de Embaixadores Portugal365!</h2>
       <p>Olá <strong>${escapeHtml(cleanName)}</strong>, partilha os lugares, as tradições e as fotografias originais do Portugal que conheces.</p>
@@ -125,12 +155,12 @@ export const registerAfiliado = createServerFn({ method: "POST" })
     // Independent notifications: failure of one does not prevent the other or the registration.
     const [emailSent, adminEmailSent]=await Promise.all([
       (passwordless
-        ? issueAffiliateLogin(code,data.modo??"afiliado",welcomeHtml)
-        : sendPortugal365Email(cleanEmail,`O teu código de ${role} Portugal365: ${code}`,welcomeHtml)).catch(()=>false),
-      sendToInbox(
+        ? issueAffiliateLogin(code,mode,welcomeHtml)
+        : auditedAffiliateMail(code,"boas_vindas",mode,()=>sendPortugal365Email(cleanEmail,`O teu código de ${role} Portugal365: ${code}`,welcomeHtml))).catch(()=>false),
+      auditedAffiliateMail(code,"aviso_empresa",mode,()=>sendToInbox(
         `Portugal365 — Novo ${role}: ${cleanName} (${code})`,
         `<h2>Nova adesão — ${role}</h2><p><strong>Nome:</strong> ${escapeHtml(cleanName)}</p><p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p><p><strong>Zona:</strong> ${escapeHtml(cleanLocal || "Portugal")}</p><p><strong>Código:</strong> ${escapeHtml(code)}</p><p><a href="https://portugal365.pt/admin/curadoria">Consultar adesão na curadoria</a></p>`,
-      ).catch(()=>false),
+      )).catch(()=>false),
     ]);
     if(!adminEmailSent) console.warn("[afiliados] Notificação interna não enviada; registo disponível na curadoria.");
     // Credential is returned only to this new registration, never to the administrator.

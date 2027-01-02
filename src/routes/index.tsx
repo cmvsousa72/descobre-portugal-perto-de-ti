@@ -508,7 +508,7 @@ function HomePage() {
               );
             })}
             <button type="button" aria-pressed={filters.intent === "all" && filters.theme === "comercio"} onClick={()=>setFilters(old=>discoveryFilter(old,"comercio",true))} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-ring ${filters.theme === "comercio" ? "border-paid bg-paid text-paid-foreground" : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"}`}><Store className="h-4 w-4" aria-hidden="true"/>{pt ? "Comércio Local" : "Local Commerce"}</button>
-            <button type="button" onClick={()=>openTodayPlanner(currentArea)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-paid px-3 py-2 text-sm font-bold text-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto"><RouteIcon className="h-4 w-4" />{pt ? "O que fazer hoje?" : "What to do today?"}</button>
+            <button type="button" onClick={()=>openTodayPlanner(currentArea)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-paid px-3 py-2 text-sm font-bold text-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto"><RouteIcon className="h-4 w-4" />{pt ? "Criar Plano do Dia" : "Create day plan"}</button>
           </div>
 
           {filters.intent !== "free" ? <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
