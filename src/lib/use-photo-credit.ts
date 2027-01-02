@@ -58,7 +58,7 @@ export function usePhotoCredit(src: string): PhotoCredit | undefined {
   useEffect(() => {
     let active = true;
     if (!legacy && httpsUrl(src)) {
-      void loadCredits().then(map => { if (active) setResult({ src, credit: map.get(src) }); });
+      void loadCredits().then(map => { if (active) { const credit = map.get(src); setResult({ src, ...(credit ? { credit } : {}) }); } });
     }
     return () => { active = false; };
   }, [src, legacy]);

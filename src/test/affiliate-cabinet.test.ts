@@ -14,7 +14,7 @@ describe("Gabinete metrics",()=>{
 describe("Private document downloads",()=>{
  it("joins ordered chunks and preserves the PPTX type",()=>{
   const length=DOCUMENT_CHUNK_LENGTH+4;
-  const parts=[{content:"A".repeat(DOCUMENT_CHUNK_LENGTH),length,version:"v1"},{content:"UEsD",length,version:"v1"}];
+  const parts:[{content:string;length:number;version:string},{content:string;length:number;version:string}]=[{content:"A".repeat(DOCUMENT_CHUNK_LENGTH),length,version:"v1"},{content:"UEsD",length,version:"v1"}];
   expect(assembleAffiliateDocumentParts(parts)).toBe(parts[0].content+"UEsD");
   expect(DOCUMENT_MIME.powerpoint).toBe("application/vnd.openxmlformats-officedocument.presentationml.presentation");
   expect(()=>assembleAffiliateDocumentParts(parts.slice(0,1))).toThrow();

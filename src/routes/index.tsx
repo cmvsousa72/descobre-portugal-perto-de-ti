@@ -185,7 +185,7 @@ function HomePageContent({entryKey}: {entryKey:string}) {
       feed.loadMore();
     }
   },[restorePages,sameFilters,feed.pending,feed.loadingMore,feed.loadedPages,feed.hasMore,feed.loadMoreFailed,feed.loadMore]);
-  usePageHistory<HomeSnapshot>(entryKey,"home",{filters,viewMode,coords:userCoords,seed,pages:feed.loadedPages,brokenPhotos,nationalFreeTotal,mapViewport},restored,!feed.pending&&!restoringPages&&viewportReady&&(!mapOpen||!feed.mapPending));
+  usePageHistory<HomeSnapshot>(entryKey,"home",{filters,viewMode,coords:userCoords,seed,pages:feed.loadedPages,brokenPhotos,nationalFreeTotal,...(mapViewport ? {mapViewport} : {})},restored,!feed.pending&&!restoringPages&&viewportReady&&(!mapOpen||!feed.mapPending));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -641,7 +641,7 @@ function HomePageContent({entryKey}: {entryKey:string}) {
         ) : resultsLayout === "split" ? (
           <div data-testid="home-split" className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
             <section aria-label={pt ? "Mapa interativo de Portugal" : "Interactive map of Portugal"} className="hidden min-h-[540px] min-w-0 lg:block">
-              <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} loading={!viewportReady||feed.mapPending} viewKey={mapViewKey} initialViewport={sameFilters ? restored?.data.mapViewport : undefined} onViewportChange={setMapViewport} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} fill /></Suspense></ClientOnly>
+              <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} loading={!viewportReady||feed.mapPending} viewKey={mapViewKey} {...(sameFilters && restored?.data.mapViewport ? {initialViewport: restored.data.mapViewport} : {})} onViewportChange={setMapViewport} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} fill /></Suspense></ClientOnly>
             </section>
             <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
               <div className="grid grid-cols-2 gap-3" aria-busy={feed.pending||feed.updating}>
@@ -732,7 +732,7 @@ function HomePageContent({entryKey}: {entryKey:string}) {
           <div className="space-y-3">
             <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
               <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                <InteractiveMap places={mapPlaces} loading={!viewportReady||feed.mapPending} viewKey={mapViewKey} initialViewport={sameFilters ? restored?.data.mapViewport : undefined} onViewportChange={setMapViewport} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} />
+                <InteractiveMap places={mapPlaces} loading={!viewportReady||feed.mapPending} viewKey={mapViewKey} {...(sameFilters && restored?.data.mapViewport ? {initialViewport: restored.data.mapViewport} : {})} onViewportChange={setMapViewport} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} />
               </Suspense>
             </ClientOnly>
           </div>

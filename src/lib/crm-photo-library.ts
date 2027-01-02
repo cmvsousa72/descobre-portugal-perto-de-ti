@@ -53,8 +53,9 @@ export function nameLibraryFiles(files: readonly LibraryFile[], records: readonl
       : bySlug.get(folder + "/" + stem.replace(UUID_SUFFIX, "")) ?? [];
     const match = linked.length ? "associated" : candidates.length ? "candidate" : "unknown";
     const matches = linked.length ? linked : candidates;
-    const label = matches.length
-      ? (match === "candidate" ? "Possível: " : "") + matches[0].nome + (matches.length > 1 ? " +" + (matches.length - 1) : "")
+    const firstMatch = matches[0];
+    const label = firstMatch
+      ? (match === "candidate" ? "Possível: " : "") + firstMatch.nome + (matches.length > 1 ? " +" + (matches.length - 1) : "")
       : "Fotografia por identificar";
     const municipalities = [...new Set(matches.map(row => row.concelho).filter(Boolean))].join(" · ");
     const status = match === "associated" ? (matches.length > 1 ? matches.length + " fichas associadas" : "Associada à ficha") :

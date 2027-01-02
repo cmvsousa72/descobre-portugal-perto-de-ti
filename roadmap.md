@@ -76,3 +76,8 @@
 - [ ] Confirmar gravação real e reabertura por email/código — aguarda o desbloqueio da compilação e verificação das permissões da tabela externa.
 - [ ] Validar QR e fotografia incorporados no navegador e impressão A5/A6/A7 — o módulo CRM ausente impede carregar o código interativo.
 - [ ] Build sem erros — aguarda o ficheiro original `src/lib/crm-curadoria.ts`, ausente do projeto e do histórico disponível.
+
+## Capa do Chalé (2 jan 2027)
+- [x] Guardar a fotografia autorizada e preparar SQL da capa para as duas fichas existentes, sem duplicados.
+- [ ] Carregar a foto entregue em `fotos-oficiais/recursos_turisticos` e executar `capa-chale-armacao-de-pera.sql` no Supabase externo — aguarda o proprietário; não há sessão administrativa disponível. A URL de Assets no domínio personalizado devolve 404, por isso o SQL usa o bucket já existente.
+- [x] Corrigir os erros de compilação existentes; plataforma confirmou build OK.
