@@ -71,11 +71,8 @@ export function isMobilityPlace(place: Place): boolean {
   const name = plain(place.name.pt);
   const type = plain(place.businessType ?? "").replace(/[_-]/g, " ");
   const service = /\b(?:taxis?|transfers?|transferencias?|tvde|mobilidade|transporte de passageiros)\b/;
-  if (place.id.startsWith("gyg:")) {
-    // Booking titles may include transfers as part of a tour; only dedicated road transfers count.
-    return /(?:^|:\s*)(?:pr\d+\s*[–—-]\s*)?(?:transfers?|transferencias?|taxis?)\b/.test(name) &&
-      !/\b(?:transferencias?|transfers?)\s+(?:de|por|em)\s+barco\b/.test(name);
-  }
+  // The experience catalogue is independent of the mobility directory.
+  if (place.id.startsWith("gyg:")) return false;
   if (service.test(type) || service.test(name)) return true;
   return /^(?:(?:empresa|servicos?|operador)\s+(?:de|especializada em)\s+)?(?:taxis?|transfers?|transferencias?|tvde|transporte de passageiros)\b/.test(plain(place.description.pt).trim());
 }
