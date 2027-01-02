@@ -16,13 +16,15 @@ import { DEFAULT_FILTERS, type PlaceFilterState } from "@/lib/places-filter";
 const FRESH_FOR = 5 * 60_000;
 const NO_PLACES: readonly Place[] = [];
 const NO_NEARBY: readonly NearbyPlace[] = [];
-function useDebounced<T>(value: T, delay: number): T {
-  const [settled, setSettled] = useState(value);
+function useDebouncedQuery(value: string, scope: string, delay: number): string {
+  const [settled, setSettled] = useState({ value, scope });
   useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
+    if (!value || scope !== settled.scope) { setSettled({ value, scope }); return; }
+    const timer = setTimeout(() => setSettled({ value, scope }), delay);
     return () => clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
+  }, [value, scope, delay, settled.scope]);
+  // New topics/regions and clearing the search take effect immediately; only typing is debounced.
+  return !value || settled.scope !== scope ? value : settled.value;
 }
 
 interface HomeFeedOptions {
@@ -34,7 +36,8 @@ interface HomeFeedOptions {
   mapOpen: boolean;
 }
 export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: HomeFeedOptions) {
-  const query = useDebounced(filters.query.trim(), 300);
+  const scope = JSON.stringify([filters.district, filters.municipality, filters.parish, filters.intent, filters.theme, filters.kinds, filters.context]);
+  const query = useDebouncedQuery(filters.query.trim(), scope, 300);
   const clock =
     filters.context === "now" && now ? new Date(Math.floor(now.getTime() / 300_000) * 300_000).toISOString() : null;
   const request = { filters: { ...filters, query }, seed, coords, now: clock };
@@ -70,7 +73,7 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
     },
     placeholderData: keepPreviousData,
     staleTime: FRESH_FOR,
-    gcTime: 0,
+    gcTime: 15 * 60_000,
     ...(isStart ? { initialData: { pages: [initial.page], pageParams: [0] } } : {}),
   });
 
@@ -105,6 +108,7 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
     enabled: mapOpen,
     staleTime: FRESH_FOR,
     placeholderData: keepPreviousData,
+    gcTime: 10 * 60_000,
     queryFn: () => loadPage(0, true),
   });
 
@@ -114,6 +118,8 @@ export function useHomeFeed({ initial, filters, seed, coords, now, mapOpen }: Ho
     hasMore,
     loadMore: () => void feed.fetchNextPage(),
     loadingMore: feed.isFetchingNextPage,
+    loadedPages: feed.isPlaceholderData ? 0 : (pages?.length ?? 0),
+    loadMoreFailed: feed.isFetchNextPageError,
     pending: feed.isPending || feed.isPlaceholderData,
     updating: feed.isPlaceholderData,
     nationalFreeReady: settled && !filters.kinds && coords === null && (Object.keys(DEFAULT_FILTERS) as Array<keyof PlaceFilterState>).every(key => request.filters[key] === (key === "intent" ? "free" : DEFAULT_FILTERS[key])),

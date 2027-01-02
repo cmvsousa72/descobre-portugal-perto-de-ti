@@ -1,5 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { PreviousPageLink } from "@/components/PreviousPageLink";
+import { useHistoryEntryKey, usePageHistory } from "@/hooks/use-page-history";
+import { readPageSnapshot } from "@/lib/page-history";
 import { supabase } from "../lib/supabase";
 
 export type GygTour = {
@@ -47,8 +50,14 @@ export const Route = createFileRoute("/experiencias/")({
 });
 
 function ExperienciasPage() {
+  const entryKey=useHistoryEntryKey();
+  return <ExperienciasContent key={entryKey} entryKey={entryKey} />;
+}
+function ExperienciasContent({entryKey}:{entryKey:string}) {
   const { tours } = Route.useLoaderData();
-  const [distritoSelecionado, setDistritoSelecionado] = useState<string>("Todos");
+  const [restored]=useState(()=>readPageSnapshot<string>(entryKey,"experiencias"));
+  const [distritoSelecionado, setDistritoSelecionado] = useState<string>(restored?.data ?? "Todos");
+  usePageHistory(entryKey,"experiencias",distritoSelecionado,restored);
 
   useEffect(() => {
     const domain = ["widget", "getyourguide", "com"].join(".");
@@ -83,12 +92,7 @@ function ExperienciasPage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="mb-8">
-          <Link
-            to="/"
-            className="text-sm font-medium text-emerald-800 hover:underline"
-          >
-            ← Voltar ao Portugal365
-          </Link>
+          <PreviousPageLink />
           <span className="mt-3 block text-xs font-semibold uppercase tracking-wider text-amber-700">
             Experiências Verificadas em Portugal
           </span>

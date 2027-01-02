@@ -8,6 +8,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import { coverSources } from "@/lib/place-cover";
 import { DISCOVERY_KINDS, getOwnerClaimSearch, getDiscoveryKind, getPriceBadge, type DiscoveryKind } from "@/lib/place-meta";
 import { publishedOnly } from "@/lib/recursos-turisticos";
+import { renderMapBatches, type MapViewport } from "@/lib/map-render";
 
 interface InteractiveMapProps {
   places: readonly Place[];
@@ -15,6 +16,10 @@ interface InteractiveMapProps {
   /** Archipelago chosen in the region filter: the map frames it instead of fitting the pins. */
   frame?: MapFrameId | null;
   fill?: boolean;
+  loading?: boolean;
+  viewKey?: string;
+  initialViewport?: MapViewport;
+  onViewportChange?: (viewport: MapViewport) => void;
   selectedKind?: DiscoveryKind | null;
   onSelectKind?: (kind: DiscoveryKind) => void;
 }
@@ -33,11 +38,15 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "'");
 }
 
-export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false, selectedKind = "free", onSelectKind }: InteractiveMapProps) {
+export default function InteractiveMap({ places, onSelectPlace, frame = null, fill = false, loading = false, viewKey = "", initialViewport, onViewportChange, selectedKind = "free", onSelectKind }: InteractiveMapProps) {
   const { lang, t } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<MarkerClusterGroup | null>(null);
+  const initialViewportRef=useRef(initialViewport);
+  const framedKeyRef=useRef<string|null>(null);
+  const onViewportRef=useRef(onViewportChange);
+  onViewportRef.current=onViewportChange;
   const onSelectRef = useRef(onSelectPlace);
   onSelectRef.current = onSelectPlace;
 
@@ -46,8 +55,8 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
     if (!el || mapRef.current) return;
 
     const map = L.map(el, {
-      center: [39.3, -8.55],
-      zoom: 6,
+      center: initialViewportRef.current ? [initialViewportRef.current.lat,initialViewportRef.current.lng] : [39.3,-8.55],
+      zoom: initialViewportRef.current?.zoom ?? 6,
       scrollWheelZoom: false,
       tap: false,
       tapTolerance: 15,
@@ -60,9 +69,8 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
 
     const clusters = new MarkerClusterGroup({
       showCoverageOnHover: false,
-      chunkedLoading: true,
-      chunkInterval: 80,
-      chunkDelay: 25,
+      // Own cancellable batches so old themes cannot add pins after a selection change.
+      chunkedLoading: false,
       maxClusterRadius: 52,
       disableClusteringAtZoom: 15,
       spiderfyOnMaxZoom: true,
@@ -80,6 +88,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
     map.addLayer(clusters as unknown as L.Layer);
     markersLayerRef.current = clusters;
     mapRef.current = map;
+    map.on("moveend",()=>{const center=map.getCenter();onViewportRef.current?.({lat:center.lat,lng:center.lng,zoom:map.getZoom()});});
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => map.invalidateSize()) : null;
     observer?.observe(el);
 
@@ -95,11 +104,19 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
     const layer = markersLayerRef.current;
     if (!map || !layer) return;
 
+    map.stop();
+    map.closePopup();
     layer.clearLayers();
+    if (loading) return;
+    const savedViewport=initialViewportRef.current;
+    initialViewportRef.current=undefined;
+    const shouldFrame=framedKeyRef.current!==viewKey;
+    framedKeyRef.current=viewKey;
 
     if (places.length === 0) {
-      if (frame) map.fitBounds(frameBounds(frame));
-      else map.setView([39.3, -8.55], 6);
+      if(savedViewport)map.setView([savedViewport.lat,savedViewport.lng],savedViewport.zoom,{animate:false});
+      else if (shouldFrame && frame) map.fitBounds(frameBounds(frame));
+      else if (shouldFrame) map.setView([39.3, -8.55], 6);
       return;
     }
 
@@ -182,18 +199,19 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
       markers.push(marker);
       bounds.extend([place.lat, place.lng]);
     }
-    layer.addLayers(markers);
-    if (frame) {
+    if(savedViewport)map.setView([savedViewport.lat,savedViewport.lng],savedViewport.zoom,{animate:false});
+    else if (shouldFrame && frame) {
       map.fitBounds(frameBounds(frame), { animate: true });
-    } else if (places.length === 1) {
+    } else if (shouldFrame && places.length === 1) {
       const only = places[0];
       if (only) {
         map.setView([only.lat, only.lng], 13, { animate: true });
       }
-    } else {
-      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+    } else if (shouldFrame) {
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
     }
-  }, [places, lang, frame, t]);
+    return renderMapBatches(markers,batch=>layer.addLayers(batch),callback=>window.requestAnimationFrame(callback),id=>window.cancelAnimationFrame(id));
+  }, [places, lang, frame, t, loading, selectedKind, viewKey]);
 
   return (
     <div className={`relative isolate overflow-hidden rounded-xl border border-border bg-sand ${fill ? "h-full min-h-[540px]" : "h-[460px] sm:h-[560px]"}`}>
@@ -207,10 +225,11 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
           {DISCOVERY_KINDS.map(kind=>{
             const labels={free:["Grátis","Free"],culture:["Cultura e património pago","Paid heritage"],activities:["Experiências e atividades","Experiences"],commerce:["Comércio Local","Local Commerce"],mobility:["Mobilidade (Táxis e Transfers)","Mobility (Taxis & Transfers)"]};
             const active=selectedKind===kind;
-            return <button type="button" key={kind} aria-pressed={active} onClick={()=>onSelectKind?.(kind)} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left ${active?"border-primary bg-sand font-bold":"border-transparent opacity-70 hover:border-border"}`}><span className={`h-2.5 w-2.5 shrink-0 rounded-full descobre-pin-${kind}`}/>{labels[kind][lang==="pt"?0:1]}</button>;
+            return <button type="button" key={kind} aria-pressed={active} onClick={()=>onSelectKind?.(kind)} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left font-semibold ${active?"border-primary bg-sand":"border-transparent opacity-70 hover:border-border"}`}><span className={`h-2.5 w-2.5 shrink-0 rounded-full descobre-pin-${kind}`}/>{labels[kind][lang==="pt"?0:1]}</button>;
           })}
         </div>
       </div>
+      {(loading || places.length===0) && <div role="status" className="pointer-events-none absolute inset-x-0 top-1/2 z-[900] flex justify-center px-4"><span className="rounded-lg border bg-card/95 px-4 py-2 text-center text-sm font-semibold text-primary shadow-sm">{loading ? t(UI_COPY.mapLoading) : lang==="pt" ? "Não há fichas nesta seleção." : "No listings in this selection."}</span></div>}
       <div role="group" aria-label={lang === "pt" ? "Enquadrar o mapa" : "Frame the map"} className="absolute bottom-8 left-3 z-10 flex flex-wrap gap-1.5">
         {MAP_FRAMES.map(item => (
           <button key={item.id} type="button" onClick={() => mapRef.current?.fitBounds(frameBounds(item.id), {animate: true})} className="min-h-9 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-primary shadow-sm transition-colors hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">{t(item.label)}</button>

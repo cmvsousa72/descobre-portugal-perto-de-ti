@@ -1,4 +1,5 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { PreviousPageLink } from "@/components/PreviousPageLink";
 import { supabase } from "../lib/supabase";
 import type { GygTour } from "./experiencias.index";
 
@@ -47,9 +48,7 @@ function ExperienciaDetalhePage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="max-w-4xl mx-auto px-4 py-10">
         <div className="mb-6 flex items-center gap-3 text-sm text-emerald-800">
-          <Link to="/experiencias" className="hover:underline font-medium">
-            ← Todas as Experiências
-          </Link>
+          <PreviousPageLink fallback="/experiencias" />
           {tour.distrito && (
             <>
               <span className="text-stone-400">/</span>

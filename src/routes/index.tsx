@@ -59,6 +59,9 @@ import {
   type PlaceFilterState,
 } from "@/lib/places-filter";
 import { useNow } from "@/lib/visitor";
+import { useHistoryEntryKey, usePageHistory } from "@/hooks/use-page-history";
+import { readPageSnapshot } from "@/lib/page-history";
+import type { MapViewport } from "@/lib/map-render";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
@@ -125,17 +128,26 @@ const SERVICE_PILLS = [
   { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Hotel Alojamento Local" },
 ] as const;
 
+type HomeViewMode = "list" | "map" | "split";
+type HomeSnapshot = { filters: PlaceFilterState; viewMode: HomeViewMode; coords: Coordinates | null; seed: number; pages: number; brokenPhotos: ReadonlySet<string>; nationalFreeTotal: number; mapViewport?: MapViewport };
+const EMPTY_MAP_PLACES: readonly Place[] = [];
 function HomePage() {
+  const entryKey = useHistoryEntryKey();
+  return <HomePageContent key={entryKey} entryKey={entryKey} />;
+}
+function HomePageContent({entryKey}: {entryKey:string}) {
+  const [restored] = useState(() => readPageSnapshot<HomeSnapshot>(entryKey,"home"));
   const { lang, t } = useLanguage();
   const pt = lang === "pt";
   const navigate = useNavigate();
   const now = useNow();
-  const [filters, setFilters] = useState<PlaceFilterState>({ ...DEFAULT_FILTERS, intent: "free" });
+  const [filters, setFilters] = useState<PlaceFilterState>(()=>restored?.data.filters ?? { ...DEFAULT_FILTERS, intent: "free" });
   const [parishes, setParishes] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<"list" | "map" | "split">("split");
+  const [viewMode, setViewMode] = useState<HomeViewMode>(restored?.data.viewMode ?? "split");
   const [viewportReady, setViewportReady] = useState(false);
-  useEffect(() => { if (!window.matchMedia("(min-width: 1024px)").matches) setViewMode("list"); setViewportReady(true); }, []);
-  const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
+  const [mapViewport,setMapViewport]=useState<MapViewport|undefined>(restored?.data.mapViewport);
+  useEffect(() => { if (!restored && !window.matchMedia("(min-width: 1024px)").matches) setViewMode("list"); setViewportReady(true); }, [restored]);
+  const [userCoords, setUserCoords] = useState<Coordinates | null>(restored?.data.coords ?? null);
   const [locating, setLocating] = useState(false);
   const [hostName, setHostName] = useState<string | null>(null);
   const [hostLocal, setHostLocal] = useState<string | null>(null);
@@ -144,9 +156,9 @@ function HomePage() {
   const rawInitial = Route.useLoaderData();
   const initial = rawInitial ?? EMPTY_HOME_START;
   const heroContent = useCmsContent();
-  const [seed, setSeed] = useState(initial.seed ?? 0);
-  const [nationalFreeTotal, setNationalFreeTotal] = useState(initial.page.total);
-  const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => new Set());
+  const [seed, setSeed] = useState(restored?.data.seed ?? initial.seed ?? 0);
+  const [nationalFreeTotal, setNationalFreeTotal] = useState(restored?.data.nationalFreeTotal ?? initial.page.total);
+  const [brokenPhotos, setBrokenPhotos] = useState<ReadonlySet<string>>(() => restored?.data.brokenPhotos ?? new Set());
   const hidePhotoless = useCallback((id: string) => {
     setBrokenPhotos((current) => (current.has(id) ? current : new Set(current).add(id)));
   }, []);
@@ -159,7 +171,21 @@ function HomePage() {
     [brokenPhotos],
   );
 
-  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen: viewportReady && viewMode !== "list" });
+  const mapOpen = viewportReady && viewMode !== "list";
+  const mapViewKey=JSON.stringify([filters,userCoords]);
+  const feed = useHomeFeed({ initial, filters, seed, coords: userCoords, now, mapOpen });
+  const [restorePages,setRestorePages]=useState(restored?.data.pages ?? 0);
+  const sameFilters=Boolean(restored && JSON.stringify(restored.data.filters)===JSON.stringify(filters) && JSON.stringify(restored.data.coords)===JSON.stringify(userCoords));
+  const restoringPages=sameFilters && restorePages>feed.loadedPages && !feed.loadMoreFailed && (feed.pending || feed.hasMore);
+  useEffect(()=>{
+    if(!restorePages)return;
+    if(!sameFilters || (!feed.pending && (!feed.hasMore || feed.loadedPages>=restorePages || feed.loadMoreFailed))){
+      setRestorePages(0);
+    }else if(!feed.pending && !feed.loadingMore && feed.hasMore && feed.loadedPages<restorePages){
+      feed.loadMore();
+    }
+  },[restorePages,sameFilters,feed.pending,feed.loadingMore,feed.loadedPages,feed.hasMore,feed.loadMoreFailed,feed.loadMore]);
+  usePageHistory<HomeSnapshot>(entryKey,"home",{filters,viewMode,coords:userCoords,seed,pages:feed.loadedPages,brokenPhotos,nationalFreeTotal,mapViewport},restored,!feed.pending&&!restoringPages&&viewportReady&&(!mapOpen||!feed.mapPending));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -172,18 +198,18 @@ function HomePage() {
     if (rawBusiness) setHostBusiness(rawBusiness.slice(0, 60));
     if (rawMsg) setSocialMsg(rawMsg.slice(0, 90));
     const {area,fromQr}=readDiscoveryContext(params);
-    if(area) {
+    if(area && fromQr) setHostLocal(area.municipality);
+    if(area && !restored) {
       setFilters((state)=>({...state,district:area.district,municipality:area.municipality,parish:"all",intent:"free",kinds:undefined}));
-      if (fromQr) setHostLocal(area.municipality);
       if (window.location.hash === "#explorador") requestAnimationFrame(() => document.getElementById("explorador")?.scrollIntoView());
     }
     const category = params.get("categoria");
-    if (category) {
+    if (category && !restored) {
       setFilters((state) => discoveryFilter(state, category));
       if (window.location.hash === "#explorador") requestAnimationFrame(() => document.getElementById("explorador")?.scrollIntoView());
     }
-    if (fromQr) { recordMetric("qr_open", area); recordQrPartnerAction(params.get("parceiro_qr"),"qr_open"); }
-  }, []);
+    if (fromQr && !restored) { recordMetric("qr_open", area); recordQrPartnerAction(params.get("parceiro_qr"),"qr_open"); }
+  }, [restored]);
 
   useEffect(() => {
     if (seed === 0) setSeed(Math.floor(Math.random() * 1_000_000) + 1);
@@ -216,9 +242,9 @@ function HomePage() {
   const displayedPlaces = useMemo(() => userCoords && sparse
     ? mergeNearbyByProximity(visiblePlaces, nearby, userCoords)
     : visiblePlaces, [visiblePlaces, nearby, userCoords, sparse]);
-  const mapPlaces = useMemo(() => userCoords
+  const mapPlaces = useMemo(() => feed.mapPending ? EMPTY_MAP_PLACES : userCoords
     ? mergeNearbyByProximity(feed.mapPlaces, feed.nearby, userCoords)
-    : [...feed.mapPlaces, ...feed.nearby.map(item => item.place)], [feed.mapPlaces, feed.nearby, userCoords]);
+    : [...feed.mapPlaces, ...feed.nearby.map(item => item.place)], [feed.mapPending, feed.mapPlaces, feed.nearby, userCoords]);
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   // Start with a readable mainland map; the island controls switch to the archipelagos.
   const mapFrame = filters.district === "all" && filters.municipality === "all" && !userCoords && !filters.query.trim() && filters.theme === "all" && filters.intent === "free" ? "continente" : getMapFrameForDistrict(filters.district);
@@ -614,7 +640,7 @@ function HomePage() {
         ) : viewMode === "split" ? (
           <div data-testid="home-split" className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
             <section aria-label={pt ? "Mapa interativo de Portugal" : "Interactive map of Portugal"} className="hidden min-h-[540px] min-w-0 lg:block">
-              {feed.mapPending ? <MapPlaceholder fill label={t(UI_COPY.mapLoading)} /> : <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} fill /></Suspense></ClientOnly>}
+              <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} loading={!viewportReady||feed.mapPending} viewKey={mapViewKey} initialViewport={sameFilters ? restored?.data.mapViewport : undefined} onViewportChange={setMapViewport} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} fill /></Suspense></ClientOnly>
             </section>
             <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
               <div className="grid grid-cols-2 gap-3" aria-busy={feed.updating}>
@@ -703,22 +729,11 @@ function HomePage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {mapPlaces.length === 0 && !feed.mapPending ? (
-              <p className="rounded-xl border border-dashed border-border bg-white/70 px-4 py-3 text-sm text-muted-foreground">
-                {pt
-                  ? "Ainda não há fichas com estes filtros nesta região. O mapa mostra o arquipélago selecionado."
-                  : "No listings match these filters in this region yet. The map shows the selected archipelago."}
-              </p>
-            ) : null}
-            {feed.mapPending ? (
-              <MapPlaceholder label={t(UI_COPY.mapLoading)} />
-            ) : (
-              <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} />
-                </Suspense>
-              </ClientOnly>
-            )}
+            <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+              <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
+                <InteractiveMap places={mapPlaces} loading={!viewportReady||feed.mapPending} viewKey={mapViewKey} initialViewport={sameFilters ? restored?.data.mapViewport : undefined} onViewportChange={setMapViewport} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} />
+              </Suspense>
+            </ClientOnly>
           </div>
         )}
         <HomeParticipation site={heroContent.site} lang={lang}/>
