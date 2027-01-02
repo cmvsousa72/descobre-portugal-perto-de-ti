@@ -47,6 +47,8 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
   const framedKeyRef=useRef<string|null>(null);
   const onViewportRef=useRef(onViewportChange);
   onViewportRef.current=onViewportChange;
+  const interactionRef=useRef({loading,viewKey});
+  interactionRef.current={loading,viewKey};
   const onSelectRef = useRef(onSelectPlace);
   onSelectRef.current = onSelectPlace;
 
@@ -184,7 +186,7 @@ export default function InteractiveMap({ places, onSelectPlace, frame = null, fi
         btn?.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          onSelectRef.current(place);
+          if(!interactionRef.current.loading&&interactionRef.current.viewKey===viewKey)onSelectRef.current(place);
         });
 
         return popupEl;

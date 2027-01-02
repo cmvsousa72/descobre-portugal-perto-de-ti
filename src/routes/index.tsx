@@ -61,7 +61,7 @@ import {
 import { useNow } from "@/lib/visitor";
 import { useHistoryEntryKey, usePageHistory } from "@/hooks/use-page-history";
 import { readPageSnapshot } from "@/lib/page-history";
-import type { MapViewport } from "@/lib/map-render";
+import { homeResultsLayout, type MapViewport } from "@/lib/map-render";
 
 const InteractiveMap = lazy(() => import("@/components/InteractiveMap"));
 
@@ -298,6 +298,7 @@ function HomePageContent({entryKey}: {entryKey:string}) {
       filters.parish !== "all" ||
       filters.query.trim() !== "");
 
+  const resultsLayout=homeResultsLayout(viewMode,feed.pending,feed.failed,visiblePlaces.length,nearby.length);
   const resultCount = gpsNearby ? displayedPlaces.length : shownTotal;
   const resultsLabel =
     filters.intent === "partners"
@@ -596,7 +597,7 @@ function HomePageContent({entryKey}: {entryKey:string}) {
           <span>{pt ? `Poucas fichas em ${activeZoneLabel}. Incluímos também sugestões até ${NEARBY_RADIUS_KM} km da tua posição (em linha reta).` : `Few listings in ${activeZoneLabel}. Also showing suggestions within ${NEARBY_RADIUS_KM} km of your location (straight-line distance).`}</span>
           <SuggestPlaceDialog municipality={filters.municipality} />
         </div>}
-        {feed.failed && visiblePlaces.length === 0 ? (
+        {resultsLayout === "list-error" ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
             <h3 className="font-display text-xl font-semibold text-foreground">
               {pt ? "Não foi possível carregar a lista" : "The list could not be loaded"}
@@ -605,13 +606,13 @@ function HomePageContent({entryKey}: {entryKey:string}) {
               {pt ? "Tentar novamente" : "Try again"}
             </Button>
           </div>
-        ) : feed.pending ? (
+        ) : resultsLayout === "list-loading" ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" aria-hidden="true">
             {Array.from({ length: 6 }, (_, index) => (
               <div key={index} className="h-80 animate-pulse rounded-2xl border border-border bg-white/60" />
             ))}
           </div>
-        ) : visiblePlaces.length === 0 && nearby.length === 0 && !(viewMode !== "list" && mapFrame) ? (
+        ) : resultsLayout === "list-empty" ? (
           <div className="rounded-3xl border border-primary/25 bg-gradient-to-br from-white via-[#FAF7F0] to-primary/5 px-6 py-10 text-center shadow-sm sm:px-10">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <Sparkles className="h-6 w-6" aria-hidden="true" />
@@ -637,21 +638,21 @@ function HomePageContent({entryKey}: {entryKey:string}) {
               </Button>
             </div>
           </div>
-        ) : viewMode === "split" ? (
+        ) : resultsLayout === "split" ? (
           <div data-testid="home-split" className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
             <section aria-label={pt ? "Mapa interativo de Portugal" : "Interactive map of Portugal"} className="hidden min-h-[540px] min-w-0 lg:block">
               <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} loading={!viewportReady||feed.mapPending} viewKey={mapViewKey} initialViewport={sameFilters ? restored?.data.mapViewport : undefined} onViewportChange={setMapViewport} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} fill /></Suspense></ClientOnly>
             </section>
             <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
-              <div className="grid grid-cols-2 gap-3" aria-busy={feed.updating}>
-                {splitPlaces.map(place => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null} />)}
+              <div className="grid grid-cols-2 gap-3" aria-busy={feed.pending||feed.updating}>
+                {feed.pending ? Array.from({length:8},(_,index)=><div key={index} className="min-h-[130px] animate-pulse rounded-xl border bg-card sm:min-h-[148px]" aria-hidden="true"/>) : splitPlaces.map(place => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} distanceFromUserKm={userCoords ? distanceKm(userCoords, place) : null} />)}
               </div>
               {!userCoords && nearby.length>0 && splitPlaces.length<8 ? <div className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{pt ? `Perto do centro de ${filters.municipality}` : `Near the centre of ${filters.municipality}`}</p><div className="grid grid-cols-2 gap-3">{nearby.slice(0, Math.max(0, 8-splitPlaces.length)).map(({place, km}) => <DiscoveryMiniCard key={place.id} place={place} onUnavailable={hidePhotoless} distanceFromUserKm={km}/>)}</div></div> : null}
-              {splitPlaces.length + nearby.length === 0 && <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{pt ? "Não há fichas fotografadas para esta seleção. Experimenta limpar ou ajustar os filtros." : "No photographed places match these filters. Try changing or clearing the filters."}</p>}
+              {!feed.pending && feed.failed && visiblePlaces.length===0 ? <div className="rounded-xl border bg-card p-5 space-y-3"><p className="text-sm text-muted-foreground">{pt?"Não foi possível carregar as fichas.":"Could not load the listings."}</p><Button type="button" variant="outline" onClick={feed.retry}>{pt?"Tentar novamente":"Try again"}</Button></div> : !feed.pending && splitPlaces.length + nearby.length === 0 && <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{pt ? "Não há fichas fotografadas para esta seleção. Experimenta limpar ou ajustar os filtros." : "No photographed places match these filters. Try changing or clearing the filters."}</p>}
               <Button type="button" className="mt-auto w-full rounded-lg border-primary bg-card font-bold text-primary hover:bg-accent" variant="outline" onClick={() => setViewMode("list")}>{pt ? "Ver todas as fichas" : "See all places"}</Button>
             </section>
           </div>
-        ) : viewMode === "list" ? (
+        ) : resultsLayout === "list" ? (
           <div className="space-y-8">
             {displayedPlaces.length > 0 ? (
               <div
