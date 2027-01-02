@@ -303,11 +303,12 @@ describe("resource provenance in the unified feed", () => {
 describe("exclusive mobility map filter", () => {
   const base = COMERCIO[0]!;
   const taxi: Place = { ...base, id: "empresa:taxi-test", name: {pt:"Táxis da Região",en:"Regional Taxis"}, partner:true, type:"paid" };
-  const transfer: Place = { ...base, id: "gyg:transfer-test", name: {pt:"Funchal: PR1 – Transfer para caminhada",en:"Funchal: hiking transfer"}, category:"tours",theme:"atividades",partner:true,type:"paid" };
+  const transfer: Place = { ...base, id: "empresa:transfer-test", name: {pt:"Transfers da Região",en:"Regional transfers"}, category:"tours",theme:"atividades",partner:true,type:"paid" };
+  const experienceTransfer: Place = {...transfer,id:"gyg:transfer-experience",name:{pt:"Funchal: PR1 – Transfer para caminhada",en:"Funchal: hiking transfer"}};
   const boat: Place = { ...transfer,id:"gyg:boat-test", name:{pt:"Sesimbra: Transferência de barco para a praia",en:"Boat trip"} };
   const tour: Place = { ...transfer,id:"gyg:tour-test", name:{pt:"Tour de Monsanto com transferência",en:"Tour with transfer"} };
   const shop = {...base,id:"comercio:shop"};
-  const routeSource: FeedSource = {...source, empresas: async()=>[taxi], gyg:async()=>[transfer, boat, tour], comercioAll:async()=>[shop]};
+  const routeSource: FeedSource = {...source, empresas: async()=>[taxi,transfer], gyg:async()=>[experienceTransfer,boat,tour], comercioAll:async()=>[shop]};
   it("only keeps one selected theme, clears previous search, and returns to free on deselect",()=>{
     const initial = {...DEFAULT_FILTERS,intent:"free" as const, district:"faro" as const,municipality:"Silves",theme:"natureza" as const,query:"praia"};
     const paid=selectDiscoveryKind(initial,"commerce");
@@ -318,8 +319,8 @@ describe("exclusive mobility map filter", () => {
     expect(selectDiscoveryKind(mobility,"activities").kinds).toEqual(["activities"]);
     expect(selectedDiscoveryKind(DEFAULT_FILTERS)).toBeNull();
   });
-  it("recognises taxis and dedicated road transfers without treating boats or tours as mobility",()=>{
-    expect([taxi,transfer,boat,tour,shop].map(getDiscoveryKind)).toEqual(["mobility","mobility","activities","activities","commerce"]);
+  it("recognises taxi and transfer providers without mixing in the experiences catalogue",()=>{
+    expect([taxi,transfer,experienceTransfer,boat,tour,shop].map(getDiscoveryKind)).toEqual(["mobility","mobility","activities","activities","activities","commerce"]);
   });
   it("uses the same exclusive filter for list and map; does not load the unrelated inventory",async()=>{
     const filters=selectDiscoveryKind(DEFAULT_FILTERS,"mobility",false);

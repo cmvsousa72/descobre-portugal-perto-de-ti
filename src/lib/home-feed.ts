@@ -499,7 +499,7 @@ async function readMatches(
     view?.categorias.includes("miradouros") ? source.miradouroTipos(null) : {},
     plan.comercio ? source.comercioAll(plan.comercio) : [],
     view && (filters.context === "now" || filters.parish !== "all") ? source.recursoRowsAll(view) : [],
-    filters.intent !== "free" && (!filters.kinds || filters.kinds.includes("activities") || filters.kinds.includes("mobility")) && (filters.theme === "all" || filters.theme === "atividades") && filters.parish === "all" ? source.gyg?.() ?? [] : [],
+    filters.intent !== "free" && (!filters.kinds || filters.kinds.includes("activities")) && (filters.theme === "all" || filters.theme === "atividades") && filters.parish === "all" ? source.gyg?.() ?? [] : [],
   ]);
   const all = mergeDuplicatePlaces([...empresas, ...mapPoints(rows, tipos, bySlug(full)), ...comercio, ...gyg]);
   const box = view?.box ?? plan.comercio?.box;
