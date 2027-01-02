@@ -6,8 +6,19 @@ export type AffiliateContact={id?:string;entidade:string;concelho:string;contact
 export type AffiliateQr={id:string;nome:string;categoria:string;area:string;criado_em:string;expira_em:string;oculto:boolean};
 export type AffiliateCompany={id:string;nome:string;slug:string;estado:string;plano:string;periodo:string;data_expiracao:string|null;codigo_fundador:string|null;ativado_em:string|null};
 export type AffiliatePayout={empresa_id:string|null;empresa_nome:string;valor:number;pago_em:string};
-export type AffiliateDocKind="guia"|"apresentacao";
-export const DOCUMENT_NAMES:Record<AffiliateDocKind,string>={guia:"Portugal365_Guia_Afiliado.pdf",apresentacao:"Portugal365_Apresentacao_Empresas.pdf"};
+export const AFFILIATE_DOC_KINDS=["guia","apresentacao","brochura","powerpoint"] as const;
+export type AffiliateDocKind=typeof AFFILIATE_DOC_KINDS[number];
+export const DOCUMENT_NAMES:Record<AffiliateDocKind,string>={guia:"Portugal365_Guia_Afiliado.pdf",apresentacao:"Portugal365_Apresentacao_Empresas.pdf",brochura:"Portugal365_Brochura_Comercial.pdf",powerpoint:"Portugal365_Apresentacao_Comercial.pptx"};
+export const DOCUMENT_MIME:Record<AffiliateDocKind,string>={guia:"application/pdf",apresentacao:"application/pdf",brochura:"application/pdf",powerpoint:"application/vnd.openxmlformats-officedocument.presentationml.presentation"};
+export const DOCUMENT_CHUNK_LENGTH=1_000_000;
+export const DOCUMENT_MAX_LENGTH=12_000_000;
+export type AffiliateDocumentPart={content:string;length:number;version:string};
+export function assembleAffiliateDocumentParts(parts:AffiliateDocumentPart[]):string{
+ const first=parts[0];
+ if(!first||!Number.isInteger(first.length)||first.length<1||first.length>DOCUMENT_MAX_LENGTH||parts.length!==Math.ceil(first.length/DOCUMENT_CHUNK_LENGTH))throw new Error("Documento incompleto.");
+ if(parts.some((part,index)=>part.length!==first.length||part.version!==first.version||part.content.length!==Math.min(DOCUMENT_CHUNK_LENGTH,first.length-index*DOCUMENT_CHUNK_LENGTH)))throw new Error("Documento alterado durante a descarga.");
+ return parts.map(part=>part.content).join("");
+}
 export type AffiliateCabinetData={contactos:AffiliateContact[];qrs:AffiliateQr[];empresas:AffiliateCompany[];liquidacoes:AffiliatePayout[];documentos:{tipo:AffiliateDocKind;atualizado_em:string}[]};
 export const newAffiliateContact=():AffiliateContact=>({entidade:"",concelho:"",contacto:"",email:"",telefone:"",estado:"identificado",proxima_acao:"",data_seguimento:null,notas:"",morada_comercial:"",local_lat:null,local_lng:null});
 export const contactLabel=(stage:string)=>CONTACT_STAGES.find(([s])=>s===stage)?.[1]??stage;

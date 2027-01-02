@@ -55,6 +55,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
   const [mailRows,setMailRows]=useState<MailSummary[]|null>(null);
   const [mailError,setMailError]=useState(false);
   const [docsReady,setDocsReady]=useState(false);
+  const [commercialDocs,setCommercialDocs]=useState<string[]>([]);
   const [docsBusy,setDocsBusy]=useState(false);
   const [guide,setGuide]=useState<File|null>(null);
   const [presentation,setPresentation]=useState<File|null>(null);
@@ -77,7 +78,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     if(error||!Array.isArray(data)){setMailError(true);setMailRows(null);return;}
     setMailError(false);setMailRows(data as MailSummary[]);
   }
-  async function refreshDocs(){if(!supabase)return;const {data,error}=await supabase.rpc("pt365_afiliado_docs_estado");setDocsReady(!error&&Array.isArray(data)&&data.some(d=>d.tipo==="guia")&&data.some(d=>d.tipo==="apresentacao"));}
+  async function refreshDocs(){if(!supabase)return;const {data,error}=await supabase.rpc("pt365_afiliado_docs_estado");setDocsReady(!error&&Array.isArray(data)&&data.some(d=>d.tipo==="guia")&&data.some(d=>d.tipo==="apresentacao"));setCommercialDocs(!error&&Array.isArray(data)?data.filter(d=>d.tipo==="brochura"||d.tipo==="powerpoint").map(d=>d.tipo):[]);}
   async function saveDocs(){
     if(!supabase||!guide||!presentation||docsBusy)return;
     setDocsBusy(true);setMsg(null);
@@ -376,12 +377,13 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
         {mailTest&&<p role="status" className="mt-2 text-sm">{mailTest}</p>}
         <div className="mt-4 border-t pt-4 space-y-3">
           <h3 className="font-semibold text-sm">Documentação privada do gabinete</h3>
-          <p className="text-xs text-muted-foreground">Os dois PDFs são guardados exclusivamente na área privada, disponíveis aos afiliados com acesso confirmado e anexados ao email de acompanhamento. Atualiza ambos aqui quando necessário.</p>
+          <p className="text-xs text-muted-foreground">O guia e a apresentação em PDF são guardados na área privada e anexados ao email de acompanhamento. A brochura comercial e o PowerPoint estão disponíveis apenas no gabinete.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><Label htmlFor="affiliate-guide">Guia do afiliado</Label><Input id="affiliate-guide" type="file" accept=".pdf,application/pdf" onChange={event=>selectPdf(event.target.files?.[0],setGuide)} /></div>
             <div><Label htmlFor="affiliate-presentation">Apresentação para empresas</Label><Input id="affiliate-presentation" type="file" accept=".pdf,application/pdf" onChange={event=>selectPdf(event.target.files?.[0],setPresentation)} /></div>
           </div>
-          {docsReady?<p className="text-sm text-emerald-700">Os dois PDFs estão disponíveis no gabinete e nos emails privados.</p>:<p className="text-sm text-muted-foreground">Documentação por carregar ou indisponível.</p>}
+          {docsReady?<p className="text-sm text-emerald-700">O guia e a apresentação estão disponíveis no gabinete e nos emails privados.</p>:<p className="text-sm text-muted-foreground">Documentação por carregar ou indisponível.</p>}
+          <ul className="text-sm space-y-1"><li>Brochura comercial (PDF): {commercialDocs.includes("brochura")?"disponível no gabinete":"indisponível"}</li><li>Apresentação comercial (PPTX): {commercialDocs.includes("powerpoint")?"disponível no gabinete":"indisponível"}</li></ul>
           <Button type="button" variant="outline" disabled={!guide||!presentation||docsBusy} onClick={()=>void saveDocs()}>{docsBusy?"A guardar…":"Atualizar documentos privados"}</Button>
         </div>
       </section>
