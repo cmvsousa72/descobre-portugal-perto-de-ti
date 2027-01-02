@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Search,
   Sparkles,
-  Waves, House, Trees, Landmark, Mountain, Theater, Footprints, Store,
+  Waves, House, Trees, Landmark, Mountain, Theater, Footprints, Store, CarFront,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -34,7 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { type Place, type ThemeId } from "@/data/places";
+import { type Place } from "@/data/places";
 import { getMapFrameForDistrict, NATIONAL_DISTRICTS } from "@/data/distritos";
 import type { NationalDistrictId } from "@/data/place-types";
 import { useHomeFeed } from "@/hooks/use-home-feed";
@@ -47,12 +47,14 @@ import {
 import { localizeHomeText } from "@/lib/cms-home";
 import { useCmsContent } from "@/lib/cms-context";
 import { UI_COPY, useLanguage } from "@/lib/i18n";
-import { DISCOVERY_KINDS, NEARBY_RADIUS_KM, distanceKm, getLocalSlug, sortByProximity, type Coordinates, type DiscoveryKind } from "@/lib/place-meta";
+import { NEARBY_RADIUS_KM, distanceKm, getLocalSlug, sortByProximity, type Coordinates, type DiscoveryKind } from "@/lib/place-meta";
 import { mergeNearbyByProximity } from "@/lib/proximity";
 import {
   DEFAULT_FILTERS,
   filterPlaces,
   getMunicipalitiesForDistrict,
+  selectedDiscoveryKind,
+  selectDiscoveryKind,
   type IntentFilter,
   type PlaceFilterState,
 } from "@/lib/places-filter";
@@ -119,9 +121,8 @@ const INTENTS: ReadonlyArray<{
 const CATEGORY_ICONS = { praias: Waves, aldeias: House, natureza: Trees, patrimonio: Landmark, miradouros: Mountain, cultura: Theater, trilhos: Footprints, mercados: Store };
 
 const SERVICE_PILLS = [
-  { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, themeId: "atividades" as ThemeId },
+  { id: "atividades", label: { pt: "Atividades Turísticas", en: "Tourist Activities" }, kind: "activities" as const },
   { id: "alojamento", label: { pt: "Alojamento", en: "Accommodation" }, query: "Hotel Alojamento Local" },
-  { id: "mobilidade", label: { pt: "Mobilidade (Táxis e Transfers)", en: "Mobility (Taxis & Transfers)" }, query: "Táxi Transfer" },
 ] as const;
 
 function HomePage() {
@@ -220,7 +221,7 @@ function HomePage() {
     : [...feed.mapPlaces, ...feed.nearby.map(item => item.place)], [feed.mapPlaces, feed.nearby, userCoords]);
   const municipalities = getMunicipalitiesForDistrict(filters.district);
   // Start with a readable mainland map; the island controls switch to the archipelagos.
-  const mapFrame = filters.district === "all" && filters.municipality === "all" && !userCoords && !filters.query.trim() && filters.theme === "all" ? "continente" : getMapFrameForDistrict(filters.district);
+  const mapFrame = filters.district === "all" && filters.municipality === "all" && !userCoords && !filters.query.trim() && filters.theme === "all" && filters.intent === "free" ? "continente" : getMapFrameForDistrict(filters.district);
   const hasActiveFilters =
     filters.query.trim() !== "" ||
     filters.district !== "all" ||
@@ -260,8 +261,10 @@ function HomePage() {
         ? selectedDistrictLabel
         : "Portugal");
 
+  const selectedKind = selectedDiscoveryKind(filters);
+  const accommodationSelected = filters.intent === "all" && selectedKind === null && filters.query.toLowerCase() === SERVICE_PILLS[1].query.toLowerCase();
   const showGygTop =
-    filters.intent !== "free" &&
+    filters.intent !== "free" && (selectedKind === null || selectedKind === "activities") && !accommodationSelected &&
     (userCoords !== null ||
       filters.intent === "partners" ||
       filters.district !== "all" ||
@@ -325,24 +328,7 @@ function HomePage() {
   };
 
   const currentArea = resolveDiscoveryArea(filters.municipality, filters.district === "all" ? null : filters.district);
-  const selectedKinds: readonly DiscoveryKind[] = filters.kinds ?? (filters.intent === "free" ? ["free"] : filters.theme === "atividades" ? ["activities"] : filters.theme === "comercio" ? ["commerce"] : DISCOVERY_KINDS);
-  const toggleMapKind = (kind: DiscoveryKind) => setFilters(prev=>{
-    const active = selectedKinds.includes(kind);
-    const next = active ? selectedKinds.filter(item=>item!==kind) : [...selectedKinds,kind];
-    if (!next.length || (next.length===1 && next[0]==="free")) return {...prev,intent:"free",theme:"all",kinds:undefined};
-    return {...prev,intent:"all",theme:"all",kinds:next.length===4?undefined:next,context:null};
-  });
-  const toggleTheme = (theme: ThemeId) =>
-    setFilters((prev) => {
-      const nextTheme = prev.theme === theme ? "all" : theme;
-      return {
-        ...prev,
-        theme: nextTheme,
-        kinds: undefined,
-        query: "",
-        intent: "all",
-      };
-    });
+  const toggleMapKind = (kind: DiscoveryKind) => setFilters(prev => selectDiscoveryKind(prev, kind));
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -477,49 +463,29 @@ function HomePage() {
         <div className="mx-auto max-w-7xl space-y-3 px-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-2">
             {INTENTS.filter(intent=>intent.id!=="partners").map((intent) => {
-              const active = filters.intent === intent.id && filters.theme !== "comercio";
+              const active = intent.id === "free" ? selectedKind === "free" : filters.intent === "all" && selectedKind === null && !accommodationSelected;
               return (
                 <button
                   key={intent.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() =>
-                    setFilters((prev) => ({
-                      ...prev,
-                      intent: intent.id,
-                      kinds: undefined,
-                      // Grátis and Todos start clean: a service button left on would hide almost everything.
-                      ...(intent.id === "partners"
-                        ? {}
-                        : {
-                            theme: "all" as const,
-                            query: SERVICE_PILLS.some(
-                              (pill) => "query" in pill && pill.query.toLowerCase() === prev.query.toLowerCase(),
-                            )
-                              ? ""
-                              : prev.query,
-                          }),
-                    }))
-                  }
+                  onClick={() => setFilters(prev => intent.id === "free" || (intent.id === "all" && selectedDiscoveryKind(prev) === null && prev.intent === "all" && prev.query === "")
+                    ? selectDiscoveryKind(prev, "free", false)
+                    : { ...prev, intent: "all", kinds: undefined, theme: "all", query: "", context: null })}
                   className={`cursor-pointer rounded-lg border px-4 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring ${active ? intent.active : intent.idle}`}
                 >
                   <span className="block text-sm font-bold">{t(intent.title)}</span>
                 </button>
               );
             })}
-            <button type="button" aria-pressed={filters.intent === "all" && filters.theme === "comercio"} onClick={()=>setFilters(old=>discoveryFilter(old,"comercio",true))} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-ring ${filters.theme === "comercio" ? "border-paid bg-paid text-paid-foreground" : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"}`}><Store className="h-4 w-4" aria-hidden="true"/>{pt ? "Comércio Local" : "Local Commerce"}</button>
+            <button type="button" aria-pressed={selectedKind === "commerce"} onClick={()=>setFilters(old=>discoveryFilter(old,"comercio",true))} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-ring ${selectedKind === "commerce" ? "border-paid bg-paid text-paid-foreground" : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"}`}><Store className="h-4 w-4" aria-hidden="true"/>{pt ? "Comércio Local" : "Local Commerce"}</button>
+            <button type="button" aria-pressed={selectedKind === "mobility"} onClick={()=>setFilters(old=>selectDiscoveryKind(old,"mobility"))} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-ring ${selectedKind === "mobility" ? "border-paid bg-paid text-paid-foreground" : "border-paid/50 bg-paid-soft text-paid-ink hover:bg-paid/15"}`}><CarFront className="h-4 w-4" aria-hidden="true"/>{pt ? "Mobilidade (Táxis e Transfers)" : "Mobility (Taxis & Transfers)"}</button>
             <button type="button" onClick={()=>openTodayPlanner(currentArea)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-paid px-3 py-2 text-sm font-bold text-primary hover:bg-sand focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto"><RouteIcon className="h-4 w-4" />{pt ? "Criar Plano do Dia" : "Create day plan"}</button>
           </div>
 
-          {filters.intent !== "free" ? <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+          {filters.intent !== "free" ? <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
             {SERVICE_PILLS.map((pill) => {
-              const isTheme = "themeId" in pill;
-              const isQuery = "query" in pill;
-              const active = isTheme
-                ? filters.theme === pill.themeId
-                : isQuery
-                  ? filters.query.toLowerCase() === pill.query.toLowerCase()
-                  : false;
+              const active = "kind" in pill ? selectedKind === pill.kind : accommodationSelected;
 
               return (
                 <button
@@ -527,16 +493,12 @@ function HomePage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
-                    if (isTheme) {
-                      toggleTheme(pill.themeId);
-                    } else if (isQuery) {
-                      const isSame = filters.query.toLowerCase() === pill.query.toLowerCase();
-                      setFilters((prev) => ({
-                        ...prev,
-                        theme: "all",
-                        intent: "all", kinds: undefined,
-                        query: isSame ? "" : pill.query,
-                      }));
+                    if ("kind" in pill) {
+                      setFilters(prev => selectDiscoveryKind(prev, pill.kind));
+                    } else {
+                      setFilters(prev => selectedDiscoveryKind(prev) === null && prev.query.toLowerCase() === pill.query.toLowerCase()
+                        ? selectDiscoveryKind(prev, "free", false)
+                        : { ...prev, theme: "all", intent: "all", kinds: undefined, query: pill.query, context: null });
                     }
                   }}
                   className={`min-h-11 shrink-0 cursor-pointer rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
@@ -652,7 +614,7 @@ function HomePage() {
         ) : viewMode === "split" ? (
           <div data-testid="home-split" className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
             <section aria-label={pt ? "Mapa interativo de Portugal" : "Interactive map of Portugal"} className="hidden min-h-[540px] min-w-0 lg:block">
-              {feed.mapPending ? <MapPlaceholder fill label={t(UI_COPY.mapLoading)} /> : <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKinds={selectedKinds} onToggleKind={toggleMapKind} fill /></Suspense></ClientOnly>}
+              {feed.mapPending ? <MapPlaceholder fill label={t(UI_COPY.mapLoading)} /> : <ClientOnly fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><Suspense fallback={<MapPlaceholder fill label={t(UI_COPY.mapLoading)} />}><InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} fill /></Suspense></ClientOnly>}
             </section>
             <section aria-label={pt ? "Fichas de descoberta" : "Discovery cards"} className="flex min-w-0 flex-col gap-3">
               <div className="grid grid-cols-2 gap-3" aria-busy={feed.updating}>
@@ -753,7 +715,7 @@ function HomePage() {
             ) : (
               <ClientOnly fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
                 <Suspense fallback={<MapPlaceholder label={t(UI_COPY.mapLoading)} />}>
-                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKinds={selectedKinds} onToggleKind={toggleMapKind} />
+                  <InteractiveMap places={mapPlaces} onSelectPlace={handleSelectPlace} frame={mapFrame} selectedKind={selectedKind} onSelectKind={toggleMapKind} />
                 </Suspense>
               </ClientOnly>
             )}

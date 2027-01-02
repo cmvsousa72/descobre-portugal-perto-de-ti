@@ -14,8 +14,8 @@ import {
   type FeedSource,
   type RowWhere,
 } from "@/lib/home-feed";
-import { isFreeAccess, isPartner } from "@/lib/place-meta";
-import { DEFAULT_FILTERS, type PlaceFilterState } from "@/lib/places-filter";
+import { getDiscoveryKind, isFreeAccess, isPartner } from "@/lib/place-meta";
+import { DEFAULT_FILTERS, selectDiscoveryKind, selectedDiscoveryKind, type PlaceFilterState } from "@/lib/places-filter";
 import { normalizePontoRow } from "@/lib/pontos-interesse";
 import {
   mapRecursoTuristicoToPlace,
@@ -297,5 +297,36 @@ describe("resource provenance in the unified feed", () => {
     expect(places[2]?.subtype).toBe("urbano_historico");
     expect(places[2]?.inventory?.morada).toBeNull();
     expect(places.map(p => p.id)).toEqual(["monumento:resource-monument", "miradouro:resource-viewpoint", "miradouro:legacy-viewpoint"]);
+  });
+});
+
+describe("exclusive mobility map filter", () => {
+  const base = COMERCIO[0]!;
+  const taxi: Place = { ...base, id: "empresa:taxi-test", name: {pt:"Táxis da Região",en:"Regional Taxis"}, partner:true, type:"paid" };
+  const transfer: Place = { ...base, id: "gyg:transfer-test", name: {pt:"Funchal: PR1 – Transfer para caminhada",en:"Funchal: hiking transfer"}, category:"tours",theme:"atividades",partner:true,type:"paid" };
+  const boat: Place = { ...transfer,id:"gyg:boat-test", name:{pt:"Sesimbra: Transferência de barco para a praia",en:"Boat trip"} };
+  const tour: Place = { ...transfer,id:"gyg:tour-test", name:{pt:"Tour de Monsanto com transferência",en:"Tour with transfer"} };
+  const shop = {...base,id:"comercio:shop"};
+  const routeSource: FeedSource = {...source, empresas: async()=>[taxi], gyg:async()=>[transfer, boat, tour], comercioAll:async()=>[shop]};
+  it("only keeps one selected theme, clears previous search, and returns to free on deselect",()=>{
+    const initial = {...DEFAULT_FILTERS,intent:"free" as const, district:"faro" as const,municipality:"Silves",theme:"natureza" as const,query:"praia"};
+    const paid=selectDiscoveryKind(initial,"commerce");
+    const mobility=selectDiscoveryKind(paid,"mobility");
+    expect(selectedDiscoveryKind(mobility)).toBe("mobility");
+    expect(mobility).toMatchObject({intent:"all",kinds:["mobility"],theme:"all",query:"",district:"faro",municipality:"Silves"});
+    expect(selectDiscoveryKind(mobility,"mobility")).toMatchObject({intent:"free",kinds:undefined,theme:"all",query:""});
+    expect(selectDiscoveryKind(mobility,"activities").kinds).toEqual(["activities"]);
+    expect(selectedDiscoveryKind(DEFAULT_FILTERS)).toBeNull();
+  });
+  it("recognises taxis and dedicated road transfers without treating boats or tours as mobility",()=>{
+    expect([taxi,transfer,boat,tour,shop].map(getDiscoveryKind)).toEqual(["mobility","mobility","activities","activities","commerce"]);
+  });
+  it("uses the same exclusive filter for list and map; does not load the unrelated inventory",async()=>{
+    const filters=selectDiscoveryKind(DEFAULT_FILTERS,"mobility",false);
+    expect(planFeed(request(filters)).view).toBeNull();
+    const list=await fetchHomeFeedPage(request(filters),routeSource);
+    const map=await fetchHomeFeedPage(request(filters,{all:true}),routeSource);
+    expect(list.items.map(p=>p.id).sort()).toEqual([taxi.id,transfer.id].sort());
+    expect(map.items.map(p=>p.id).sort()).toEqual([taxi.id,transfer.id].sort());
   });
 });

@@ -39,6 +39,26 @@ export const DEFAULT_FILTERS: PlaceFilterState = {
   context: null,
 };
 
+/** A single map theme; explicit "Todos" has no selected theme. */
+export function selectedDiscoveryKind(filters: PlaceFilterState): DiscoveryKind | null {
+  if (filters.intent === "free") return "free";
+  if (filters.kinds?.length === 1) return filters.kinds[0] ?? null;
+  if (filters.theme === "comercio") return "commerce";
+  if (filters.theme === "atividades") return "activities";
+  return null;
+}
+
+/** Selecting one topic replaces the preceding topic/search and keeps the selected territory. */
+export function selectDiscoveryKind(filters: PlaceFilterState, kind: DiscoveryKind, toggle = true): PlaceFilterState {
+  const next = toggle && selectedDiscoveryKind(filters) === kind ? "free" : kind;
+  if (next === "free") return { ...filters, intent: "free", theme: "all", kinds: undefined, query: "", context: null };
+  return {
+    ...filters, intent: "all",
+    theme: next === "commerce" ? "comercio" : next === "activities" ? "atividades" : "all",
+    kinds: [next], query: "", context: null,
+  };
+}
+
 export function getMunicipalitiesForDistrict(district: PlaceDistrictId | "all"): string[] {
   if (district === "all") {
     return [...new Set(NATIONAL_DISTRICTS.flatMap((item) => [...item.municipalities]))].sort((a, b) =>

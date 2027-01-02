@@ -21,7 +21,7 @@ const filtersInput = z.object({
   intent: z.string().max(20),
   theme: z.string().max(20),
   context: z.string().max(20).nullable(),
-  kinds: z.array(z.enum(["free","culture","activities","commerce"])).max(4).optional(),
+  kinds: z.array(z.enum(["free","culture","activities","commerce","mobility"])).max(5).optional(),
 });
 
 const seedInput = z.number().int().min(0).max(10_000_000);
