@@ -99,7 +99,6 @@ export const testPortugal365Email=createServerFn({method:"POST"}).inputValidator
 /** Administrator-only, one follow-up per affiliate, reserved in the database before SMTP. */
 export const sendAffiliateFollowup=createServerFn({method:"POST"}).inputValidator(data=>z.object({
   accessToken:z.string().min(20).max(8192),code:z.string().regex(/^[a-z0-9-]{2,80}$/),
-  guide:z.string().min(8).max(1_500_000),presentation:z.string().min(8).max(1_500_000),
 }).parse(data)).handler(async({data})=>{
   if(!supabase)return {ok:false as const,message:"Base de dados indisponível."};
   const {data:auth,error}=await supabase.auth.getUser(data.accessToken);
@@ -112,9 +111,13 @@ export const sendAffiliateFollowup=createServerFn({method:"POST"}).inputValidato
     if(content.length<8||content.length>1_125_000||content.subarray(0,5).toString()!=="%PDF-")return null;
     return {filename,content,contentType:"application/pdf"};
   }
-  const guide=pdfAttachment(data.guide,"Portugal365_Guia_Afiliado.pdf");
-  const presentation=pdfAttachment(data.presentation,"Portugal365_Apresentacao_Empresas.pdf");
-  if(!guide||!presentation)return {ok:false as const,message:"Seleciona os dois documentos PDF válidos (máx. 1 MB cada)."};
+  const secret=process.env["PT365_LOGIN_SERVER_SECRET"];
+  if(!secret)return {ok:false as const,message:"Configuração de acesso indisponível."};
+  const {data:docs,error:docsError}=await supabase.rpc("pt365_afiliado_docs_email",{p_segredo:secret});
+  if(docsError||typeof docs?.guia!=="string"||typeof docs?.apresentacao!=="string")return {ok:false as const,message:"Carrega os documentos privados no gabinete pela curadoria."};
+  const guide=pdfAttachment(docs.guia,"Portugal365_Guia_Afiliado.pdf");
+  const presentation=pdfAttachment(docs.apresentacao,"Portugal365_Apresentacao_Empresas.pdf");
+  if(!guide||!presentation)return {ok:false as const,message:"Documentos PDF inválidos. Atualiza-os na curadoria."};
   const event=await beginAffiliateMail(data.code,"acompanhamento","afiliado");
   if(!event?.email||!event?.code)return {ok:false as const,message:"Envio bloqueado: já existe tentativa, não há contacto ativo ou a auditoria está indisponível."};
   const html=renderAffiliateWelcome(event.nome??"Afiliado",event.code,event.localidade??"").replace("Bem-vindo ao Portugal365,","O teu guia de início,").replace("<h3>Começa em três passos</h3>","<p>Enviamos em anexo dois documentos: o guia prático para ti e a apresentação comercial para partilhares com os negócios locais. Usa sempre o teu link pessoal ao encaminhar uma adesão.</p><h3>Começa em três passos</h3>");
@@ -165,7 +168,7 @@ export const registerAfiliado = createServerFn({ method: "POST" })
     if(!adminEmailSent) console.warn("[afiliados] Notificação interna não enviada; registo disponível na curadoria.");
     // Credential is returned only to this new registration, never to the administrator.
     // The panel opens immediately; if email failed the user gets a local recovery option.
-    return {ok:true as const,code,accessKey,nome:cleanName,localidade:cleanLocal,emailSent,adminEmailSent,passwordless};
+    return {ok:true as const,code,accessKey:mode==="afiliado"&&passwordless?"":accessKey,nome:cleanName,localidade:cleanLocal,emailSent,adminEmailSent,passwordless};
   });
 
 export const lookupAfiliado = createServerFn({ method: "POST" })
@@ -295,3 +298,4 @@ export const getAmbassadorPublicProfile = createServerFn({ method: "GET" })
       contributions: approvedItems,
     };
   });
+
