@@ -34,7 +34,7 @@ import {
   submitAffiliateContribution,
   updateAmbassadorProfile,
 } from "@/lib/afiliados.functions";
-import { AffiliateIncomeSimulator } from "@/components/AffiliateIncomeSimulator";
+import { AffiliateCabinet } from "@/components/AffiliateCabinet";
 import { CommunityPhotoField } from "@/components/CommunityPhotoField";
 import { ACCESS_KEY_PATTERN } from "@/lib/affiliate-access";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -77,7 +77,6 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
   const [unlockedCode, setUnlockedCode] = useState<string | null>(null);
   const [unlockedName, setUnlockedName] = useState("");
   const [emailSentBanner, setEmailSentBanner] = useState(false);
-  const [copied, setCopied] = useState(false);
 
 
   // Estados de gamificação & embaixador
@@ -153,6 +152,7 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
     const cleanEmail = email.trim();
     const cleanLocal = localidade.trim();
     if (!cleanName || !cleanEmail) return;
+    if(!isAmbassador&&!passwordless){setErrorMsg("O registo de afiliados está temporariamente indisponível. Contacta "+CONTACT_EMAIL+".");return;}
 
     setErrorMsg(null);
     setSubmitting(true);
@@ -161,7 +161,13 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
         data: { nome: cleanName, email: cleanEmail, localidade: cleanLocal, modo:isAmbassador?"embaixador":"afiliado" },
       });
       if (res.ok) {
-        // A successful registration opens the panel immediately, even if email fails.
+        if(!isAmbassador){
+          // A new commercial affiliate must confirm a secure email link before accessing private data.
+          setLookupQuery(res.code);setTab("existente");saveToBrowser(res.code,res.nome,res.localidade);
+          setLoginMessage(res.emailSent?"Registo criado. Confirma a ligação enviada ao teu email para abrir o Gabinete do Afiliado. Verifica também o spam.":"Registo criado. Pede uma ligação de acesso com o teu email ou código para confirmar o acesso.");
+          return;
+        }
+        // Ambassadors retain their existing participation workflow.
         setAccessKey(res.accessKey);
         setNewAccessKey(!res.passwordless || !res.emailSent ? res.accessKey : "");
         setUnlockedCode(res.code);
@@ -184,6 +190,7 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
   const handleLookup = async (e: FormEvent) => {
     e.preventDefault();
     const q = lookupQuery.trim();
+    if(!isAmbassador&&!passwordless){setErrorMsg("O acesso por email está temporariamente indisponível. Contacta "+CONTACT_EMAIL+".");return;}
     if(passwordless&&!backupLogin){
       if(!q)return;
       setErrorMsg(null);setLoginMessage("");setSubmitting(true);
@@ -325,26 +332,13 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
     }
   };
 
-  const partnerLink = (() => {
-    if (!unlockedCode) return "";
-    const url = new URL("/empresas", `https://${["portugal365", "pt"].join(".")}`);
-    url.searchParams.set("ref", unlockedCode);
-    return url.toString();
-  })();
-
   const ambassadorPublicLink = (() => {
     if (!unlockedCode) return "";
     return new URL(`/embaixador/${encodeURIComponent(unlockedCode)}`, "https://portugal365.pt").toString();
   })();
 
-  const handleCopyLink = (text: string) => {
-    if (!text) return;
-    void navigator.clipboard?.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  };
-
   const progressPercent = Math.min(100, Math.round((approvedCount / goal) * 100));
+  if(!isAmbassador&&unlockedCode) return <div className="flex min-h-screen flex-col bg-background text-foreground"><SiteHeader currentPath="/afiliados"/><main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6"><AffiliateCabinet code={unlockedCode} accessKey={accessKey} name={unlockedName} locality={localidade} onLogout={handleLogout}/></main><SiteFooter/></div>;
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader currentPath={isAmbassador?"/embaixadores":"/afiliados"} />
@@ -395,12 +389,12 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
           <div className="rounded-2xl border border-border bg-card p-6">
             <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
               <Sparkles className="h-4 w-4" />
-              Como ativar em 30 segundos
+              Como começar
             </div>
             <ul className="space-y-2.5 text-sm text-foreground/90">
               <li className="flex items-start gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">1</span>
-                <span><strong>Cria o teu acesso gratuito abaixo:</strong> Gera o teu código pessoal e abre imediatamente o painel interativo.</span>
+                <span><strong>Cria o teu acesso gratuito abaixo:</strong> {isAmbassador?"Gera o teu código pessoal e abre o painel.":"Confirma a ligação enviada por email para entrares no teu gabinete."}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">2</span>
@@ -472,7 +466,7 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
                   <Label htmlFor="af-lookup">O teu Email ou Código *</Label>
                   <Input id="af-lookup" required placeholder="Ex: maria@exemplo.pt ou maria-santos-482" value={lookupQuery} onChange={(e) => setLookupQuery(e.target.value)} />
                 </div>
-                {(!passwordless||backupLogin)&&<div className="flex-1 space-y-1.5">
+                {isAmbassador&&(!passwordless||backupLogin)&&<div className="flex-1 space-y-1.5">
                   <Label htmlFor="af-access-key">Chave de acesso *</Label>
                   <Input id="af-access-key" type="password" autoComplete="off" required value={accessKey} onChange={(e) => setAccessKey(e.target.value)} placeholder="Chave de 64 caracteres" />
                   <a className="text-xs underline text-primary" href={`mailto:${CONTACT_EMAIL}?subject=Recupera%C3%A7%C3%A3o%20do%20acesso%20Portugal365`}>Não consegues entrar? Pedir recuperação.</a>
@@ -484,7 +478,7 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
               </form>
             )}
             {passwordless && tab==="existente" && !loginToken && <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
-              <button type="button" className="underline" onClick={()=>{setBackupLogin(!backupLogin);setErrorMsg(null);setLoginMessage("");setAccessKey("");}}>{backupLogin?"Voltar ao acesso por email":"Já tenho uma chave antiga"}</button>
+              {isAmbassador&&<button type="button" className="underline" onClick={()=>{setBackupLogin(!backupLogin);setErrorMsg(null);setLoginMessage("");setAccessKey("");}}>{backupLogin?"Voltar ao acesso por email":"Já tenho uma chave antiga"}</button>}
               <a className="underline" href={`mailto:${CONTACT_EMAIL}?subject=Recupera%C3%A7%C3%A3o%20do%20acesso%20Portugal365`}>Preciso de ajuda</a>
             </div>}
           </section>
@@ -532,20 +526,6 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
               <Button type="button" variant="outline" onClick={async()=>{try{await navigator.clipboard.writeText(newAccessKey);setKeyCopied(true);}catch{setKeyCopied(false);}}}>{keyCopied ? "Chave copiada" : "Copiar chave privada"}</Button></div>
             </div> : null}
             {progressError ? <div role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{progressError} <Button size="sm" variant="outline" onClick={()=>void loadProgress(unlockedCode,accessKey)}>Voltar a tentar</Button></div> : null}
-            {!isAmbassador&&<div className="space-y-3 rounded-2xl border-2 border-free/50 bg-free-soft p-5 sm:p-6">
-              <Label className="inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
-                <Copy className="h-4 w-4" aria-hidden="true" />
-                O teu Link Exclusivo de Recomendação
-              </Label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input readOnly value={partnerLink} className="bg-card font-mono text-xs sm:text-sm" />
-                <Button type="button" onClick={() => handleCopyLink(partnerLink)} className="gap-2 shrink-0">
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copied ? "Copiado!" : "Copiar Link"}
-                </Button>
-              </div>
-            </div>}
-
             {isAmbassador&&<div className="space-y-5 rounded-2xl border-2 border-free/50 bg-free-soft p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 text-xs font-bold text-free uppercase">
@@ -731,52 +711,6 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
               )}
             </div>}
 
-            {!isAmbassador&&<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary uppercase">
-                  <Sparkles className="h-4 w-4" />
-                  Patamares de Comissão & Regras
-                </div>
-                <ul className="space-y-2 text-sm text-foreground/90">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Patamar Inicial (1 a 5 adesões):</strong> 10% sobre o valor líquido de cada subscrição paga.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Patamar Intermédio (6 a 14 adesões):</strong> 15% sobre cada subscrição paga.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Patamar Avançado (15+ adesões):</strong> 20% sobre cada subscrição paga.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-free" />
-                    <span>
-                      <strong>Controlo e Levantamento:</strong> Cada adesão com o código <code>{unlockedCode}</code> fica registada. Podes pedir levantamento a partir de <strong>50 €</strong> acumulados.
-                    </span>
-                  </li>
-                </ul>
-                <div className="pt-2">
-                  <Button asChild variant="outline" size="sm" className="gap-2 rounded-full">
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Extrato / Levantamento Afiliado (${unlockedCode}) — Portugal365`)}`}
-                    >
-                      <Mail className="h-4 w-4" />
-                      Pedir Extrato ou Levantamento ({CONTACT_EMAIL})
-                    </a>
-                  </Button>
-                </div>
-              </div>
-
-              <AffiliateIncomeSimulator />
-            </div>}
           </section>
         )}
       </main>
@@ -785,4 +719,5 @@ export function ParticipationProgram({isAmbassador,passwordless}:{isAmbassador:b
     </div>
   );
 }
+
 

@@ -54,6 +54,8 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
   const followup=useServerFn(sendAffiliateFollowup);
   const [mailRows,setMailRows]=useState<MailSummary[]|null>(null);
   const [mailError,setMailError]=useState(false);
+  const [docsReady,setDocsReady]=useState(false);
+  const [docsBusy,setDocsBusy]=useState(false);
   const [guide,setGuide]=useState<File|null>(null);
   const [presentation,setPresentation]=useState<File|null>(null);
   function selectPdf(file:File|undefined,save:(file:File|null)=>void){
@@ -75,15 +77,20 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     if(error||!Array.isArray(data)){setMailError(true);setMailRows(null);return;}
     setMailError(false);setMailRows(data as MailSummary[]);
   }
-  useEffect(()=>{if(mode==="afiliados")void refreshMail();},[mode,sugestoes]);
+  async function refreshDocs(){if(!supabase)return;const {data,error}=await supabase.rpc("pt365_afiliado_docs_estado");setDocsReady(!error&&Array.isArray(data)&&data.some(d=>d.tipo==="guia")&&data.some(d=>d.tipo==="apresentacao"));}
+  async function saveDocs(){
+    if(!supabase||!guide||!presentation||docsBusy)return;
+    setDocsBusy(true);setMsg(null);
+    try{const [g,p]=await Promise.all([encodePdf(guide),encodePdf(presentation)]);const {data,error}=await supabase.rpc("pt365_afiliado_docs_guardar",{p_guia:g,p_apresentacao:p});if(error||data!==true)throw new Error("Não foi possível guardar os documentos.");setMsg("Documentos privados atualizados no gabinete e nos próximos emails.");await refreshDocs();}catch(e){setMsg(e instanceof Error?e.message:"Erro ao guardar PDFs.");}finally{setDocsBusy(false);}
+  }
+  useEffect(()=>{if(mode==="afiliados"){void refreshMail();void refreshDocs();}},[mode,sugestoes]);
   async function handleFollowup(item:CrmSugestaoRecord){
-    if(!supabase||busyId||!mailRows||!guide||!presentation||!window.confirm("Enviar uma mensagem de acompanhamento a "+item.nome+"? Confirma que é afiliado comercial e que este contacto é adequado. O envio só pode ser realizado uma vez."))return;
+    if(!supabase||busyId||!mailRows||!docsReady||!window.confirm("Enviar uma mensagem de acompanhamento a "+item.nome+"? Confirma que é afiliado comercial e que este contacto é adequado. O envio só pode ser realizado uma vez."))return;
     setBusyId(item.id);setMsg(null);
     try{
       const {data}=await supabase.auth.getSession();
       if(!data.session){setMsg("Entra na curadoria.");return;}
-      const [guideData,presentationData]=await Promise.all([encodePdf(guide),encodePdf(presentation)]);
-      const res=await followup({data:{accessToken:data.session.access_token,code:item.slug.replace(/^afiliado-/,""),guide:guideData,presentation:presentationData}});
+      const res=await followup({data:{accessToken:data.session.access_token,code:item.slug.replace(/^afiliado-/,"")}});
       setMsg(res.message);
     }catch{setMsg("Resultado desconhecido. Atualiza o histórico antes de qualquer novo envio.");}
     finally{await refreshMail();setBusyId(null);}
@@ -368,13 +375,14 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
         <Button type="button" className="mt-3" variant="outline" disabled={mailTesting} onClick={()=>void handleTestMail()}>{mailTesting?"A testar…":"Testar email PTisp"}</Button>
         {mailTest&&<p role="status" className="mt-2 text-sm">{mailTest}</p>}
         <div className="mt-4 border-t pt-4 space-y-3">
-          <h3 className="font-semibold text-sm">Documentos de acompanhamento</h3>
-          <p className="text-xs text-muted-foreground">Seleciona os dois PDFs uma vez e envia-os individualmente aos afiliados. Não são publicados nem guardados no site; são anexados apenas ao email selecionado. Os ficheiros mantêm-se nesta sessão até saíres da área.</p>
+          <h3 className="font-semibold text-sm">Documentação privada do gabinete</h3>
+          <p className="text-xs text-muted-foreground">Os dois PDFs são guardados exclusivamente na área privada, disponíveis aos afiliados com acesso confirmado e anexados ao email de acompanhamento. Atualiza ambos aqui quando necessário.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><Label htmlFor="affiliate-guide">Guia do afiliado</Label><Input id="affiliate-guide" type="file" accept=".pdf,application/pdf" onChange={event=>selectPdf(event.target.files?.[0],setGuide)} /></div>
             <div><Label htmlFor="affiliate-presentation">Apresentação para empresas</Label><Input id="affiliate-presentation" type="file" accept=".pdf,application/pdf" onChange={event=>selectPdf(event.target.files?.[0],setPresentation)} /></div>
           </div>
-          {guide&&presentation&&<p className="text-sm text-emerald-700">Dois PDFs preparados para o envio privado.</p>}
+          {docsReady?<p className="text-sm text-emerald-700">Os dois PDFs estão disponíveis no gabinete e nos emails privados.</p>:<p className="text-sm text-muted-foreground">Documentação por carregar ou indisponível.</p>}
+          <Button type="button" variant="outline" disabled={!guide||!presentation||docsBusy} onClick={()=>void saveDocs()}>{docsBusy?"A guardar…":"Atualizar documentos privados"}</Button>
         </div>
       </section>
       <section className="rounded-2xl border border-amber-500/30 bg-card p-5">
@@ -507,7 +515,7 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
               {editingSug.tipo===AFFILIATE_TIPO&&<div className="rounded-xl border bg-background p-3 space-y-2">
                 <h4 className="font-semibold text-sm">Acompanhamento do afiliado</h4>
                 <p className="text-xs text-muted-foreground">Envia uma mensagem personalizada com os dois PDFs anexados, o código, o QR e os próximos passos. Apenas uma tentativa por registo, sem reenvio automático.</p>
-                <Button type="button" size="sm" variant="outline" disabled={!mailRows||!guide||!presentation||!!busyId||editingSug.estado!=="ativo"||mailRows.some(row=>row.id===editingSug.id&&(!!row.acompanhamento||row.modo==="embaixador"))} onClick={()=>void handleFollowup(editingSug)}>Enviar acompanhamento</Button>
+                <Button type="button" size="sm" variant="outline" disabled={!mailRows||!docsReady||!!busyId||editingSug.estado!=="ativo"||mailRows.some(row=>row.id===editingSug.id&&(!!row.acompanhamento||row.modo==="embaixador"))} onClick={()=>void handleFollowup(editingSug)}>Enviar acompanhamento</Button>
               </div>}
               <p className="text-sm break-all"><strong>Email:</strong> {contactInfo?.id===editingSug.id?contactInfo.email:"A consultar…"}</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -556,3 +564,4 @@ export function CrmAffiliatesTab({ mode, sugestoes, marketingPosts, onRefresh }:
     </div>
   );
 }
+

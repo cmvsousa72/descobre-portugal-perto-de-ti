@@ -20,6 +20,7 @@ export function renderAffiliateWelcome(name:string, code:string, locality:string
     <p><a href="${escape(qrLink)}" style="display:inline-block;padding:12px 18px;background:#124b35;color:white;border-radius:8px;text-decoration:none">Abrir e imprimir o meu Kit QR</a></p>
     <p>O teu link pessoal: <a href="${escape(partnerLink)}">${escape(partnerLink)}</a></p>
     <p>Se a ligação de acesso expirar, abre <a href="https://portugal365.pt/afiliados#aderir">Afiliados</a>, escolhe «Já tenho acesso» e pede uma nova com o teu email ou código.</p>
-    <p>Consulta o <a href="https://portugal365.pt/ajuda?tema=afiliados">guia de ajuda</a> ou escreve a <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+    <p>No <a href="https://portugal365.pt/afiliados#aderir">teu Gabinete do Afiliado</a> tens documentação, mapa de contactos, QR, adesões e rendimentos. Para apoio, escreve a <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
   </div>`;
 }
+

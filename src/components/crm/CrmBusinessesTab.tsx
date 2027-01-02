@@ -116,14 +116,16 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh,initialFilt
     if (!supabase) return;
     const { refCode } = extractAffiliateRefFromEmpresa(emp);
     const estimate=getCommissionEstimate(emp,empresas,registeredCodes);
-    if (!refCode || !estimate.eligible || estimate.commissionPaid || !window.confirm("Confirmas que esta comissão já foi paga e que verificaste o valor líquido? Esta ação só regista o pagamento.")) return;
+    if (!refCode || !estimate.eligible || estimate.commissionPaid) return;
+    const entered=window.prompt("Valor efetivamente pago ao afiliado (€). Consulta o comprovativo; não introduzas uma estimativa.");
+    if(entered===null||!/^[0-9]+([.,][0-9]{1,2})?$/.test(entered.trim()))return;
+    const paid=Number(entered.replace(",","."));if(!Number.isFinite(paid)||paid<=0||paid>100000)return;
+    if(!window.confirm("Confirmas que já pagaste "+paid.toFixed(2)+" € ao afiliado? Esta operação regista o valor, não efetua o pagamento."))return;
     setSaving(true);
     try {
       const updatedCode = `${refCode} [PAGO]`;
-      let update=supabase.from("empresas").update({codigo_fundador:updatedCode}).eq("id",emp.id);
-      if(emp.codigo_fundador)update=update.eq("codigo_fundador",emp.codigo_fundador);
-      const {data,error}=await update.select("id");
-      if(error||data?.length!==1)throw new Error(error?.message||"Comissão não confirmada.");
+      const {data,error}=await supabase.rpc("pt365_afiliado_comissao_registar",{p_id:emp.id,p_codigo_anterior:emp.codigo_fundador,p_valor:paid});
+      if(error||data!==true)throw new Error(error?.message||"Comissão não confirmada.");
       if (editing?.id === emp.id) setEditing({ ...editing, codigo_fundador: updatedCode });
       setMsg(`Comissão do afiliado "${refCode}" marcada como PAGA!`);
       await onRefresh();
@@ -406,3 +408,4 @@ export function CrmBusinessesTab({ empresas, sugestoes=[], onRefresh,initialFilt
     </div>
   );
 }
+

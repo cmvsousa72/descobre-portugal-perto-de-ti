@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 
 import { CRM_STAGES as STAGES, appendCrmActivity, readQrOpportunity, isDue, isOpenOpportunity, relativeLisbonDay, type CrmStage as Stage } from "@/lib/crm-workspace";
 type Lead = {
-  id?: string; entidade: string; tipo: "municipio" | "empresa" | "parceiro"; concelho: string;
+  id?: string; afiliado_id?:string|null; morada_comercial?:string; local_lat?:number|null; local_lng?:number|null; entidade: string; tipo: "municipio" | "empresa" | "parceiro"; concelho: string;
   contacto: string; email: string; telefone: string; estado: Stage; valor: number;
   proxima_acao: string; data_seguimento: string | null; notas: string;
 };
@@ -21,6 +21,8 @@ export function CrmCommercialTab({initialFilter="",production=false}:{initialFil
   const [activity,setActivity]=useState("");
   const [activityKind,setActivityKind]=useState("Contacto");
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [owners,setOwners]=useState<Record<string,string>>({});
+  const [ownerFilter,setOwnerFilter]=useState("all");
   const [edit, setEdit] = useState<Lead | null>(initialFilter==="@new"?empty():null);
   const [search, setSearch] = useState(initialFilter.startsWith("@")?"":initialFilter);
   const [stage, setStage] = useState<Stage | "all">("all");
@@ -46,6 +48,7 @@ export function CrmCommercialTab({initialFilter="",production=false}:{initialFil
         if ((data?.length ?? 0) < 500) break;
       }
       setLeads(all);
+      if(all.some(l=>l.afiliado_id)){const {data:af}=await supabase.from("comercio_local_sugestoes").select("id,nome").eq("tipo","afiliado_parceiro");setOwners(Object.fromEntries((af??[]).map(row=>[String(row.id),String(row.nome)])));}
       if(qr){const existing=all.find(l=>l.notas.includes("[QR:"+qr.id+"]"));if(existing){setEdit(existing);setSearch(existing.entidade);}else setEdit({...empty(),tipo:"parceiro",entidade:qr.name,concelho:qr.municipality,proxima_acao:"Contactar pré-adesão QR",notas:`[QR:${qr.id}] Pré-adesão QR Grátis. Afiliado original: ${qr.affiliate||"Sem afiliado"}.`});}
     } catch (error) {
       setFailed(true); setMessage("Não foi possível carregar o CRM. Confirma a instalação e as permissões. " + (error as { message?: string }).message);
@@ -82,8 +85,8 @@ export function CrmCommercialTab({initialFilter="",production=false}:{initialFil
   }
   const visible = leads.filter((lead) =>
     (!dueOnly||isDue(lead.estado,lead.data_seguimento))&&(type==="all"||lead.tipo===type)&&
-    (stage === "all" || lead.estado === stage) &&
-    [lead.entidade, lead.concelho, lead.contacto, lead.email].join(" ").toLowerCase().includes(search.toLowerCase()));
+    (stage === "all" || lead.estado === stage) && (ownerFilter==="all"|| (ownerFilter==="none"?!lead.afiliado_id:lead.afiliado_id===ownerFilter)) &&
+    [lead.entidade, lead.concelho, lead.contacto, lead.email,lead.afiliado_id?owners[lead.afiliado_id]:""].join(" ").toLowerCase().includes(search.toLowerCase()));
   const active = leads.filter((l) => isOpenOpportunity(l.estado));
   const localToday = relativeLisbonDay();
   const due = active.filter((l) => l.data_seguimento && l.data_seguimento <= localToday).length;
@@ -92,7 +95,7 @@ export function CrmCommercialTab({initialFilter="",production=false}:{initialFil
 
   const leadCard=(lead:Lead)=><article key={lead.id} className="space-y-2 rounded-xl border border-border bg-card p-3 shadow-xs">
       <h3 className="font-semibold break-words">{lead.entidade}</h3><p className="text-xs text-muted-foreground">{lead.tipo==="municipio"?"Município":lead.tipo==="empresa"?"Empresa":"Parceiro"} · {lead.concelho||"Sem concelho"}</p>
-      <p className="font-bold">{euro(Number(lead.valor))}</p>{lead.contacto&&<p className="text-sm">{lead.contacto}</p>}
+      {lead.afiliado_id&&<p className="text-xs font-semibold text-primary">Afiliado: {owners[lead.afiliado_id]||"Registo associado"}</p>}<p className="font-bold">{euro(Number(lead.valor))}</p>{lead.contacto&&<p className="text-sm">{lead.contacto}</p>}
       {lead.proxima_acao&&<p className={"flex gap-2 text-xs "+(isDue(lead.estado,lead.data_seguimento)?"text-amber-800 font-semibold":"text-muted-foreground")}><CalendarClock className="h-4 w-4 shrink-0"/>{lead.proxima_acao}{lead.data_seguimento?" · "+lead.data_seguimento:""}</p>}
       <div className="flex flex-wrap gap-2">{lead.email&&<Button asChild size="sm" variant="outline"><a href={"mailto:"+lead.email}>Email</a></Button>}{lead.telefone&&<Button asChild size="sm" variant="outline"><a href={"tel:"+lead.telefone.replace(/[^+0-9]/g,"")}>Ligar</a></Button>}<Button size="sm" variant="outline" onClick={()=>{setActivity("");setEdit({...lead});}}>Editar</Button></div>
       <label className="block text-xs text-muted-foreground">Etapa<select aria-label={"Mover "+lead.entidade} disabled={busy} className="mt-1 h-9 w-full rounded-md border bg-background px-2 text-sm" value={lead.estado} onChange={e=>void move(lead,e.target.value as Stage)}>{STAGES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
@@ -109,7 +112,7 @@ export function CrmCommercialTab({initialFilter="",production=false}:{initialFil
     </div>
     {message && <p role="status" className={failed ? "rounded-xl bg-destructive/10 p-3 text-sm text-destructive" : "rounded-xl bg-muted p-3 text-sm"}>{message}</p>}
     {edit && <form onSubmit={save} className="space-y-4 rounded-2xl border border-border bg-card p-5">
-      <h3 className="font-semibold">{edit.id ? "Editar oportunidade" : "Nova oportunidade"}</h3>
+      <h3 className="font-semibold">{edit.id ? "Editar oportunidade" : "Nova oportunidade"}</h3>{edit.afiliado_id&&<p className="text-xs text-primary">Afiliado: {owners[edit.afiliado_id]||"Registo associado"}. As notas deste contacto são partilhadas com o afiliado.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-medium">Entidade<Input required maxLength={160} value={edit.entidade} onChange={(e) => setField("entidade", e.target.value)} /></label>
         <label className="space-y-1 text-sm font-medium">Tipo<select className="block h-10 w-full rounded-md border bg-background px-3" value={edit.tipo} onChange={(e) => setField("tipo", e.target.value as Lead["tipo"])}><option value="municipio">Município</option><option value="empresa">Empresa</option><option value="parceiro">Parceiro</option></select></label>
@@ -122,9 +125,10 @@ export function CrmCommercialTab({initialFilter="",production=false}:{initialFil
       <div className="rounded-xl bg-muted/40 border p-3 space-y-2"><h4 className="font-semibold text-sm">Histórico e notas</h4><label className="block text-sm">Registos anteriores<Textarea rows={4} value={edit.notas} onChange={(e)=>setField("notas",e.target.value)}/></label><div className="grid gap-2 sm:grid-cols-[145px_1fr]"><label className="text-xs">Registar atividade<select className="block h-10 w-full rounded-md border bg-background px-2 text-sm" value={activityKind} onChange={e=>setActivityKind(e.target.value)}>{["Contacto","Chamada","Email","Reunião","Proposta","Nota"].map(v=><option key={v}>{v}</option>)}</select></label><label className="text-xs">Resumo da atividade<Input placeholder="Ex.: proposta enviada; responder na próxima semana" value={activity} onChange={e=>setActivity(e.target.value)}/></label></div><p className="text-xs text-muted-foreground">Ao guardar, a atividade é acrescentada às notas, com data e hora. O histórico é editável; não é um registo de auditoria inviolável.</p></div>
       <div className="flex flex-wrap gap-2"><Button disabled={busy||loading}><Save className="mr-2 h-4 w-4" />Guardar</Button><Button type="button" variant="outline" disabled={busy} onClick={() => {if(window.confirm("Descartar as alterações não guardadas?")){setEdit(null);setActivity("");}}}><X className="mr-2 h-4 w-4" />Descartar edição</Button></div>
     </form>}
-    <div className="flex flex-wrap items-center gap-2"><div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Pesquisar entidade ou contacto" value={search} onChange={(e)=>setSearch(e.target.value)}/></div><select aria-label="Tipo de oportunidade" className="h-10 rounded-md border bg-background px-2 text-sm" value={type} onChange={e=>setType(e.target.value as Lead["tipo"]|"all")}><option value="all">Todos os tipos</option><option value="municipio">Municípios</option><option value="empresa">Empresas</option><option value="parceiro">Parceiros</option></select><select aria-label="Filtrar por estado" className="h-10 rounded-md border bg-background px-2 text-sm" value={stage} onChange={e=>setStage(e.target.value as Stage|"all")}><option value="all">Todas as etapas</option>{STAGES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><Button variant={dueOnly?"default":"outline"} type="button" onClick={()=>setDueOnly(v=>!v)}>A acompanhar hoje</Button><div className="flex gap-1"><Button variant={view==="board"?"default":"outline"} onClick={()=>setView("board")}>Quadro</Button><Button variant={view==="list"?"default":"outline"} onClick={()=>setView("list")}>Lista</Button></div></div>
+    <div className="flex flex-wrap items-center gap-2"><div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Pesquisar entidade ou contacto" value={search} onChange={(e)=>setSearch(e.target.value)}/></div><select aria-label="Filtrar por afiliado" value={ownerFilter} onChange={e=>setOwnerFilter(e.target.value)} className="h-10 rounded-md border bg-background px-2 text-sm"><option value="all">Todos os afiliados</option><option value="none">Sem afiliado</option>{Object.entries(owners).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select><select aria-label="Tipo de oportunidade" className="h-10 rounded-md border bg-background px-2 text-sm" value={type} onChange={e=>setType(e.target.value as Lead["tipo"]|"all")}><option value="all">Todos os tipos</option><option value="municipio">Municípios</option><option value="empresa">Empresas</option><option value="parceiro">Parceiros</option></select><select aria-label="Filtrar por estado" className="h-10 rounded-md border bg-background px-2 text-sm" value={stage} onChange={e=>setStage(e.target.value as Stage|"all")}><option value="all">Todas as etapas</option>{STAGES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><Button variant={dueOnly?"default":"outline"} type="button" onClick={()=>setDueOnly(v=>!v)}>A acompanhar hoje</Button><div className="flex gap-1"><Button variant={view==="board"?"default":"outline"} onClick={()=>setView("board")}>Quadro</Button><Button variant={view==="list"?"default":"outline"} onClick={()=>setView("list")}>Lista</Button></div></div>
     {!production&&<p className="text-xs text-muted-foreground">As alterações neste quadro de teste são locais e desaparecem ao recarregar.</p>}
     {loading?<p className="text-sm text-muted-foreground">A carregar oportunidades…</p>:!failed&&visible.length===0?<p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhuma oportunidade encontrada. Começa por criar um contacto.</p>:null}
     {!loading&&(view==="board"?<div className="flex gap-3 overflow-x-auto pb-3" aria-label="Quadro de oportunidades">{STAGES.filter(([v])=>stage==="all"||stage===v).map(([v,label])=>{const column=visible.filter(l=>l.estado===v);return <section className="min-w-[220px] w-[240px] shrink-0 rounded-xl bg-[#e9efeb] p-2.5 space-y-3" key={v}><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold">{label}</h3><span className="rounded-md bg-white px-2 py-1 text-xs font-medium">{column.length}</span></div>{column.map(leadCard)}{!column.length&&<p className="py-4 text-center text-xs text-muted-foreground">Sem entidades</p>}</section>})}</div>:<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visible.map(leadCard)}</div>)}
   </section>;
 }
+
